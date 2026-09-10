@@ -1,16 +1,30 @@
 import Foundation
 
-struct RequestBudget: Sendable {
-    static let interval: TimeInterval = 60
-    private(set) var lastAttempt: Date?
+enum PollingInterval {
+    static let range: ClosedRange<Double> = 1...60
+    static let recommended: TimeInterval = 5
+    static let settingsKey = "adsb.pollingInterval"
 
-    func remaining(at date: Date) -> TimeInterval {
-        guard let lastAttempt else { return 0 }
-        return max(0, Self.interval - date.timeIntervalSince(lastAttempt))
+    static func clamped(_ seconds: TimeInterval) -> TimeInterval {
+        guard seconds.isFinite else { return recommended }
+        return min(range.upperBound, max(range.lowerBound, seconds))
     }
 
-    mutating func reserve(at date: Date) -> Bool {
-        guard remaining(at: date) == 0 else { return false }
+    static func correctionDuration(for interval: TimeInterval) -> TimeInterval {
+        min(8, clamped(interval) * 0.6)
+    }
+}
+
+struct RequestBudget: Sendable {
+    private(set) var lastAttempt: Date?
+
+    func remaining(at date: Date, interval: TimeInterval = 60) -> TimeInterval {
+        guard let lastAttempt else { return 0 }
+        return max(0, PollingInterval.clamped(interval) - date.timeIntervalSince(lastAttempt))
+    }
+
+    mutating func reserve(at date: Date, interval: TimeInterval = 60) -> Bool {
+        guard remaining(at: date, interval: interval) == 0 else { return false }
         lastAttempt = date
         return true
     }
@@ -36,13 +50,18 @@ actor ADSBService {
         session = URLSession(configuration: configuration)
     }
 
-    func secondsUntilNextRequest() -> TimeInterval {
-        let monotonic = lastMonotonicAttempt.map { max(0, 60 - Double($0.duration(to: .now).components.seconds)) } ?? 0
-        return max(monotonic, budget.remaining(at: .now))
+    func secondsUntilNextRequest(interval: TimeInterval) -> TimeInterval {
+        let interval = PollingInterval.clamped(interval)
+        let monotonic = lastMonotonicAttempt.map {
+            let elapsed = $0.duration(to: .now).components
+            let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+            return max(0, interval - seconds)
+        } ?? 0
+        return max(monotonic, budget.remaining(at: .now, interval: interval))
     }
 
-    func fetch(around point: GeoPoint) async throws -> [Flight]? {
-        guard !inFlight, secondsUntilNextRequest() <= 0, budget.reserve(at: .now) else { return nil }
+    func fetch(around point: GeoPoint, interval: TimeInterval) async throws -> [Flight]? {
+        guard !inFlight, secondsUntilNextRequest(interval: interval) <= 0, budget.reserve(at: .now, interval: interval) else { return nil }
         // Persist BEFORE suspension, so cancellation, failure, relaunch and rapid taps cannot bypass it.
         UserDefaults.standard.set(budget.lastAttempt!.timeIntervalSince1970, forKey: Self.attemptKey)
         lastMonotonicAttempt = .now
@@ -63,7 +82,7 @@ actor ADSBService {
     enum ServiceError: LocalizedError {
         case http(Int)
         var errorDescription: String? {
-            switch self { case .http(let status): "adsb.lol returned HTTP \(status). Retrying after the one-minute limit." }
+            switch self { case .http(let status): "adsb.lol returned HTTP \(status). Retrying at the selected update interval." }
         }
     }
 }

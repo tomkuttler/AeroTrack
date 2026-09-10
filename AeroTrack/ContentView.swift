@@ -34,7 +34,7 @@ struct ContentView: View {
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
         .sheet(isPresented: $store.showFlights) { FlightList(store: store) }
         .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
-        .sheet(isPresented: $store.showHelp) { PrototypeInfo() }
+        .sheet(isPresented: $store.showHelp) { PrototypeInfo(pollingInterval: store.pollingInterval) }
     }
 
     private var header: some View {
@@ -75,7 +75,7 @@ struct ContentView: View {
                 if store.isLoading { ProgressView().controlSize(.small) }
             }
             Text("Choose an aircraft").font(.system(size: 24, weight: .semibold, design: .rounded))
-            Text(store.errorMessage == nil ? "Tap a plane or browse nearby flights. Follow it to explore heading, bank and climb in 3D." : "Flight data is unavailable. The next attempt respects the one-minute limit. You can explore the offline demo now.")
+            Text(store.errorMessage == nil ? "Tap a plane or browse nearby flights. Follow it to explore heading, bank and climb in 3D." : "Flight data is unavailable. The next attempt follows your selected update interval. You can explore the offline demo now.")
                 .font(.subheadline).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {
                 Button { store.showFlights = true } label: {

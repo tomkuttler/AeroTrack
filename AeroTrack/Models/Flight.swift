@@ -72,6 +72,7 @@ struct FlightTrack: Sendable, Identifiable {
     var flight: Flight
     var correctionFrom: FlightPose?
     var receivedAt: Date
+    var correctionDuration: TimeInterval = 8
 
     func pose(at date: Date) -> FlightPose {
         // Never extrapolate indefinitely after a connection failure.
@@ -97,13 +98,15 @@ struct FlightTrack: Sendable, Identifiable {
             track: course
         )
         if let old = correctionFrom {
-            let t = min(1, max(0, date.timeIntervalSince(receivedAt) / 8))
+            let duration = max(0.01, correctionDuration)
+            let correctionElapsed = min(duration, max(0, date.timeIntervalSince(receivedAt)))
+            let t = correctionElapsed / duration
             let blend = t * t * (3 - 2 * t)
             // Advance the old pose too, so the correction doesn't bring motion to a halt.
-            let oldPoint = old.position.destination(meters: distancePerSecond * min(8, max(0, date.timeIntervalSince(receivedAt))), bearing: old.track)
+            let oldPoint = old.position.destination(meters: distancePerSecond * correctionElapsed, bearing: old.track)
             pose.position.latitude = oldPoint.latitude + (pose.position.latitude - oldPoint.latitude) * blend
             pose.position.longitude = oldPoint.longitude + oldPoint.longitude.angleDelta(to: pose.position.longitude) * blend
-            let oldAltitude = max(0, old.altitude + tan(old.pitch.radians) * distancePerSecond * min(8, max(0, date.timeIntervalSince(receivedAt))))
+            let oldAltitude = max(0, old.altitude + tan(old.pitch.radians) * distancePerSecond * correctionElapsed)
             pose.altitude = oldAltitude + (pose.altitude - oldAltitude) * blend
             pose.heading = (old.heading + old.heading.angleDelta(to: pose.heading) * blend).wrappedHeading
             pose.pitch = old.pitch + (pose.pitch - old.pitch) * blend

@@ -50,6 +50,52 @@ struct FlightTests {
         #expect(reservation7)
     }
 
+    @Test func changingPollingIntervalReusesTheLastRequestTimestamp() {
+        let start = Date(timeIntervalSince1970: 1000)
+        var budget = RequestBudget(lastAttempt: start)
+        #expect(budget.remaining(at: start.addingTimeInterval(3), interval: 5) == 2)
+        #expect(budget.remaining(at: start.addingTimeInterval(3), interval: 60) == 57)
+        let early = budget.reserve(at: start.addingTimeInterval(4.999), interval: 5)
+        #expect(!early)
+        let shorter = budget.reserve(at: start.addingTimeInterval(5), interval: 5)
+        #expect(shorter)
+        let duplicate = budget.reserve(at: start.addingTimeInterval(5), interval: 1)
+        #expect(!duplicate)
+        let longer = budget.reserve(at: start.addingTimeInterval(64.999), interval: 60)
+        #expect(!longer)
+        let next = budget.reserve(at: start.addingTimeInterval(65), interval: 60)
+        #expect(next)
+    }
+
+    @Test func pollingIntervalRejectsInvalidSavedValues() {
+        #expect(PollingInterval.clamped(0) == 1)
+        #expect(PollingInterval.clamped(600) == 60)
+        #expect(PollingInterval.clamped(.nan) == 5)
+        #expect(PollingInterval.clamped(.infinity) == 5)
+    }
+
+    @Test func correctionsFinishBeforeTheNextScheduledObservation() {
+        let epoch = Date(timeIntervalSince1970: 1000)
+        let flight = example(at: epoch)
+        let old = FlightPose(position: GeoPoint(latitude: 50.01, longitude: 8.01), altitude: 900,
+                             heading: 50, pitch: 0, roll: 0, track: 90)
+        for interval in [1.0, 2, 5, 10, 60] {
+            let duration = PollingInterval.correctionDuration(for: interval)
+            let corrected = FlightTrack(flight: flight, correctionFrom: old, receivedAt: epoch, correctionDuration: duration)
+            let raw = FlightTrack(flight: flight, receivedAt: epoch)
+            #expect(duration < interval)
+            #expect(abs(corrected.pose(at: epoch).position.latitude - old.position.latitude) < 1e-9)
+            #expect(abs(corrected.pose(at: epoch).position.longitude - old.position.longitude) < 1e-9)
+            let date = epoch.addingTimeInterval(duration)
+            let actual = corrected.pose(at: date)
+            let target = raw.pose(at: date)
+            #expect(abs(actual.position.latitude - target.position.latitude) < 1e-9)
+            #expect(abs(actual.position.longitude - target.position.longitude) < 1e-9)
+            #expect(abs(actual.altitude - target.altitude) < 1e-9)
+            #expect(abs(actual.heading - target.heading) < 1e-9)
+        }
+    }
+
     @Test func predictionMovesContinuouslyAndFreezesWhenStale() {
         let epoch = Date(timeIntervalSince1970: 1000)
         let flight = example(at: epoch)

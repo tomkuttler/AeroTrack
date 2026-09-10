@@ -8,6 +8,13 @@ final class TrackerStore {
     var isDemo = false
     var is3D = true
     var isFollowing = false
+    var pollingInterval: TimeInterval = {
+        let saved = UserDefaults.standard.object(forKey: PollingInterval.settingsKey) as? Double
+        return PollingInterval.clamped(saved ?? PollingInterval.recommended)
+    }() {
+        didSet { UserDefaults.standard.set(pollingInterval, forKey: PollingInterval.settingsKey) }
+    }
+    var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
     var cameraDistance: Double = 180_000
     var cameraRevision = 0
@@ -45,11 +52,11 @@ final class TrackerStore {
     func run() async {
         while !Task.isCancelled {
             if !isDemo {
-                nextRequestIn = Int(ceil(await service.secondsUntilNextRequest()))
+                nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
                 if nextRequestIn == 0 {
                     isLoading = true
                     do {
-                        if let flights = try await service.fetch(around: queryCenter) {
+                        if let flights = try await service.fetch(around: queryCenter, interval: pollingInterval) {
                             try Task.checkCancellation()
                             if !isDemo { merge(flights, at: .now) }
                         }
@@ -60,10 +67,10 @@ final class TrackerStore {
                         errorMessage = error.localizedDescription
                     }
                     isLoading = false
-                    nextRequestIn = Int(ceil(await service.secondsUntilNextRequest()))
+                    nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
                 }
             }
-            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
         }
     }
 
@@ -71,7 +78,7 @@ final class TrackerStore {
         let previous = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
         let unique = Dictionary(flights.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
         tracks = unique.values.map { flight in
-            FlightTrack(flight: flight, correctionFrom: previous[flight.id]?.pose(at: date), receivedAt: date)
+            FlightTrack(flight: flight, correctionFrom: previous[flight.id]?.pose(at: date), receivedAt: date, correctionDuration: correctionDuration)
         }.sorted { $0.flight.callsign < $1.flight.callsign }
         lastUpdate = date
         errorMessage = nil

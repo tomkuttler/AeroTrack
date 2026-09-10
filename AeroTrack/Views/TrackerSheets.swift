@@ -39,7 +39,7 @@ struct FlightList: View {
                             store.toggleDemo()
                             dismiss()
                         }
-                    } footer: { Text("Live requests are limited to one per minute across all map areas. Selecting a flight makes no additional request.") }
+                    } footer: { Text("Live requests share the update interval selected in Display across all map areas. Selecting a flight makes no additional request.") }
                 }
             }
             .searchable(text: $search, prompt: "Callsign or registration")
@@ -56,6 +56,30 @@ struct DisplaySettings: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    HStack {
+                        Label("Update every", systemImage: "antenna.radiowaves.left.and.right")
+                        Spacer()
+                        Text("\(Int(store.pollingInterval)) s")
+                            .monospacedDigit().foregroundStyle(TrackerTheme.accent)
+                    }
+                    Slider(value: $store.pollingInterval, in: PollingInterval.range, step: 1) {
+                        Text("Live flight update interval")
+                    } minimumValueLabel: {
+                        Text("1s").font(.caption)
+                    } maximumValueLabel: {
+                        Text("60s").font(.caption)
+                    }
+                    .accessibilityValue("Every \(Int(store.pollingInterval)) seconds")
+                    HStack {
+                        ForEach([2, 5, 10, 60], id: \.self) { seconds in
+                            Button("\(seconds)s") { store.pollingInterval = Double(seconds) }
+                                .frame(maxWidth: .infinity)
+                        }
+                    }.font(.caption.bold()).buttonStyle(.borderless)
+                    LabeledContent("Requests per minute", value: (60 / store.pollingInterval).formatted(.number.precision(.fractionLength(0...1))))
+                } header: { Text("Live flight updates") }
+                footer: { Text("Start at 5 seconds. Try 1–2 seconds for turns, or 10 seconds for cruising. Shorter intervals reduce prediction drift when fresh telemetry is available. The setting is saved and takes effect automatically; the offline demo is unaffected.") }
                 Section {
                     HStack {
                         Label("Model size", systemImage: "cube")
@@ -76,8 +100,8 @@ struct DisplaySettings: View {
                 Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")
                     LabeledContent("Live scan radius", value: "100 nautical miles")
-                    LabeledContent("Minimum request interval", value: "60 seconds")
-                    LabeledContent("Correction smoothing", value: "8 seconds")
+                    LabeledContent("Minimum request interval", value: "\(Int(store.pollingInterval)) seconds")
+                    LabeledContent("Correction smoothing", value: "\(store.correctionDuration.formatted(.number.precision(.fractionLength(0...1)))) seconds")
                 }
                 Section {
                     Button(store.isDemo ? "Use live flight data" : "Start offline demo", systemImage: store.isDemo ? "antenna.radiowaves.left.and.right" : "play.circle") {
@@ -95,6 +119,7 @@ struct DisplaySettings: View {
 }
 
 struct PrototypeInfo: View {
+    let pollingInterval: TimeInterval
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
@@ -109,15 +134,15 @@ struct PrototypeInfo: View {
                     Text("Pitch is an estimated flight-path angle from vertical speed and true airspeed (groundspeed as fallback). It is not measured nose attitude; angle of attack and wind can make the actual pitch different.")
                 }
                 Section("Sparse observations") {
-                    Text("Positions are predicted using speed, track and vertical rate between scans. A reported turn rate is continued for up to 15 seconds, then motion continues straight. New observations ease into place over 8 seconds.")
-                    Text("Prediction stops 90 seconds after the position observation. Old aircraft fade, then disappear at 120 seconds. One-minute sampling cannot reproduce turns that happen between scans.")
+                    Text("Positions are predicted using speed, track and vertical rate between scans. A reported turn rate is continued for up to 15 seconds, then motion continues straight. New observations ease into place over up to 8 seconds, shortening the correction window for faster updates.")
+                    Text("Prediction stops 90 seconds after the position observation. Old aircraft fade, then disappear at 120 seconds. Prediction cannot reproduce unobserved turns between scans, even with frequent polling.")
                 }
                 Section("Altitude") {
                     Text("Geometric WGS84 altitude is preferred; barometric altitude is used as a fallback. The map uses a flat reference surface. Terrain, geoid and atmospheric corrections are not applied, so vertical alignment near the ground is approximate.")
                 }
                 Section("Data") {
                     Link("adsb.lol API documentation", destination: URL(string: "https://api.adsb.lol/docs")!)
-                    Text("At most one request starts per 60 seconds, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
+                    Text("The selected update interval (currently \(Int(pollingInterval)) seconds) limits requests, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
                 }
             }
             .navigationTitle("About the prototype").navigationBarTitleDisplayMode(.inline)
