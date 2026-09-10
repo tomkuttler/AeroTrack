@@ -98,6 +98,14 @@ struct DisplaySettings: View {
                 } header: { Text("Spatial orientation test") }
                 footer: { Text("Magnification changes the aircraft geometry only. Position, altitude and attitude retain their original values. Large models may intersect the ground or overlap nearby aircraft.") }
                 Section {
+                    Picker("Paint", selection: $store.a320Livery) {
+                        ForEach(AircraftLivery.allCases) { livery in
+                            Text(livery.displayName).tag(livery)
+                        }
+                    }
+                } header: { Text("A320 livery preview") }
+                footer: { Text("Applies the selected paint to all A320 models for inspection. Airline matching is not enabled yet. Lufthansa and Airbus use the unwrapped 40k mesh; Neutral uses the original detailed mesh.") }
+                Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")
                     LabeledContent("Live scan radius", value: "100 nautical miles")
                     LabeledContent("Minimum request interval", value: "\(Int(store.pollingInterval)) seconds")
@@ -126,7 +134,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Zoomed-out aircraft are icons. Below a 70 km camera distance they become one shared 3D jet model. Adjust model magnification in Display to inspect its orientation.")
+                    Text("Zoomed-out aircraft are icons. Below a 70 km camera distance, A320 flights use the imported AI-generated airframe; other types use a generic jet. Adjust model magnification and preview Lufthansa, Airbus or neutral paint in Display. The A320 has approximate AI-generated proportions. Paint selection is manual and does not identify the real airline.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")

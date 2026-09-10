@@ -81,3 +81,7 @@ Ignore projectfiles (only if xcodegen is used)
 
 # Environment files
 .env
+
+# Reproducible livery baking intermediates and Apple USD scratch directories
+AssetSources/AI
+__pycache__/

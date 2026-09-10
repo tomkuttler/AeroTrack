@@ -16,6 +16,12 @@ final class TrackerStore {
     }
     var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
+    var a320Livery: AircraftLivery = {
+        let saved = UserDefaults.standard.string(forKey: "a320LiveryPreview") ?? ""
+        return AircraftLivery(rawValue: saved) ?? .lufthansa
+    }() {
+        didSet { UserDefaults.standard.set(a320Livery.rawValue, forKey: "a320LiveryPreview") }
+    }
     var cameraDistance: Double = 180_000
     var cameraRevision = 0
     var queryCenter = GeoPoint.frankfurt
@@ -124,7 +130,7 @@ enum DemoFlights {
             let altitude = 1_500 + Double(index) * 700 + 300 * sin(t / 40)
             let speed = radius * 1.6.radians / 0.514444
             let flight = Flight(id: "demo-\(index + 1)", callsign: ["SPATIAL 01", "SPATIAL 02", "SPATIAL 03"][index],
-                                registration: "Synthetic flight", aircraftType: "Shared jet model", position: position,
+                                registration: "Synthetic flight", aircraftType: index < 2 ? "A320" : "B738", position: position,
                                 altitudeMeters: altitude, geometricAltitude: true, speedKnots: speed,
                                 track: heading, trueHeading: (heading - 4).wrappedHeading,
                                 roll: atan(speed * 0.514444 * 1.6.radians / 9.80665).degrees,

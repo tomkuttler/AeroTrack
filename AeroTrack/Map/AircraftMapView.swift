@@ -25,7 +25,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private let hud = AircraftHUDView()
     private let scene = SCNScene()
     private let camera = SCNNode()
-    private let template = AircraftModel.make()
+    private let models = AircraftModelLibrary()
     private var nodes: [String: SCNNode] = [:]
     private var displayLink: CADisplayLink?
     private var displayTarget: DisplayTarget?
@@ -194,8 +194,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                 screen = CGPoint(x: p.x, y: p.y)
                 inFront = p.z > 0.001
                 let node: SCNNode
-                if let existing = nodes[track.id] { node = existing } else {
-                    node = template.clone()
+                let kind = AircraftModelKind(icaoType: track.flight.aircraftType)
+                if let existing = nodes[track.id], existing.name == kind.nodeName(livery: store.a320Livery) { node = existing } else {
+                    nodes[track.id]?.removeFromParentNode()
+                    node = models.makeNode(for: kind, livery: store.a320Livery)
                     scene.rootNode.addChildNode(node)
                     nodes[track.id] = node
                 }

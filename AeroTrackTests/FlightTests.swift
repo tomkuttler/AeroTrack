@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import simd
 import MapKit
+import SceneKit
 @testable import AeroTrack
 
 struct FlightTests {
@@ -204,5 +205,62 @@ struct MapLifecycleTests {
         #expect(abs(store.queryCenter.longitude - GeoPoint.frankfurt.longitude) < 0.001)
         #expect(abs(view.map.camera.centerCoordinate.latitude - GeoPoint.frankfurt.latitude) < 0.001)
         #expect(abs(view.map.camera.centerCoordinate.longitude - GeoPoint.frankfurt.longitude) < 0.001)
+    }
+}
+
+struct AircraftAssetTests {
+    @MainActor @Test func paintedVariantsPreserveUVsAndKeepMaterialsSeparate() throws {
+        let library = AircraftModelLibrary()
+        let neutral = try #require(AircraftModelLibrary.airframeGeometry(in: library.makeNode(for: .a320)))
+        var painted: [SCNGeometry] = []
+        for livery in [AircraftLivery.lufthansa, .airbus] {
+            let first = library.makeNode(for: .a320, livery: livery)
+            let second = library.makeNode(for: .a320, livery: livery)
+            let geometry = try #require(AircraftModelLibrary.airframeGeometry(in: first))
+            #expect(geometry === AircraftModelLibrary.airframeGeometry(in: second))
+            #expect(geometry !== neutral)
+            #expect(geometry.elements.reduce(0) { $0 + $1.primitiveCount } == 38_504)
+            #expect(!geometry.sources(for: .texcoord).isEmpty)
+            #expect(geometry.firstMaterial?.diffuse.contents != nil)
+            #expect(geometry.firstMaterial !== neutral.firstMaterial)
+            #expect(first.name == AircraftModelKind.a320.nodeName(livery: livery))
+            #expect(abs(first.boundingBox.max.z - first.boundingBox.min.z - 37.57) < 0.02)
+            painted.append(geometry)
+        }
+        #expect(painted[0] !== painted[1])
+        #expect(painted[0].firstMaterial !== painted[1].firstMaterial)
+        // Paint selection must not replace non-A320 aircraft with this airframe.
+        let generic = library.makeNode(for: .genericJet, livery: .lufthansa)
+        #expect(generic.name == AircraftModelKind.genericJet.rawValue)
+        #expect(neutral.elements.reduce(0) { $0 + $1.primitiveCount } == 162_890)
+    }
+
+    @Test func aircraftTypesSelectOnlyTheMatchingAirframe() {
+        #expect(AircraftModelKind(icaoType: "A320") == .a320)
+        #expect(AircraftModelKind(icaoType: " a320\n") == .a320)
+        for type in ["A319", "A321", "A20N", "B738", "Aircraft", ""] {
+            #expect(AircraftModelKind(icaoType: type) == .genericJet)
+        }
+    }
+
+    @MainActor @Test func bundledA320LoadsAtMeterScaleWithSharedGeometryAndLODs() throws {
+        let library = AircraftModelLibrary()
+        #expect(library.hasA320Asset)
+        let first = library.makeNode(for: .a320)
+        let second = library.makeNode(for: .a320)
+        #expect(first !== second)
+        let geometry = try #require(AircraftModelLibrary.airframeGeometry(in: first))
+        let shared = try #require(AircraftModelLibrary.airframeGeometry(in: second))
+        #expect(geometry === shared)
+        #expect(geometry.elements.reduce(0) { $0 + $1.primitiveCount } == 162_890)
+        #expect(geometry.levelsOfDetail?.count == 2)
+        let levels = try #require(geometry.levelsOfDetail)
+        #expect(levels[0].geometry!.elements.reduce(0) { $0 + $1.primitiveCount } < 60_000)
+        #expect(levels[1].geometry!.elements.reduce(0) { $0 + $1.primitiveCount } < 30_000)
+        let bounds = first.boundingBox
+        #expect(abs((bounds.max.z - bounds.min.z) - 37.57) < 0.02)
+        #expect(abs((bounds.max.x - bounds.min.x) - 30.296) < 0.02)
+        #expect(abs(bounds.max.z + bounds.min.z) < 0.02)
+        #expect(bounds.min.y < 0 && bounds.max.y > 0)
     }
 }
