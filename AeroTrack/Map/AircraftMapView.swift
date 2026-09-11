@@ -57,6 +57,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         sceneView.preferredFramesPerSecond = 60
         sceneView.rendersContinuously = false
         sceneView.autoenablesDefaultLighting = false
+        sceneView.usesReverseZ = true
         camera.camera = SCNCamera()
         camera.camera?.wantsHDR = false
         scene.rootNode.addChildNode(camera)
@@ -173,13 +174,17 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                                        heading: map.camera.heading, pitch: Double(map.camera.pitch), cameraDistance: distance)
         let useModels = distance < TrackerStore.modelThreshold && projection != nil
         sceneView.isHidden = !useModels
-        if let projection { camera.camera?.projectionTransform = SCNMatrix4(projection.matrix) }
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+        SCNTransaction.disableActions = true
+        if let projection {
+            camera.simdTransform = projection.cameraTransform
+            camera.camera?.projectionTransform = SCNMatrix4(projection.cameraProjectionMatrix)
+        }
 
         let ids = Set(tracks.map(\.id))
         for id in Array(nodes.keys) where !ids.contains(id) { nodes.removeValue(forKey: id)?.removeFromParentNode() }
         var markers: [AircraftHUDView.Marker] = []
-        SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0
         for track in tracks {
             let pose = track.pose(at: date)
             let point = MKMapPoint(pose.position.coordinate)

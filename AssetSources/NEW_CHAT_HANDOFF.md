@@ -34,3 +34,5 @@ converter on a different model blindly or claim unsupported airline matching.
 ```
 
 Runtime convention: metres, +Y up, −Z nose, +X right wing. Preserve the existing map projection, telemetry prediction, flight API budgets and app lifecycle behavior during asset work. Existing source/app work may be uncommitted; keep the working tree intact.
+
+Shared renderer fix: `MapProjection` now exposes a real camera pose and camera-local projection, factored from the recovered map homography in Double precision. `AircraftMapContainer` applies both in the same no-animation transaction as aircraft poses. Do not assign the combined world-to-clip `matrix` to `SCNCamera.projectionTransform`; that produced heading-dependent inverted depth/underside flicker across all models. Regression coverage includes full-heading alignment and Metal surface-occlusion checks (19 tests in the full suite).

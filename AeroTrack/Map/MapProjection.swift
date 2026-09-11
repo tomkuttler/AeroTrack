@@ -12,10 +12,13 @@ struct MapProjection {
     let depthScale: Double
     let width: Double
     let height: Double
+    private let worldToClip: simd_double4x4
+    private let cameraToWorld: simd_double4x4
+    private let cameraToClip: simd_double4x4
 
     init?(screenPoints: [SIMD2<Double>], sampleMeters: Double, width: Double, height: Double,
           heading: Double, pitch: Double, cameraDistance: Double) {
-        guard screenPoints.count == 4, width > 0, height > 0 else { return nil }
+        guard screenPoints.count == 4, sampleMeters > 0, width > 0, height > 0 else { return nil }
         let ground: [SIMD2<Double>] = [SIMD2(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)]
         var rows: [[Double]] = []
         for (p, s) in zip(ground, screenPoints) {
@@ -48,19 +51,51 @@ struct MapProjection {
         up = SIMD3(-cx * cos(p), -focal * sin(p) - cy * cos(p), -scale * cos(p))
         self.width = width
         self.height = height
-    }
 
-    /// Scene coordinates: +X east, +Y up, -Z north. Aircraft nose points -Z.
-    var matrix: simd_float4x4 {
+        // Factor the recovered WORLD-to-screen mapping into an actual camera
+        // pose and a camera-local projection. SceneKit's depth handling expects
+        // a camera-local projection: embedding map rotation in that property
+        // reversed surface occlusion for headings around 90–270 degrees.
+        let linear = simd_double3x3(columns: (east, up, -north))
+        guard abs(simd_determinant(linear)) > 1e-20 else { return nil }
+        let eye = -simd_inverse(linear) * origin
+        let back = simd_normalize(-SIMD3(east.z, up.z, -north.z))
+        let desiredRight = SIMD3(cos(a), 0, sin(a))
+        let horizontal = desiredRight - back * simd_dot(back, desiredRight)
+        guard eye.x.isFinite, eye.y.isFinite, eye.z.isFinite,
+              simd_length(horizontal) > 1e-10 else { return nil }
+        let rightAxis = simd_normalize(horizontal)
+        let upAxis = simd_cross(back, rightAxis)
+        let pose = simd_double4x4(columns: (SIMD4(rightAxis, 0), SIMD4(upAxis, 0),
+                                          SIMD4(back, 0), SIMD4(eye, 1)))
+
         let near = 0.5
         let far = 2_000_000.0
-        let a = (far + near) / (far - near)
+        let depthA = (far + near) / (far - near)
         let b = 2 * far * near / (far - near)
-        func column(_ h: SIMD3<Double>, constant: Bool = false) -> SIMD4<Float> {
-            SIMD4(Float(2 * h.x / width - h.z), Float(h.z - 2 * h.y / height),
-                  Float(a * h.z - (constant ? b * depthScale : 0)), Float(h.z))
+        func column(_ h: SIMD3<Double>, constant: Bool = false) -> SIMD4<Double> {
+            SIMD4(2 * h.x / width - h.z, h.z - 2 * h.y / height,
+                  depthA * h.z - (constant ? b * scale : 0), h.z)
         }
-        return simd_float4x4(columns: (column(east), column(up), column(-north), column(origin, constant: true)))
+        let combined = simd_double4x4(columns: (column(east), column(up), column(-north), column(origin, constant: true)))
+        worldToClip = combined
+        cameraToWorld = pose
+        // Normalize homogeneous depth to camera-space meters. Keep this
+        // factorization in Double; subtracting the eye after conversion to Float loses
+        // precision near the camera and can reintroduce surface flickering.
+        cameraToClip = (combined * pose) * (1 / scale)
+    }
+
+    /// CPU world-to-clip transform. Do not assign this combined view/projection
+    /// matrix to SCNCamera.projectionTransform. World: +X east, +Y up, -Z north.
+    var matrix: simd_float4x4 { Self.floatMatrix(worldToClip) }
+
+    var cameraTransform: simd_float4x4 { Self.floatMatrix(cameraToWorld) }
+    var cameraProjectionMatrix: simd_float4x4 { Self.floatMatrix(cameraToClip) }
+
+    private static func floatMatrix(_ m: simd_double4x4) -> simd_float4x4 {
+        simd_float4x4(columns: (SIMD4<Float>(m.columns.0), SIMD4<Float>(m.columns.1),
+                               SIMD4<Float>(m.columns.2), SIMD4<Float>(m.columns.3)))
     }
 
     func project(east x: Double, north y: Double, altitude: Double) -> SIMD3<Double> {
