@@ -195,9 +195,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                 inFront = p.z > 0.001
                 let node: SCNNode
                 let kind = AircraftModelKind(icaoType: track.flight.aircraftType)
-                if let existing = nodes[track.id], existing.name == kind.nodeName(livery: store.a320Livery) { node = existing } else {
+                if let existing = nodes[track.id], existing.name == kind.nodeName(livery: store.a320Livery, a380Livery: store.a380Livery) { node = existing } else {
                     nodes[track.id]?.removeFromParentNode()
-                    node = models.makeNode(for: kind, livery: store.a320Livery)
+                    node = models.makeNode(for: kind, livery: store.a320Livery, a380Livery: store.a380Livery)
                     scene.rootNode.addChildNode(node)
                     nodes[track.id] = node
                 }

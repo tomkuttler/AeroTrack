@@ -16,6 +16,17 @@ final class TrackerStore {
     }
     var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
+    let isPreview: Bool
+    var demoAircraft: AircraftModelKind = .a380 {
+        didSet { cameraRevision += 1 }
+    }
+    var a380Livery: A380Livery = {
+        A380Livery(rawValue: UserDefaults.standard.string(forKey: "a380LiveryPreview") ?? "") ?? .lufthansa
+    }() {
+        didSet {
+            if !isPreview { UserDefaults.standard.set(a380Livery.rawValue, forKey: "a380LiveryPreview") }
+        }
+    }
     var a320Livery: AircraftLivery = {
         let saved = UserDefaults.standard.string(forKey: "a320LiveryPreview") ?? ""
         return AircraftLivery(rawValue: saved) ?? .lufthansa
@@ -37,12 +48,24 @@ final class TrackerStore {
     private let service = ADSBService.shared
     static let modelThreshold: Double = 70_000
 
-    init() {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--demo") {
+    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa) {
+        isPreview = previewAircraft != nil
+        if let previewAircraft {
+            demoAircraft = previewAircraft
+            a380Livery = previewA380Livery
             isDemo = true
             selectedID = "demo-1"
             isFollowing = true
+            modelScale = previewAircraft == .a380 ? 10 : 20
+        }
+        #if DEBUG
+        if !isPreview, ProcessInfo.processInfo.arguments.contains("--demo") {
+            isDemo = true
+            selectedID = "demo-1"
+            isFollowing = true
+            modelScale = 10
+            if ProcessInfo.processInfo.arguments.contains("--a380-white") { a380Livery = .white }
+            if ProcessInfo.processInfo.arguments.contains("--a380-lufthansa") { a380Livery = .lufthansa }
         }
         #endif
     }
@@ -51,11 +74,12 @@ final class TrackerStore {
     var selected: FlightTrack? { renderTracks(at: .now).first { $0.id == selectedID } }
 
     func renderTracks(at date: Date) -> [FlightTrack] {
-        if isDemo { return DemoFlights.tracks(at: date, epoch: demoEpoch) }
+        if isDemo { return DemoFlights.tracks(at: date, epoch: demoEpoch, aircraft: demoAircraft) }
         return tracks.filter { date.timeIntervalSince($0.flight.observedAt) < 120 }
     }
 
     func run() async {
+        guard !isPreview else { return }
         while !Task.isCancelled {
             if !isDemo {
                 nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
@@ -107,6 +131,7 @@ final class TrackerStore {
         isDemo.toggle()
         selectedID = isDemo ? "demo-1" : nil
         isFollowing = isDemo
+        if isDemo { modelScale = demoAircraft == .a380 ? 10 : 20 }
         queryCenter = .frankfurt
         cameraRevision += 1
     }
@@ -116,11 +141,19 @@ final class TrackerStore {
         selectedID = nil
         cameraRevision += 1
     }
+
+    func modelDescription(for flight: Flight) -> String {
+        switch AircraftModelKind(icaoType: flight.aircraftType) {
+        case .a320: "AI A320 · \(a320Livery.displayName) preview"
+        case .a380: "Open-source A380 · \(a380Livery.displayName) preview"
+        case .genericJet: AircraftModelKind.genericJet.displayName
+        }
+    }
 }
 
 enum DemoFlights {
     /// Local synthetic telemetry for a repeatable attitude test; never calls the API.
-    static func tracks(at date: Date, epoch: Date) -> [FlightTrack] {
+    static func tracks(at date: Date, epoch: Date, aircraft: AircraftModelKind = .a380) -> [FlightTrack] {
         let t = date.timeIntervalSince(epoch)
         return (0..<3).map { index in
             let phase = Double(index) * 120 + t * 1.6
@@ -130,7 +163,7 @@ enum DemoFlights {
             let altitude = 1_500 + Double(index) * 700 + 300 * sin(t / 40)
             let speed = radius * 1.6.radians / 0.514444
             let flight = Flight(id: "demo-\(index + 1)", callsign: ["SPATIAL 01", "SPATIAL 02", "SPATIAL 03"][index],
-                                registration: "Synthetic flight", aircraftType: index < 2 ? "A320" : "B738", position: position,
+                                registration: "Synthetic flight", aircraftType: index < 2 ? aircraft.icaoType : "B738", position: position,
                                 altitudeMeters: altitude, geometricAltitude: true, speedKnots: speed,
                                 track: heading, trueHeading: (heading - 4).wrappedHeading,
                                 roll: atan(speed * 0.514444 * 1.6.radians / 9.80665).degrees,

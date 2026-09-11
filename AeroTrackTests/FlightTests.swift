@@ -209,6 +209,69 @@ struct MapLifecycleTests {
 }
 
 struct AircraftAssetTests {
+    @MainActor @Test func importedA380VariantsRetainMaterialsScaleAndSharedGeometry() throws {
+        let library = AircraftModelLibrary()
+        #expect(library.hasA380Assets)
+        var variants: [SCNGeometry] = []
+        func geometryNodes(_ node: SCNNode) -> [SCNNode] {
+            (node.geometry == nil ? [] : [node]) + node.childNodes.flatMap(geometryNodes)
+        }
+        for livery in A380Livery.allCases {
+            let first = library.makeNode(for: .a380, a380Livery: livery)
+            let second = library.makeNode(for: .a380, a380Livery: livery)
+            let nodes = geometryNodes(first)
+            let shared = geometryNodes(second)
+            #expect(nodes.count == 8)
+            #expect(nodes.compactMap(\.geometry).flatMap(\.elements).reduce(0) { $0 + $1.primitiveCount } == 6_658)
+            #expect(first.name == AircraftModelKind.a380.nodeName(livery: .neutral, a380Livery: livery))
+            #expect(abs(first.boundingBox.max.z - first.boundingBox.min.z - 72.7) < 0.02)
+            #expect(abs(first.boundingBox.max.x - first.boundingBox.min.x - 79.027) < 0.02)
+            var highest = SCNVector3(0, -Float.infinity, 0)
+            for (node, clone) in zip(nodes, shared) {
+                let geometry = try #require(node.geometry)
+                #expect(geometry === clone.geometry)
+                #expect(!geometry.sources(for: .texcoord).isEmpty)
+                #expect(geometry.materials.allSatisfy { $0.diffuse.contents != nil && $0.name != "NeutralPaint" })
+                let position = try #require(geometry.sources(for: .vertex).first)
+                #expect(position.bytesPerComponent == 4 && position.usesFloatComponents)
+                position.data.withUnsafeBytes { bytes in
+                    for index in 0..<position.vectorCount {
+                        let offset = position.dataOffset + index * position.dataStride
+                        let p = SCNVector3(bytes.loadUnaligned(fromByteOffset: offset, as: Float.self),
+                                          bytes.loadUnaligned(fromByteOffset: offset + 4, as: Float.self),
+                                          bytes.loadUnaligned(fromByteOffset: offset + 8, as: Float.self))
+                        let world = node.convertPosition(p, to: first)
+                        if world.y > highest.y { highest = world }
+                    }
+                }
+            }
+            // The fin belongs behind the pivot, with the nose pointing -Z.
+            #expect(highest.y > 15 && highest.z > 25)
+            variants.append(try #require(nodes.first?.geometry))
+        }
+        #expect(variants[0] !== variants[1])
+        #expect(variants[0].firstMaterial !== variants[1].firstMaterial)
+    }
+
+    @MainActor @Test func livePreviewUsesSyntheticA380AndCanSwitchToAI() async {
+        let savedPaint = UserDefaults.standard.string(forKey: "a380LiveryPreview")
+        for livery in A380Livery.allCases {
+            let store = TrackerStore(previewAircraft: .a380, previewA380Livery: livery)
+            #expect(store.isPreview && store.isDemo && store.isFollowing)
+            #expect(store.a380Livery == livery)
+            #expect(store.selected?.flight.aircraftType == "A388")
+            #expect(store.modelScale == 10)
+            // A preview's run method returns without entering live API polling.
+            await store.run()
+            #expect(store.lastUpdate == nil && !store.isLoading)
+            let previous = store.cameraRevision
+            store.demoAircraft = .a320
+            #expect(store.selected?.flight.aircraftType == "A320")
+            #expect(store.cameraRevision > previous)
+        }
+        #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
+    }
+
     @MainActor @Test func paintedVariantsPreserveUVsAndKeepMaterialsSeparate() throws {
         let library = AircraftModelLibrary()
         let neutral = try #require(AircraftModelLibrary.airframeGeometry(in: library.makeNode(for: .a320)))
@@ -238,6 +301,7 @@ struct AircraftAssetTests {
     @Test func aircraftTypesSelectOnlyTheMatchingAirframe() {
         #expect(AircraftModelKind(icaoType: "A320") == .a320)
         #expect(AircraftModelKind(icaoType: " a320\n") == .a320)
+        #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
         for type in ["A319", "A321", "A20N", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }

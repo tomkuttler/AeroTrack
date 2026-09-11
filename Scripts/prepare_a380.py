@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Convert the two supplied static A380 GLBs to material-preserving USDZs.
+
+Flattens scene transforms, retains per-primitive UVs/normals/PBR textures, removes
+alternate blurred/slow fan-state meshes, and aligns these inspected assets to
+AeroTrack's meter-scale +Y-up / -Z-nose convention. Originals are never modified.
+"""
+import argparse, hashlib, json, pathlib, re, shutil, struct, subprocess
+import numpy as np
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SOURCE = ROOT/'AssetSources/OpenSource/A380'
+OUT = SOURCE/'processed'
+RUNTIME = ROOT/'AssetSources/OpenSource/Runtime'
+
+class GLB:
+    def __init__(self, path):
+        self.raw = path.read_bytes()
+        magic, version, length = struct.unpack_from('<III', self.raw)
+        if magic != 0x46546c67 or version != 2 or length != len(self.raw):
+            raise ValueError('Expected a complete GLB 2.0')
+        size, kind = struct.unpack_from('<II', self.raw, 12)
+        self.doc = json.loads(self.raw[20:20+size])
+        self.binary = memoryview(self.raw)[28+size:]
+        d = self.doc
+        if d.get('extensionsRequired') or d.get('skins') or d.get('animations'):
+            raise ValueError('Inspect animated, skinned or compressed input before conversion')
+    def accessor(self, index):
+        a = self.doc['accessors'][index]; v = self.doc['bufferViews'][a['bufferView']]
+        if a.get('sparse') or a.get('normalized') or v.get('buffer',0) != 0:
+            raise ValueError('Unsupported accessor')
+        dtype = {5126:'<f4',5123:'<u2',5125:'<u4',5121:'u1'}[a['componentType']]
+        width = {'VEC3':3,'VEC2':2,'SCALAR':1}[a['type']]; item = np.dtype(dtype).itemsize
+        return np.ndarray((a['count'],width), dtype=dtype, buffer=self.binary,
+            offset=v.get('byteOffset',0)+a.get('byteOffset',0),
+            strides=(v.get('byteStride',width*item),item)).copy()
+    def meshes(self):
+        result=[]; self.omitted=[]
+        def visit(index,parent,names):
+            node=self.doc['nodes'][index]; names=names+[node.get('name','')]
+            if 'matrix' in node:
+                local=np.array(node['matrix']).reshape(4,4).T
+            else:
+                x,y,z,w=node.get('rotation',[0,0,0,1])
+                r=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],
+                    [2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],
+                    [2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+                local=np.eye(4);local[:3,:3]=r@np.diag(node.get('scale',[1,1,1]));local[:3,3]=node.get('translation',[0,0,0])
+            world=parent@local
+            if 'mesh' in node:
+                if any(re.search(r'prop\d+_(blurred|slow)',name) for name in names):
+                    self.omitted.append(node.get('name',str(index)))
+                else:
+                    for prim in self.doc['meshes'][node['mesh']]['primitives']:
+                        if prim.get('mode',4)!=4 or not {'POSITION','NORMAL','TEXCOORD_0'}.issubset(prim['attributes']) or prim.get('targets'):
+                            raise ValueError('Expected static triangles with position/normal/UV')
+                        a=prim['attributes'];p=self.accessor(a['POSITION']).astype(float);n=self.accessor(a['NORMAL']).astype(float)
+                        p=p@world[:3,:3].T+world[:3,3];n=n@np.linalg.inv(world[:3,:3]);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
+                        f=self.accessor(prim['indices']).reshape(-1,3)
+                        if np.linalg.det(world[:3,:3])<0:f=f[:,[0,2,1]]
+                        result.append(dict(name=node.get('name',str(index)),p=p,n=n,uv=self.accessor(a['TEXCOORD_0']),f=f,material=prim['material']))
+            for child in node.get('children',[]):visit(child,world,names)
+        for index in self.doc['scenes'][self.doc.get('scene',0)]['nodes']:visit(index,np.eye(4),[])
+        return result
+
+def vectors(array):
+    return ', '.join('('+', '.join(f'{float(v):.9g}' for v in row)+')' for row in array)
+
+def material_usd(index,material,doc,image_names):
+    base=f'/Aircraft/Materials/M{index}'
+    pbr=material['pbrMetallicRoughness']
+    if material.get('alphaMode','OPAQUE')!='OPAQUE' or material.get('extensions'):
+        raise ValueError('Inspect unsupported material features')
+    lines=[f'  def Material "M{index}" {{',f'   token outputs:surface.connect = <{base}/PBR.outputs:surface>',
+        '   def Shader "UV" {','    uniform token info:id = "UsdPrimvarReader_float2"','    string inputs:varname = "st"','    float2 outputs:result','   }']
+    shaders=[]
+    def texture(info,name,scale,color_space):
+        if info.get('texCoord',0)!=0 or info.get('extensions'):raise ValueError('Inspect UV selection/transform')
+        tex=doc['textures'][info['index']];sampler=doc['samplers'][tex['sampler']]
+        wrap={10497:'repeat',33071:'clamp',33648:'mirror'}
+        shaders.extend([f'   def Shader "{name}" {{','    uniform token info:id = "UsdUVTexture"',
+            f'    asset inputs:file = @{image_names[tex["source"]]}@',
+            f'    token inputs:sourceColorSpace = "{color_space}"',
+            f'    float2 inputs:st.connect = <{base}/UV.outputs:result>',
+            f'    token inputs:wrapS = "{wrap[sampler.get("wrapS",10497)]}"',
+            f'    token inputs:wrapT = "{wrap[sampler.get("wrapT",10497)]}"',
+            '    float4 inputs:scale = ('+', '.join(str(float(x)) for x in scale)+')',
+            '    float3 outputs:rgb','    float outputs:g','    float outputs:b','   }'])
+        return f'{base}/{name}'
+    color=pbr.get('baseColorFactor',[1,1,1,1]);metal=pbr.get('metallicFactor',1);rough=pbr.get('roughnessFactor',1)
+    lines.extend(['   def Shader "PBR" {','    uniform token info:id = "UsdPreviewSurface"','    token outputs:surface'])
+    if 'baseColorTexture' in pbr:
+        path=texture(pbr['baseColorTexture'],'BaseColor',color,'sRGB')
+        lines.append(f'    color3f inputs:diffuseColor.connect = <{path}.outputs:rgb>')
+    else:lines.append('    color3f inputs:diffuseColor = ('+', '.join(map(str,color[:3]))+')')
+    if 'metallicRoughnessTexture' in pbr:
+        path=texture(pbr['metallicRoughnessTexture'],'MetalRough',[1,rough,metal,1],'raw')
+        lines.extend([f'    float inputs:roughness.connect = <{path}.outputs:g>',f'    float inputs:metallic.connect = <{path}.outputs:b>'])
+    else:lines.extend([f'    float inputs:roughness = {rough}',f'    float inputs:metallic = {metal}'])
+    return '\n'.join(lines+['   }']+shaders+['  }'])
+
+def convert(source,meshes,filename):
+    variant='lufthansa' if 'lufthansa' in filename else 'white'
+    folder=OUT/variant;folder.mkdir(parents=True,exist_ok=True);RUNTIME.mkdir(parents=True,exist_ok=True)
+    points=np.concatenate([m['p'] for m in meshes]);bounds=[points.min(0),points.max(0)]
+    # Both inspected world scenes have the nose +Z, tail -Z, +Y up.
+    # Use the forward fuselage barrel to avoid centering vertically on the fin.
+    barrel=points[(abs(points[:,0])<.4)&(points[:,2]>1)&(points[:,2]<2.3)]
+    pivot=(bounds[0]+bounds[1])/2;pivot[1]=(barrel[:,1].min()+barrel[:,1].max())/2
+    scale=72.7/np.ptp(points[:,2]);rotation=np.diag([-1.,1.,-1.])
+    for mesh in meshes:
+        mesh['p']=(mesh['p']-pivot)@rotation*scale;mesh['n']=mesh['n']@rotation
+    images=[]
+    for index,image in enumerate(source.doc['images']):
+        ext={'image/png':'png','image/jpeg':'jpg'}[image['mimeType']]
+        name=f'texture-{index}.{ext}';view=source.doc['bufferViews'][image['bufferView']];start=view.get('byteOffset',0)
+        (folder/name).write_bytes(source.binary[start:start+view['byteLength']]);images.append(name)
+    text='#usda 1.0\n(defaultPrim = "Aircraft"\nupAxis = "Y"\nmetersPerUnit = 1)\ndef Xform "Aircraft" (kind = "component") {\n'
+    text+=' def Scope "Materials" {\n'+'\n'.join(material_usd(i,m,source.doc,images) for i,m in enumerate(source.doc['materials']))+'\n }\n'
+    for i,m in enumerate(meshes):
+        uv=m['uv'].copy();uv[:,1]=1-uv[:,1]
+        double=source.doc['materials'][m['material']].get('doubleSided',False)
+        text+=f' def Mesh "Part{i}" (prepend apiSchemas = ["MaterialBindingAPI"]) {{\n'
+        text+='  uniform token subdivisionScheme = "none"\n  uniform token orientation = "rightHanded"\n'
+        text+=f'  bool doubleSided = {str(double).lower()}\n  rel material:binding = </Aircraft/Materials/M{m["material"]}>\n'
+        text+='  int[] faceVertexCounts = ['+', '.join(['3']*len(m['f']))+']\n'
+        text+='  int[] faceVertexIndices = ['+', '.join(map(str,m['f'].ravel()))+']\n'
+        text+='  point3f[] points = ['+vectors(m['p'])+']\n'
+        text+='  normal3f[] normals = ['+vectors(m['n'])+'] (interpolation = "vertex")\n'
+        text+='  texCoord2f[] primvars:st = ['+vectors(uv)+'] (interpolation = "vertex")\n'
+        text+='  float3[] extent = ['+vectors([m['p'].min(0),m['p'].max(0)])+']\n }\n'
+    text+='}\n';ascii=folder/'aircraft.usda';crate=folder/'aircraft.usdc';ascii.write_text(text)
+    subprocess.run(['usdcat',str(ascii),'-o',str(crate)],check=True)
+    package=folder/f'OpenSource-A380-{variant}.usdz'
+    subprocess.run(['usdzip',str(package),'--asset',str(crate)],check=True)
+    subprocess.run(['usdchecker',str(package)],check=True)
+    shutil.copyfile(package,RUNTIME/package.name)
+    final=np.concatenate([m['p'] for m in meshes])
+    return dict(source=filename,sha256=hashlib.sha256(source.raw).hexdigest(),attribution=source.doc['asset'].get('extras'),
+        runtime=package.name,sourceWorldBounds=[v.tolist()for v in bounds],sourceWorldPivot=pivot.tolist(),metersPerSourceUnit=float(scale),
+        rotation='180 degrees around +Y after flattening scene transforms; nose -Z, up +Y',
+        bounds=[final.min(0).tolist(),final.max(0).tolist()],lengthMeters=float(np.ptp(final[:,2])),spanMeters=float(np.ptp(final[:,0])),
+        triangles=sum(len(m['f'])for m in meshes),meshes=len(meshes),materials=len(source.doc['materials']),
+        omittedAlternateFanMeshes=source.omitted,uvSet='TEXCOORD_0 (all referenced textures use set 0)',textures=images)
+
+
+def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--inspect',action='store_true');args=parser.parse_args()
+    records=[]
+    for filename in ['A380.glb','A380_lufthansa.glb']:
+        source=GLB(SOURCE/filename);meshes=source.meshes();p=np.concatenate([m['p'] for m in meshes])
+        print(filename,'bounds',p.min(0).tolist(),p.max(0).tolist(),'triangles',sum(len(m['f']) for m in meshes),'meshes',len(meshes),'omitted',len(source.omitted))
+        print('Tail/top source location',p[p[:,1]>p[:,1].max()-.1].mean(0).tolist())
+        if not args.inspect:records.append(convert(source,meshes,filename))
+    if not args.inspect:(OUT/'manifest.json').write_text(json.dumps(records,indent=2)+'\n')
+
+if __name__=='__main__':main()

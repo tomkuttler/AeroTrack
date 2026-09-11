@@ -1,12 +1,16 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var store = TrackerStore()
+    @State private var store: TrackerStore
     @Environment(\.scenePhase) private var scenePhase
+
+    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa) {
+        _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft, previewA380Livery: previewA380Livery))
+    }
 
     var body: some View {
         ZStack {
-            AircraftMapView(store: store, isActive: scenePhase == .active)
+            AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview)
                 .ignoresSafeArea()
                 .accessibilityLabel("Aircraft map. Use the Flights button to select an aircraft.")
             VStack(spacing: 14) {
@@ -124,4 +128,14 @@ enum TrackerTheme {
     static let accent = Color(red: 0.35, green: 0.89, blue: 0.93)
 }
 
-#Preview { ContentView() }
+#Preview("A380 · Lufthansa") {
+    ContentView(previewAircraft: .a380, previewA380Livery: .lufthansa)
+}
+
+#Preview("A380 · White") {
+    ContentView(previewAircraft: .a380, previewA380Livery: .white)
+}
+
+#Preview("AI A320") {
+    ContentView(previewAircraft: .a320)
+}

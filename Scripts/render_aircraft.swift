@@ -4,6 +4,8 @@ import Metal
 
 let arguments = CommandLine.arguments
 let scene = try SCNScene(url: URL(fileURLWithPath: arguments[1]), options: nil)
+let bounds = scene.rootNode.boundingBox
+let framing = max(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) * 0.62
 let paint = SCNMaterial()
 paint.diffuse.contents = NSColor(calibratedRed: 0.72, green: 0.79, blue: 0.85, alpha: 1)
 paint.lightingModel = .physicallyBased
@@ -18,7 +20,7 @@ let ambient = SCNNode(); ambient.light = SCNLight(); ambient.light!.type = .ambi
 scene.rootNode.addChildNode(ambient)
 let sun = SCNNode(); sun.light = SCNLight(); sun.light!.type = .directional; sun.light!.intensity = 1100; sun.eulerAngles = SCNVector3(-0.7, -0.5, 0)
 scene.rootNode.addChildNode(sun)
-let camera = SCNNode(); camera.camera = SCNCamera(); camera.camera!.usesOrthographicProjection = true; camera.camera!.orthographicScale = 23; camera.camera!.zFar = 500
+let camera = SCNNode(); camera.camera = SCNCamera(); camera.camera!.usesOrthographicProjection = true; camera.camera!.orthographicScale = Double(framing); camera.camera!.zFar = 500
 scene.rootNode.addChildNode(camera)
 let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
 renderer.scene = scene; renderer.pointOfView = camera

@@ -16,9 +16,7 @@ struct FlightInspector: View {
                             .font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(1.6).foregroundStyle(TrackerTheme.accent)
                         Text(flight.callsign).font(.system(size: 26, weight: .bold, design: .rounded))
                         Text("\(flight.registration) · \(flight.aircraftType)").font(.caption).foregroundStyle(.white.opacity(0.5))
-                        Text(AircraftModelKind(icaoType: flight.aircraftType) == .a320
-                             ? "AI A320 · \(store.a320Livery.displayName) preview"
-                             : AircraftModelKind.genericJet.displayName)
+                        Text(store.modelDescription(for: flight))
                             .font(.system(size: 9, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
                     }
                     Spacer()

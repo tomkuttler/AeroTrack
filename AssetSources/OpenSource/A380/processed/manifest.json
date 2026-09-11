@@ -1,0 +1,130 @@
+[
+  {
+    "source": "A380.glb",
+    "sha256": "27d2f077b6b88c3f676395fb661861dccd58adee54523c77e8d4513d1e40d45e",
+    "attribution": {
+      "author": "Nobilis 2 (https://sketchfab.com/nobilishornet2)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/airbus-a380-800-cfd1092a207b4085a32fbb89c6b32f25",
+      "title": "Airbus A380 - 800"
+    },
+    "runtime": "OpenSource-A380-white.usdz",
+    "sourceWorldBounds": [
+      [
+        -3.6176929918319174,
+        -0.345078856423909,
+        -3.3278837710359466
+      ],
+      [
+        3.6176929918319174,
+        1.75412134307659,
+        3.3282472157715883
+      ]
+    ],
+    "sourceWorldPivot": [
+      0.0,
+      0.15908532423838262,
+      0.00018172236782088014
+    ],
+    "metersPerSourceUnit": 10.922261016811651,
+    "rotation": "180 degrees around +Y after flattening scene transforms; nose -Z, up +Y",
+    "bounds": [
+      [
+        -39.51338713547846,
+        -5.506612776520535,
+        -36.35
+      ],
+      [
+        39.51338713547846,
+        17.421399728967007,
+        36.35
+      ]
+    ],
+    "lengthMeters": 72.7,
+    "spanMeters": 79.02677427095692,
+    "triangles": 6658,
+    "meshes": 8,
+    "materials": 4,
+    "omittedAlternateFanMeshes": [
+      "Object_13_material01_0",
+      "Object_15_material01_0",
+      "Object_19_material01_0",
+      "Object_21_material01_0",
+      "Object_25_material01_0",
+      "Object_27_material01_0",
+      "Object_31_material01_0",
+      "Object_33_material01_0"
+    ],
+    "uvSet": "TEXCOORD_0 (all referenced textures use set 0)",
+    "textures": [
+      "texture-0.png",
+      "texture-1.png",
+      "texture-2.png",
+      "texture-3.png"
+    ]
+  },
+  {
+    "source": "A380_lufthansa.glb",
+    "sha256": "146c98f93c2a25b437300e6f68cef39dc7d3fa12d140a4227cacc9f728ee8831",
+    "attribution": {
+      "author": "Nobilis 2 (https://sketchfab.com/nobilishornet2)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/airbus-a380-841-lufthansa-edbffac71f88480c82f5690b777e7416",
+      "title": "Airbus A380-841 Lufthansa"
+    },
+    "runtime": "OpenSource-A380-lufthansa.usdz",
+    "sourceWorldBounds": [
+      [
+        -3.6176929918319174,
+        -0.3450788564239229,
+        -3.327883771036018
+      ],
+      [
+        3.6176929918319174,
+        1.754121343076648,
+        3.328247215771669
+      ]
+    ],
+    "sourceWorldPivot": [
+      0.0,
+      0.15908532423837723,
+      0.00018172236782554307
+    ],
+    "metersPerSourceUnit": 10.922261016811401,
+    "rotation": "180 degrees around +Y after flattening scene transforms; nose -Z, up +Y",
+    "bounds": [
+      [
+        -39.51338713547756,
+        -5.5066127765205,
+        -36.35
+      ],
+      [
+        39.51338713547756,
+        17.4213997289673,
+        36.35
+      ]
+    ],
+    "lengthMeters": 72.7,
+    "spanMeters": 79.02677427095512,
+    "triangles": 6658,
+    "meshes": 8,
+    "materials": 4,
+    "omittedAlternateFanMeshes": [
+      "Object_29",
+      "Object_33",
+      "Object_41",
+      "Object_45",
+      "Object_53",
+      "Object_57",
+      "Object_65",
+      "Object_69"
+    ],
+    "uvSet": "TEXCOORD_0 (all referenced textures use set 0)",
+    "textures": [
+      "texture-0.jpg",
+      "texture-1.jpg",
+      "texture-2.png",
+      "texture-3.jpg"
+    ]
+  }
+]

@@ -13,6 +13,9 @@ targets:
       - path: AssetSources/AI/Runtime
         type: group
         buildPhase: resources
+      - path: AssetSources/OpenSource/Runtime
+        type: group
+        buildPhase: resources
       - path: AeroTrack.icon
         type: file
         buildPhase: resources
