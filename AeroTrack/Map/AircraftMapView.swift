@@ -120,7 +120,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         lastRevision = store.cameraRevision
         userMovedMap = false
         followDistance = nil
-        let pitch: CGFloat = store.is3D ? 58 : 0
+        let demoOverview = store.isDemoOverview
+        map.layoutMargins = demoOverview ? UIEdgeInsets(top: 220, left: 16, bottom: 60, right: 16)
+                                          : UIEdgeInsets(top: 150, left: 16, bottom: 320, right: 16)
+        let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
         if store.isFollowing, let track = store.selected {
             let pose = track.pose(at: .now)
             let distance = max(5_000, pose.altitude / cos(Double(pitch).radians) + 5_000)
@@ -128,7 +131,12 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let center = target(for: pose, pitch: pitch, heading: map.camera.heading)
             map.setCamera(MKMapCamera(lookingAtCenter: center, fromDistance: distance, pitch: pitch, heading: map.camera.heading), animated: false)
         } else if store.selectedID == nil {
-            map.setCamera(MKMapCamera(lookingAtCenter: store.queryCenter.coordinate, fromDistance: 180_000,
+            // Account for the demo altitude and leave room below the last row for labels.
+            let center = demoOverview
+                ? GeoPoint.frankfurt.destination(meters: DemoFlights.referenceAltitude * tan(Double(pitch).radians) - 900, bearing: 0)
+                : store.queryCenter
+            let distance = demoOverview ? 17_000.0 : 180_000
+            map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
         } else {
             let c = map.camera.copy() as! MKMapCamera
@@ -185,6 +193,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let ids = Set(tracks.map(\.id))
         for id in Array(nodes.keys) where !ids.contains(id) { nodes.removeValue(forKey: id)?.removeFromParentNode() }
         var markers: [AircraftHUDView.Marker] = []
+        let showDemoLabels = store.isDemoOverview
         for track in tracks {
             let pose = track.pose(at: date)
             let point = MKMapPoint(pose.position.coordinate)
@@ -194,15 +203,17 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let ground = map.convert(pose.position.coordinate, toPointTo: map)
             var screen = ground
             var inFront = true
-            if useModels, let projection {
+            let appearance = useModels || showDemoLabels ? store.appearance(for: track.flight) : nil
+            if useModels, let projection, let appearance {
                 let p = projection.project(east: x, north: north, altitude: pose.altitude)
                 screen = CGPoint(x: p.x, y: p.y)
                 inFront = p.z > 0.001
                 let node: SCNNode
-                let kind = AircraftModelKind(icaoType: track.flight.aircraftType)
-                if let existing = nodes[track.id], existing.name == kind.nodeName(livery: store.a320Livery, a380Livery: store.a380Livery) { node = existing } else {
+                if let existing = nodes[track.id], existing.name == appearance.nodeName {
+                    node = existing
+                } else {
                     nodes[track.id]?.removeFromParentNode()
-                    node = models.makeNode(for: kind, livery: store.a320Livery, a380Livery: store.a380Livery)
+                    node = models.makeNode(for: appearance.kind, livery: appearance.livery, a380Livery: appearance.a380Livery)
                     scene.rootNode.addChildNode(node)
                     nodes[track.id] = node
                 }
@@ -216,7 +227,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
             if inFront, screen.x.isFinite, screen.y.isFinite, bounds.insetBy(dx: -60, dy: -60).contains(screen) {
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
-                                     callsign: track.flight.callsign, selected: selected, isModel: useModels))
+                                     label: showDemoLabels ? (appearance?.displayName ?? track.flight.callsign) : track.flight.callsign,
+                                     selected: selected, isModel: useModels, showLabel: showDemoLabels,
+                                     labelOffset: showDemoLabels && appearance?.kind == .a380 ? 50 : 35))
             }
         }
         SCNTransaction.commit()
@@ -263,9 +276,11 @@ final class AircraftHUDView: UIView {
         let point: CGPoint
         let ground: CGPoint
         let heading: Double
-        let callsign: String
+        let label: String
         let selected: Bool
         let isModel: Bool
+        let showLabel: Bool
+        let labelOffset: CGFloat
     }
     var markers: [Marker] = []
     private let plane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
@@ -295,11 +310,16 @@ final class AircraftHUDView: UIView {
                 plane?.draw(in: CGRect(x: -13, y: -13, width: 26, height: 26))
                 context.restoreGState()
             }
-            if marker.selected || (!marker.isModel && markers.count < 35) {
-                let text = marker.callsign as NSString
-                let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.monospacedSystemFont(ofSize: 10, weight: .semibold), .foregroundColor: UIColor.white]
+            if marker.selected || marker.showLabel || (!marker.isModel && markers.count < 35) {
+                let text = marker.label as NSString
+                let font = marker.showLabel ? UIFont.systemFont(ofSize: 10, weight: .semibold)
+                                            : UIFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
+                let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
                 let size = text.size(withAttributes: attributes)
-                let box = CGRect(x: marker.point.x - size.width / 2 - 6, y: marker.point.y + 35, width: size.width + 12, height: 20)
+                let width = size.width + 12
+                let left = marker.point.x - width / 2
+                let x = marker.showLabel ? min(max(left, bounds.minX + 8), bounds.maxX - width - 8) : left
+                let box = CGRect(x: x, y: marker.point.y + marker.labelOffset, width: width, height: 20)
                 UIColor(red: 0.03, green: 0.07, blue: 0.12, alpha: 0.88).setFill()
                 UIBezierPath(roundedRect: box, cornerRadius: 5).fill()
                 text.draw(at: CGPoint(x: box.minX + 6, y: box.minY + 4), withAttributes: attributes)

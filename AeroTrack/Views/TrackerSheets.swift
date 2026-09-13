@@ -9,7 +9,9 @@ struct FlightList: View {
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let flights = store.renderTracks(at: context.date).filter {
-                    search.isEmpty || $0.flight.callsign.localizedStandardContains(search) || $0.flight.registration.localizedStandardContains(search)
+                    search.isEmpty || $0.flight.callsign.localizedStandardContains(search)
+                        || $0.flight.registration.localizedStandardContains(search)
+                        || (store.isDemo && store.appearance(for: $0.flight).displayName.localizedStandardContains(search))
                 }
                 List {
                     Section {
@@ -22,15 +24,17 @@ struct FlightList: View {
                                     Image(systemName: "airplane").foregroundStyle(TrackerTheme.accent)
                                         .frame(width: 36, height: 36).background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text(track.flight.callsign).font(.headline).foregroundStyle(.white)
-                                        Text("\(track.flight.registration) · \(track.flight.aircraftType)").font(.caption).foregroundStyle(.secondary)
+                                        Text(store.isDemo ? store.appearance(for: track.flight).displayName : track.flight.callsign)
+                                            .font(.headline).foregroundStyle(.white)
+                                        Text("\(store.isDemo ? track.flight.callsign : track.flight.registration) · \(track.flight.aircraftType)")
+                                            .font(.caption).foregroundStyle(.secondary)
                                     }
                                     Spacer()
                                     Text("\(Int(track.flight.altitudeMeters / 0.3048)) ft").font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                                 }.padding(.vertical, 4)
                             }
                         }
-                    } header: { Text(store.isDemo ? "Synthetic test flights" : "Within 100 nautical miles of scan center") }
+                    } header: { Text(store.isDemo ? "Demo aircraft" : "Within 100 nautical miles of scan center") }
                     if flights.isEmpty {
                         ContentUnavailableView(store.isLoading ? "Scanning airspace" : "No matching aircraft", systemImage: "airplane", description: Text("Move the map to another area for the next scan, or use the demo to test 3D motion."))
                     }
@@ -42,7 +46,7 @@ struct FlightList: View {
                     } footer: { Text("Live requests share the update interval selected in Display across all map areas. Selecting a flight makes no additional request.") }
                 }
             }
-            .searchable(text: $search, prompt: "Callsign or registration")
+            .searchable(text: $search, prompt: store.isDemo ? "Model or livery" : "Callsign or registration")
             .navigationTitle("Flights")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }.preferredColorScheme(.dark).tint(TrackerTheme.accent)
@@ -98,40 +102,41 @@ struct DisplaySettings: View {
                 } header: { Text("Spatial orientation test") }
                 footer: { Text("Magnification changes the aircraft geometry only. Position, altitude and attitude retain their original values. Large models may intersect the ground or overlap nearby aircraft.") }
                 Section {
-                    Picker("Paint", selection: $store.a320Livery) {
+                    Picker("Live A320 model", selection: $store.useImportedA320) {
+                        Text(AircraftModelKind.importedA320.displayName).tag(true)
+                        Text(AircraftModelKind.a320.displayName).tag(false)
+                    }
+                    Picker("Live AI A320 paint", selection: $store.a320Livery) {
                         ForEach(AircraftLivery.allCases) { livery in
                             Text(livery.displayName).tag(livery)
                         }
                     }
-                } header: { Text("A320 livery preview") }
-                footer: { Text("Applies the selected paint to all A320 models for inspection. Airline matching is not enabled yet. Lufthansa and Airbus use the unwrapped 40k mesh; Neutral uses the original detailed mesh.") }
+                } header: { Text("A320 models") }
+                footer: { Text("The imported Lufthansa A320neo represents live A20N flights. Paint selection is for model inspection.") }
                 Section {
-                    Picker("A380 paint", selection: $store.a380Livery) {
+                    Picker("Live A380 paint", selection: $store.a380Livery) {
                         ForEach(A380Livery.allCases) { livery in
                             Text(livery.displayName).tag(livery)
                         }
                     }
-                    Picker("Demo aircraft", selection: $store.demoAircraft) {
-                        Text("Open-source A380").tag(AircraftModelKind.a380)
-                        Text("AI A320").tag(AircraftModelKind.a320)
-                    }
-                    Button(store.isDemo ? "Follow preview aircraft" : "Preview aircraft on map", systemImage: "play.circle") {
-                        if !store.isDemo { store.toggleDemo() }
-                        store.select("demo-1")
+                    Button("Show all demo aircraft", systemImage: "play.circle") {
+                        store.showDemo()
                         dismiss()
                     }
-                } header: { Text("A380 and model comparison") }
-                footer: { Text("White and Lufthansa retain the downloaded model's materials. The A380 paint choice also applies to live A388 flights; it is a manual preview, not airline identification. The demo uses synthetic telemetry and makes no flight API requests.") }
+                } header: { Text("Aircraft preview") }
+                footer: { Text("The demo shows one aircraft of each model and livery. Tap an aircraft to follow it.") }
                 Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")
                     LabeledContent("Live scan radius", value: "100 nautical miles")
                     LabeledContent("Minimum request interval", value: "\(Int(store.pollingInterval)) seconds")
                     LabeledContent("Correction smoothing", value: "\(store.correctionDuration.formatted(.number.precision(.fractionLength(0...1)))) seconds")
                 }
-                Section {
-                    Button(store.isDemo ? "Use live flight data" : "Start offline demo", systemImage: store.isDemo ? "antenna.radiowaves.left.and.right" : "play.circle") {
-                        store.toggleDemo()
-                        dismiss()
+                if store.isDemo {
+                    Section {
+                        Button("Use live flight data", systemImage: "antenna.radiowaves.left.and.right") {
+                            store.toggleDemo()
+                            dismiss()
+                        }
                     }
                 }
             }
@@ -151,7 +156,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Zoomed-out aircraft are icons. Below a 70 km camera distance, A320 flights use the AI airframe and A388 flights use the imported A380. Other types use a generic jet. Display offers paint selection and an A380/AI A320 demo comparison. Paint selection is manual and does not identify the real airline.")
+                    Text("Below a 70 km camera distance, A320, A20N and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -175,6 +180,13 @@ struct PrototypeInfo: View {
                     Link("Lufthansa A380 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a380-841-lufthansa-edbffac71f88480c82f5690b777e7416")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. Alternate engine-fan states removed; original artwork retained.")
+                }
+                Section("A320 model credits") {
+                    Text("White Airbus A320-200 by Dave Love SketchFab and Lufthansa Airbus A320-271N by car66254. Both are licensed under Creative Commons Attribution 4.0.")
+                    Link("White A320 source", destination: URL(string: "https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62")!)
+                    Link("Lufthansa A320neo source", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5")!)
+                    Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+                    Text("Converted to USDZ, aligned and rescaled for AeroTrack. The Lufthansa model’s mesh was simplified and CAD edge lines were removed.")
                 }
             }
             .navigationTitle("About the prototype").navigationBarTitleDisplayMode(.inline)

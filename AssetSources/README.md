@@ -6,10 +6,10 @@ Assets are separated by origin for comparing downloaded models with the AI-gener
 | --- | --- |
 | [AI/](AI/README.md) | AI A320 originals, references, authored liveries, previews, manifests and runtime packages |
 | [OpenSource/A380/](OpenSource/A380/README.md) | Imported white and Lufthansa A380 source GLBs, conversion metadata and renders |
-| [OpenSource/A320/](OpenSource/A320/README.md) | Drop-off folder for a future open-source A320 model |
-| `OpenSource/Runtime/` | Final material-preserving A380 USDZ packages bundled by the app |
+| [OpenSource/A320/](OpenSource/A320/README.md) | Imported white A320-200 and Lufthansa A320neo source GLBs and conversion metadata |
+| `OpenSource/Runtime/` | Final A320, A320neo and A380 USDZ packages bundled by the app |
 
-The app uses the AI A320 for `A320` and the imported A380 for `A388`; unsupported types retain the generic jet. **Display → A380 and model comparison** selects white/Lufthansa paint and a synthetic A380/AI A320 map demonstration. `ContentView.swift` includes named live Xcode previews for both A380 variants and the AI A320. Paint selection is manual, without airline identification.
+The app uses the white A320-200 for `A320`, the Lufthansa A320neo for `A20N` and the imported A380 for `A388`. Unsupported types use the generic jet. **Display → A320 models** can switch live A320 flights to the AI model. **Try demo** shows one aircraft of each model and livery on the map. Select an aircraft on the map or in **Flights** to follow it. `ContentView.swift` provides named Xcode previews for the lineup and individual models.
 
 For another model, create a folder under `OpenSource/` for its aircraft type and retain the original download. Prefer a self-contained GLB; keep any companion textures, source page, author and supplied license/credits with it. New files still require inspection, conversion and type/paint selection code before appearing in the app. Do not feed an unrelated source into the A320 or A380 converters without adapting their input assumptions and output names.
 

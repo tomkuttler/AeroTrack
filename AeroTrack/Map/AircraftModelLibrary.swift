@@ -4,14 +4,15 @@ import os
 
 enum AircraftModelKind: String, CaseIterable, Sendable {
     case a320
+    case importedA320
+    case a320neo
     case a380
     case genericJet
 
-    init(icaoType: String) {
-        // The imported mesh represents the A320 ceo. Other family members and
-        // the A20N retain the generic model until their own assets are available.
+    init(icaoType: String, useImportedA320: Bool = true) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
-        case "A320": self = .a320
+        case "A320": self = useImportedA320 ? .importedA320 : .a320
+        case "A20N": self = .a320neo
         case "A388": self = .a380
         default: self = .genericJet
         }
@@ -20,6 +21,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     var displayName: String {
         switch self {
         case .a320: "AI A320"
+        case .importedA320: "A320 · White"
+        case .a320neo: "A320neo · Lufthansa"
         case .a380: "Open-source A380"
         case .genericJet: "Generic jet model"
         }
@@ -27,7 +30,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
 
     var icaoType: String {
         switch self {
-        case .a320: "A320"
+        case .a320, .importedA320: "A320"
+        case .a320neo: "A20N"
         case .a380: "A388"
         case .genericJet: "B738"
         }
@@ -37,7 +41,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         switch self {
         case .a320: "\(rawValue):\(livery.rawValue)"
         case .a380: "\(rawValue):\(a380Livery.rawValue)"
-        case .genericJet: rawValue
+        case .importedA320, .a320neo, .genericJet: rawValue
         }
     }
 }
@@ -57,6 +61,22 @@ enum AircraftLivery: String, CaseIterable, Identifiable, Sendable {
         case .lufthansa: "Lufthansa"
         case .airbus: "Airbus house style"
         case .neutral: "Neutral"
+        }
+    }
+}
+
+struct AircraftAppearance: Sendable {
+    let kind: AircraftModelKind
+    var livery: AircraftLivery = .neutral
+    var a380Livery: A380Livery = .white
+
+    var nodeName: String { kind.nodeName(livery: livery, a380Livery: a380Livery) }
+
+    var displayName: String {
+        switch kind {
+        case .a320: "\(kind.displayName) · \(livery.displayName)"
+        case .a380: "A380 · \(a380Livery.displayName)"
+        case .importedA320, .a320neo, .genericJet: kind.displayName
         }
     }
 }
@@ -98,6 +118,20 @@ final class AircraftModelLibrary {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
                 .error("A320 asset unavailable; using generic jet: \(error.localizedDescription)")
             hasA320Asset = false
+        }
+        let importedA320Assets: [(AircraftModelKind, String)] = [
+            (.importedA320, "OpenSource-A320-white"),
+            (.a320neo, "OpenSource-A320neo-lufthansa")
+        ]
+        for (kind, name) in importedA320Assets {
+            do {
+                let node = try Self.load(name, bundle: bundle, neutralPaint: false)
+                guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }
+                templates[kind] = node
+            } catch {
+                Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                    .error("\(name) unavailable; using generic jet: \(error.localizedDescription)")
+            }
         }
         self.templates = templates
         var a380Templates: [A380Livery: SCNNode] = [:]

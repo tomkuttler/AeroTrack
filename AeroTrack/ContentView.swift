@@ -4,8 +4,10 @@ struct ContentView: View {
     @State private var store: TrackerStore
     @Environment(\.scenePhase) private var scenePhase
 
-    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa) {
-        _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft, previewA380Livery: previewA380Livery))
+    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa,
+         previewDemo: Bool = false) {
+        _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft,
+                                                 previewA380Livery: previewA380Livery, previewDemo: previewDemo))
     }
 
     var body: some View {
@@ -21,7 +23,8 @@ struct ContentView: View {
                         .padding(.horizontal, 12).padding(.vertical, 9)
                         .background(TrackerTheme.panel, in: Capsule())
                     Spacer()
-                    VStack(spacing: 8) {
+                    let controls = store.isDemoOverview ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
+                    controls {
                         mapButton(store.is3D ? "3D" : "2D", symbol: nil, accessibility: "Toggle map perspective", action: store.toggle3D)
                         mapButton(nil, symbol: "arrow.up.left.and.arrow.down.right", accessibility: "Show airspace overview", action: store.overview)
                         mapButton(nil, symbol: "slider.horizontal.3", accessibility: "Model display settings") { store.showSettings = true }
@@ -29,7 +32,7 @@ struct ContentView: View {
                 }
                 Spacer(minLength: 8)
                 if let track = store.selected { FlightInspector(track: track, store: store) }
-                else { emptyInspector }
+                else if !store.isDemo { emptyInspector }
                 footer
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 8)
@@ -105,6 +108,10 @@ struct ContentView: View {
                 else { Text("Next scan \(store.nextRequestIn)s · motion predicted") }
             }.font(.system(size: 9, weight: .medium, design: .monospaced))
             Spacer(minLength: 3)
+            if store.isDemoOverview {
+                Button("Live data", action: store.toggleDemo)
+                    .font(.caption.bold())
+            }
             Button { store.showHelp = true } label: { Image(systemName: "info.circle").font(.system(size: 15)) }
                 .accessibilityLabel("About telemetry and estimates")
         }
@@ -128,6 +135,10 @@ enum TrackerTheme {
     static let accent = Color(red: 0.35, green: 0.89, blue: 0.93)
 }
 
+#Preview("All demo aircraft") {
+    ContentView(previewDemo: true)
+}
+
 #Preview("A380 · Lufthansa") {
     ContentView(previewAircraft: .a380, previewA380Livery: .lufthansa)
 }
@@ -138,4 +149,12 @@ enum TrackerTheme {
 
 #Preview("AI A320") {
     ContentView(previewAircraft: .a320)
+}
+
+#Preview("A320 · White") {
+    ContentView(previewAircraft: .importedA320)
+}
+
+#Preview("A320neo · Lufthansa") {
+    ContentView(previewAircraft: .a320neo)
 }

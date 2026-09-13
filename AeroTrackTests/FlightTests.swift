@@ -3,6 +3,7 @@ import Foundation
 import simd
 import MapKit
 import SceneKit
+import Metal
 @testable import AeroTrack
 
 struct FlightTests {
@@ -253,23 +254,46 @@ struct AircraftAssetTests {
         #expect(variants[0].firstMaterial !== variants[1].firstMaterial)
     }
 
-    @MainActor @Test func livePreviewUsesSyntheticA380AndCanSwitchToAI() async {
+    @MainActor @Test func livePreviewFocusesTheRequestedA380WithoutChangingLivePaint() async throws {
         let savedPaint = UserDefaults.standard.string(forKey: "a380LiveryPreview")
         for livery in A380Livery.allCases {
             let store = TrackerStore(previewAircraft: .a380, previewA380Livery: livery)
             #expect(store.isPreview && store.isDemo && store.isFollowing)
-            #expect(store.a380Livery == livery)
-            #expect(store.selected?.flight.aircraftType == "A388")
+            let flight = try #require(store.selected?.flight)
+            #expect(flight.aircraftType == "A388")
+            #expect(store.appearance(for: flight).a380Livery == livery)
             #expect(store.modelScale == 10)
             // A preview's run method returns without entering live API polling.
             await store.run()
             #expect(store.lastUpdate == nil && !store.isLoading)
-            let previous = store.cameraRevision
-            store.demoAircraft = .a320
-            #expect(store.selected?.flight.aircraftType == "A320")
-            #expect(store.cameraRevision > previous)
+            store.overview()
+            #expect(store.selected == nil && !store.isFollowing)
+            #expect(store.renderTracks(at: .now).count == 8)
         }
         #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
+    }
+
+    @MainActor @Test func demoStartsWithOneAircraftPerModelAndLivery() throws {
+        let store = TrackerStore()
+        store.toggleDemo()
+        #expect(store.isDemo && !store.isFollowing && store.selectedID == nil)
+
+        let tracks = store.renderTracks(at: .now)
+        let appearances = tracks.map { store.appearance(for: $0.flight) }
+        let expected = Set(["importedA320", "a320neo", "a320:lufthansa", "a320:airbus", "a320:neutral",
+                            "genericJet", "a380:white", "a380:lufthansa"])
+        #expect(appearances.count == expected.count)
+        #expect(Set(appearances.map(\.nodeName)) == expected)
+        #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
+
+        let whiteA320 = try #require(tracks.first { store.appearance(for: $0.flight).kind == .importedA320 })
+        store.select(whiteA320.id)
+        #expect(store.isFollowing && store.selected?.id == whiteA320.id)
+        #expect(store.renderTracks(at: .now).map(\.id) == tracks.map(\.id))
+        store.overview()
+        #expect(store.selected == nil && store.isDemo)
+        store.toggleDemo()
+        #expect(!store.isDemo && store.renderTracks(at: .now).isEmpty)
     }
 
     @MainActor @Test func paintedVariantsPreserveUVsAndKeepMaterialsSeparate() throws {
@@ -299,11 +323,56 @@ struct AircraftAssetTests {
     }
 
     @Test func aircraftTypesSelectOnlyTheMatchingAirframe() {
-        #expect(AircraftModelKind(icaoType: "A320") == .a320)
-        #expect(AircraftModelKind(icaoType: " a320\n") == .a320)
+        #expect(AircraftModelKind(icaoType: " a320\n") == .importedA320)
+        #expect(AircraftModelKind(icaoType: "A320", useImportedA320: false) == .a320)
+        #expect(AircraftModelKind(icaoType: " a20n\n") == .a320neo)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
-        for type in ["A319", "A321", "A20N", "B738", "Aircraft", ""] {
+        for type in ["A319", "A321", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
+        }
+    }
+
+    @MainActor @Test func importedA320PreviewsLoadBundledMeterScaleMeshes() async throws {
+        let library = AircraftModelLibrary()
+        let renderer = SCNRenderer(device: try #require(MTLCreateSystemDefaultDevice()), options: nil)
+        renderer.autoenablesDefaultLighting = true
+        for (kind, icao, triangleLimit) in [(AircraftModelKind.importedA320, "A320", 2_148),
+                                            (.a320neo, "A20N", 165_000)] {
+            let store = TrackerStore(previewAircraft: kind)
+            let flight = try #require(store.selected?.flight)
+            #expect(store.isPreview && store.isDemo && store.isFollowing)
+            #expect(flight.aircraftType == icao)
+            #expect(store.appearance(for: flight).kind == kind)
+            await store.run()
+            #expect(store.lastUpdate == nil)
+
+            let node = library.makeNode(for: store.appearance(for: flight).kind)
+            let bounds = node.boundingBox
+            #expect(abs(bounds.max.z - bounds.min.z - 37.57) < 0.05)
+            #expect(abs(bounds.max.z + bounds.min.z) < 0.05)
+            #expect(bounds.min.y < 0 && bounds.max.y > 0)
+            var meshes: [SCNGeometry] = []
+            node.enumerateChildNodes { part, _ in
+                if let geometry = part.geometry { meshes.append(geometry) }
+            }
+            let triangles = meshes.flatMap(\.elements).reduce(0) { $0 + $1.primitiveCount }
+            #expect(triangles >= 2_147 && triangles < triangleLimit)
+            #expect(meshes.contains { !$0.sources(for: .texcoord).isEmpty })
+            #expect(meshes.flatMap(\.materials).allSatisfy { $0.diffuse.contents != nil })
+            #expect(store.renderTracks(at: .now).contains { $0.flight.aircraftType == "B738" })
+
+            // Exercise Metal texture creation as well as the USDZ importer.
+            let scene = SCNScene()
+            let camera = SCNNode()
+            camera.camera = SCNCamera()
+            camera.position = SCNVector3(34, 20, -38)
+            camera.look(at: SCNVector3Zero)
+            scene.rootNode.addChildNode(camera)
+            scene.rootNode.addChildNode(node)
+            renderer.scene = scene
+            renderer.pointOfView = camera
+            let image = renderer.snapshot(atTime: 0, with: CGSize(width: 240, height: 240), antialiasingMode: .none)
+            #expect(image.cgImage != nil)
         }
     }
 

@@ -4,13 +4,11 @@ The untouched downloads are `A380.glb` (white) and `A380_lufthansa.glb`, both cr
 
 ## In the app and previews
 
-- Live flights with ICAO type **A388** use the imported A380. AI A320 and generic fallback selection remain available for their own types.
-- **Display → A380 and model comparison → A380 paint** switches between White and Lufthansa. This is a saved manual paint preview applied to all A388 flights; automatic airline matching is not implemented.
-- In the same section, choose **Demo aircraft → Open-source A380 / AI A320**, then **Preview aircraft on map**. Switching aircraft uses the same synthetic motion and the current magnification. Starting the A380 demo sets 10× magnification to fit the larger aircraft; adjust Model size for a true-scale comparison. The demo makes no flight API requests.
-- `ContentView.swift` has named interactive Xcode previews: **A380 · Lufthansa**, **A380 · White**, and **AI A320**. They start in synthetic follow mode with rendering enabled and live flight polling disabled.
-- Debug launch arguments: `--demo` starts the A380 demo with the saved paint; add `--a380-white` or `--a380-lufthansa` to force a paint for inspection.
-
-The first two synthetic flights use the selected demo airframe; the third remains a generic B738 fallback. The AI A320 and open-source A380 are different aircraft, so this is a comparison of model appearance and rendering rather than a same-airframe geometry comparison.
+- Live flights with ICAO type **A388** use the imported A380.
+- **Display → Aircraft preview → Live A380 paint** switches between White and Lufthansa for all live A388 flights.
+- Tap **Try demo** or **Display → Aircraft preview → Show all demo aircraft** to see both A380 liveries alongside the other models. Select either A380 on the map or in **Flights** to follow it. The demo makes no flight API requests.
+- `ContentView.swift` has interactive Xcode previews named **A380 · Lufthansa** and **A380 · White**. They start in synthetic follow mode with rendering enabled and live flight polling disabled.
+- The debug launch argument `--demo` opens the full lineup. Add `--a380-white` or `--a380-lufthansa` to start focused on that aircraft.
 
 ## Conversion
 

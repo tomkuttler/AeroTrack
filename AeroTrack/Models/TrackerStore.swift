@@ -17,8 +17,10 @@ final class TrackerStore {
     var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
     let isPreview: Bool
-    var demoAircraft: AircraftModelKind = .a380 {
-        didSet { cameraRevision += 1 }
+    var useImportedA320 = UserDefaults.standard.object(forKey: "useImportedA320") as? Bool ?? true {
+        didSet {
+            if !isPreview { UserDefaults.standard.set(useImportedA320, forKey: "useImportedA320") }
+        }
     }
     var a380Livery: A380Livery = {
         A380Livery(rawValue: UserDefaults.standard.string(forKey: "a380LiveryPreview") ?? "") ?? .lufthansa
@@ -44,37 +46,35 @@ final class TrackerStore {
     var showHelp = false
     var showSettings = false
 
-    private let demoEpoch = Date.now
+    private var demoEpoch = Date.now
     private let service = ADSBService.shared
     static let modelThreshold: Double = 70_000
 
-    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa) {
-        isPreview = previewAircraft != nil
-        if let previewAircraft {
-            demoAircraft = previewAircraft
-            a380Livery = previewA380Livery
-            isDemo = true
-            selectedID = "demo-1"
-            isFollowing = true
-            modelScale = previewAircraft == .a380 ? 10 : 20
+    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa,
+         previewDemo: Bool = false) {
+        isPreview = previewDemo || previewAircraft != nil
+        if isPreview {
+            showDemo()
+            if let previewAircraft { focusDemoAircraft(previewAircraft, paint: previewA380Livery) }
         }
         #if DEBUG
-        if !isPreview, ProcessInfo.processInfo.arguments.contains("--demo") {
-            isDemo = true
-            selectedID = "demo-1"
-            isFollowing = true
-            modelScale = 10
-            if ProcessInfo.processInfo.arguments.contains("--a380-white") { a380Livery = .white }
-            if ProcessInfo.processInfo.arguments.contains("--a380-lufthansa") { a380Livery = .lufthansa }
+        let arguments = ProcessInfo.processInfo.arguments
+        if !isPreview, arguments.contains("--demo") {
+            showDemo()
+            if arguments.contains("--a320-white") { focusDemoAircraft(.importedA320) }
+            if arguments.contains("--a320neo-lufthansa") { focusDemoAircraft(.a320neo) }
+            if arguments.contains("--a380-white") { focusDemoAircraft(.a380, paint: .white) }
+            if arguments.contains("--a380-lufthansa") { focusDemoAircraft(.a380, paint: .lufthansa) }
         }
         #endif
     }
 
     var modelsVisible: Bool { cameraDistance < Self.modelThreshold }
+    var isDemoOverview: Bool { isDemo && selectedID == nil }
     var selected: FlightTrack? { renderTracks(at: .now).first { $0.id == selectedID } }
 
     func renderTracks(at date: Date) -> [FlightTrack] {
-        if isDemo { return DemoFlights.tracks(at: date, epoch: demoEpoch, aircraft: demoAircraft) }
+        if isDemo { return DemoFlights.tracks(at: date, epoch: demoEpoch) }
         return tracks.filter { date.timeIntervalSince($0.flight.observedAt) < 120 }
     }
 
@@ -128,12 +128,26 @@ final class TrackerStore {
     func toggle3D() { is3D.toggle(); cameraRevision += 1 }
 
     func toggleDemo() {
-        isDemo.toggle()
-        selectedID = isDemo ? "demo-1" : nil
-        isFollowing = isDemo
-        if isDemo { modelScale = demoAircraft == .a380 ? 10 : 20 }
+        guard isDemo else { showDemo(); return }
+        isDemo = false
         queryCenter = .frankfurt
-        cameraRevision += 1
+        overview()
+    }
+
+    func showDemo() {
+        if !isDemo {
+            demoEpoch = .now
+            modelScale = 12
+            isDemo = true
+        }
+        queryCenter = .frankfurt
+        overview()
+    }
+
+    private func focusDemoAircraft(_ kind: AircraftModelKind, paint: A380Livery = .white) {
+        let appearance = AircraftAppearance(kind: kind, livery: a320Livery, a380Livery: paint)
+        modelScale = kind == .a380 ? 10 : 20
+        select(DemoFlights.id(for: appearance))
     }
 
     func overview() {
@@ -142,33 +156,55 @@ final class TrackerStore {
         cameraRevision += 1
     }
 
-    func modelDescription(for flight: Flight) -> String {
-        switch AircraftModelKind(icaoType: flight.aircraftType) {
-        case .a320: "AI A320 · \(a320Livery.displayName) preview"
-        case .a380: "Open-source A380 · \(a380Livery.displayName) preview"
-        case .genericJet: AircraftModelKind.genericJet.displayName
-        }
+    func appearance(for flight: Flight) -> AircraftAppearance {
+        if isDemo, let appearance = DemoFlights.appearancesByID[flight.id] { return appearance }
+        return AircraftAppearance(kind: AircraftModelKind(icaoType: flight.aircraftType, useImportedA320: useImportedA320),
+                                  livery: a320Livery, a380Livery: a380Livery)
     }
 }
 
 enum DemoFlights {
+    static let referenceAltitude = 1_500.0
+
+    private static let appearances =
+        [AircraftAppearance(kind: .importedA320), AircraftAppearance(kind: .a320neo)] +
+        AircraftLivery.allCases.map { AircraftAppearance(kind: .a320, livery: $0) } +
+        [AircraftAppearance(kind: .genericJet)] +
+        A380Livery.allCases.map { AircraftAppearance(kind: .a380, a380Livery: $0) }
+
+    static let appearancesByID = Dictionary(uniqueKeysWithValues: appearances.map { (id(for: $0), $0) })
+
+    static func id(for appearance: AircraftAppearance) -> String { "demo-\(appearance.nodeName)" }
+
+    // Two columns keep all models in the portrait map. Each aircraft flies the
+    // same small orbit around its own center so the formation stays in frame.
+    private static let lineup = appearances.enumerated().map { index, appearance in
+        let middleRow = Double((appearances.count - 1) / 2) / 2
+        let north = (middleRow - Double(index / 2)) * 1_250
+        let east = index.isMultiple(of: 2) ? -820.0 : 820.0
+        let center = GeoPoint.frankfurt.destination(meters: north, bearing: 0)
+            .destination(meters: east, bearing: 90)
+        return (id: id(for: appearance), callsign: "DEMO \(index + 1)", type: appearance.kind.icaoType, center: center)
+    }
+
     /// Local synthetic telemetry for a repeatable attitude test; never calls the API.
-    static func tracks(at date: Date, epoch: Date, aircraft: AircraftModelKind = .a380) -> [FlightTrack] {
+    static func tracks(at date: Date, epoch: Date) -> [FlightTrack] {
         let t = date.timeIntervalSince(epoch)
-        return (0..<3).map { index in
-            let phase = Double(index) * 120 + t * 1.6
-            let radius = 3_500.0 + Double(index) * 1_000
-            let position = GeoPoint.frankfurt.destination(meters: radius, bearing: phase)
-            let heading = (phase + 90).wrappedHeading
-            let altitude = 1_500 + Double(index) * 700 + 300 * sin(t / 40)
-            let speed = radius * 1.6.radians / 0.514444
-            let flight = Flight(id: "demo-\(index + 1)", callsign: ["SPATIAL 01", "SPATIAL 02", "SPATIAL 03"][index],
-                                registration: "Synthetic flight", aircraftType: index < 2 ? aircraft.icaoType : "B738", position: position,
-                                altitudeMeters: altitude, geometricAltitude: true, speedKnots: speed,
+        let turnRate = 6.0
+        let phase = t * turnRate
+        let radius = 330.0
+        let heading = (phase + 90).wrappedHeading
+        let speed = radius * turnRate.radians
+        let altitude = referenceAltitude + 90 * sin(t / 12)
+        return lineup.map { aircraft in
+            let position = aircraft.center.destination(meters: radius, bearing: phase)
+            let flight = Flight(id: aircraft.id, callsign: aircraft.callsign,
+                                registration: "Synthetic flight", aircraftType: aircraft.type, position: position,
+                                altitudeMeters: altitude, geometricAltitude: true, speedKnots: speed / 0.514444,
                                 track: heading, trueHeading: (heading - 4).wrappedHeading,
-                                roll: atan(speed * 0.514444 * 1.6.radians / 9.80665).degrees,
-                                trackRate: 1.6, verticalRate: 7.5 * cos(t / 40) / 0.00508,
-                                trueAirspeed: speed, observedAt: date, onGround: false)
+                                roll: atan(speed * turnRate.radians / 9.80665).degrees,
+                                trackRate: turnRate, verticalRate: 7.5 * cos(t / 12) / 0.00508,
+                                trueAirspeed: speed / 0.514444, observedAt: date, onGround: false)
             return FlightTrack(flight: flight, correctionFrom: nil, receivedAt: date)
         }
     }
