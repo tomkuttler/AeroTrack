@@ -114,6 +114,10 @@ struct DisplaySettings: View {
                 } header: { Text("A320 models") }
                 footer: { Text("The imported Lufthansa A320neo represents live A20N flights. Paint selection is for model inspection.") }
                 Section {
+                    Picker("Live A321 paint", selection: $store.useLufthansaA321) {
+                        Text("Generic").tag(false)
+                        Text("Lufthansa").tag(true)
+                    }
                     Picker("Live A380 paint", selection: $store.a380Livery) {
                         ForEach(A380Livery.allCases) { livery in
                             Text(livery.displayName).tag(livery)
@@ -156,7 +160,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, A320, A20N and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, A320, A20N, A321 and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -187,6 +191,11 @@ struct PrototypeInfo: View {
                     Link("Lufthansa A320neo source", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. The Lufthansa model’s mesh was simplified and CAD edge lines were removed.")
+                }
+                Section("A321 model credits") {
+                    Link("Airbus A321-200 by NATS", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-200-1ab7435f44674e21ad9c0ce12bb0ea72")!)
+                    Link("Airbus A321 Lufthansa by Omni Studio 3D", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa")!)
+                    Text("Converted to USDZ, aligned, rescaled and optimized for AeroTrack.")
                 }
             }
             .navigationTitle("About the prototype").navigationBarTitleDisplayMode(.inline)

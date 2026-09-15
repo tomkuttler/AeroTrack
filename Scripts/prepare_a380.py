@@ -81,7 +81,7 @@ def material_usd(index,material,doc,image_names):
     lines=[f'  def Material "M{index}" {{',f'   token outputs:surface.connect = <{base}/PBR.outputs:surface>',
         '   def Shader "UV" {','    uniform token info:id = "UsdPrimvarReader_float2"','    string inputs:varname = "st"','    float2 outputs:result','   }']
     shaders=[]
-    def texture(info,name,scale,color_space):
+    def texture(info,name,scale,color_space,bias=None):
         if info.get('texCoord',0)!=0 or info.get('extensions'):raise ValueError('Inspect UV selection/transform')
         tex=doc['textures'][info['index']];sampler=doc['samplers'][tex['sampler']]
         wrap={10497:'repeat',33071:'clamp',33648:'mirror'}
@@ -91,8 +91,10 @@ def material_usd(index,material,doc,image_names):
             f'    float2 inputs:st.connect = <{base}/UV.outputs:result>',
             f'    token inputs:wrapS = "{wrap[sampler.get("wrapS",10497)]}"',
             f'    token inputs:wrapT = "{wrap[sampler.get("wrapT",10497)]}"',
-            '    float4 inputs:scale = ('+', '.join(str(float(x)) for x in scale)+')',
-            '    float3 outputs:rgb','    float outputs:g','    float outputs:b','    float outputs:a','   }'])
+            '    float4 inputs:scale = ('+', '.join(str(float(x)) for x in scale)+')'])
+        if bias is not None:
+            shaders.append('    float4 inputs:bias = ('+', '.join(str(float(x)) for x in bias)+')')
+        shaders.extend(['    float3 outputs:rgb','    float outputs:g','    float outputs:b','    float outputs:a','   }'])
         return f'{base}/{name}'
     color=pbr.get('baseColorFactor',[1,1,1,1]);metal=pbr.get('metallicFactor',1);rough=pbr.get('roughnessFactor',1)
     lines.extend(['   def Shader "PBR" {','    uniform token info:id = "UsdPreviewSurface"','    token outputs:surface'])
@@ -107,11 +109,27 @@ def material_usd(index,material,doc,image_names):
         path=texture(pbr['metallicRoughnessTexture'],'MetalRough',[1,rough,metal,1],'raw')
         lines.extend([f'    float inputs:roughness.connect = <{path}.outputs:g>',f'    float inputs:metallic.connect = <{path}.outputs:b>'])
     else:lines.extend([f'    float inputs:roughness = {rough}',f'    float inputs:metallic = {metal}'])
+    if 'normalTexture' in material:
+        info=material['normalTexture']
+        if info.get('scale',1)!=1:raise ValueError('Inspect non-default normal strength')
+        path=texture(info,'Normal',[2,2,2,1],'raw',[-1,-1,-1,0])
+        lines.append(f'    normal3f inputs:normal.connect = <{path}.outputs:rgb>')
+    emission=material.get('emissiveFactor',[0,0,0])
+    if any(emission):
+        if 'emissiveTexture' in material:
+            path=texture(material['emissiveTexture'],'Emission',emission+[1],'sRGB')
+            lines.append(f'    color3f inputs:emissiveColor.connect = <{path}.outputs:rgb>')
+        else:
+            lines.append('    color3f inputs:emissiveColor = ('+', '.join(map(str,emission))+')')
     return '\n'.join(lines+['   }']+shaders+['  }'])
 
-def write_package(source,meshes,package,*,normalize_png=False):
+def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=None):
     folder=package.parent
     folder.mkdir(parents=True,exist_ok=True)
+    materials=source.doc['materials']
+    used=sorted({mesh['material'] for mesh in meshes})
+    normal_images={source.doc['textures'][materials[i]['normalTexture']['index']]['source']
+                   for i in used if 'normalTexture' in materials[i]}
     images=[]
     for index,image in enumerate(source.doc['images']):
         ext={'image/png':'png','image/jpeg':'jpg'}[image['mimeType']]
@@ -121,12 +139,17 @@ def write_package(source,meshes,package,*,normalize_png=False):
         path.write_bytes(data)
         # SceneKit can map grayscale PNGs to R8Unorm_sRGB, which Metal rejects
         # in the iOS Simulator. Use 8-bit RGBA for non-RGB PNG inputs.
-        if normalize_png and ext=='png' and (data[24]!=8 or data[25] not in (2,6)):
-            subprocess.run(['magick',str(path),'-alpha','on','-depth','8','-strip',f'PNG32:{path}'],check=True)
+        if ext=='png':
+            resize=max_texture_size is not None and max(struct.unpack_from('>II',data,16))>max_texture_size
+            # Flipping V reverses the tangent-space bitangent. Re-encode green
+            # so the USD shader can use the standard normal decode scale/bias.
+            flip_normal=index in normal_images
+            if resize or flip_normal or (normalize_png and (data[24]!=8 or data[25] not in (2,6))):
+                resize_args=['-resize',f'{max_texture_size}x{max_texture_size}>'] if resize else []
+                normal_args=['-channel','G','-negate','+channel'] if flip_normal else []
+                subprocess.run(['magick',str(path),*resize_args,*normal_args,'-alpha','on','-depth','8','-strip',f'PNG32:{path}'],check=True)
         images.append(name)
     text='#usda 1.0\n(defaultPrim = "Aircraft"\nupAxis = "Y"\nmetersPerUnit = 1)\ndef Xform "Aircraft" (kind = "component") {\n'
-    materials=source.doc['materials']
-    used=sorted({mesh['material'] for mesh in meshes})
     text+=' def Scope "Materials" {\n'+'\n'.join(material_usd(i,materials[i],source.doc,images) for i in used)+'\n }\n'
     for i,m in enumerate(meshes):
         material=materials[m['material']]

@@ -6,13 +6,16 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a320
     case importedA320
     case a320neo
+    case a321
+    case a321Lufthansa
     case a380
     case genericJet
 
-    init(icaoType: String, useImportedA320: Bool = true) {
+    init(icaoType: String, useImportedA320: Bool = true, useLufthansaA321: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "A320": self = useImportedA320 ? .importedA320 : .a320
         case "A20N": self = .a320neo
+        case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
         case "A388": self = .a380
         default: self = .genericJet
         }
@@ -23,6 +26,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a320: "AI A320"
         case .importedA320: "A320 · White"
         case .a320neo: "A320neo · Lufthansa"
+        case .a321: "A321 · Generic"
+        case .a321Lufthansa: "A321 · Lufthansa"
         case .a380: "Open-source A380"
         case .genericJet: "Generic jet model"
         }
@@ -32,6 +37,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         switch self {
         case .a320, .importedA320: "A320"
         case .a320neo: "A20N"
+        case .a321, .a321Lufthansa: "A321"
         case .a380: "A388"
         case .genericJet: "B738"
         }
@@ -41,7 +47,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         switch self {
         case .a320: "\(rawValue):\(livery.rawValue)"
         case .a380: "\(rawValue):\(a380Livery.rawValue)"
-        case .importedA320, .a320neo, .genericJet: rawValue
+        case .importedA320, .a320neo, .a321, .a321Lufthansa, .genericJet: rawValue
         }
     }
 }
@@ -76,7 +82,7 @@ struct AircraftAppearance: Sendable {
         switch kind {
         case .a320: "\(kind.displayName) · \(livery.displayName)"
         case .a380: "A380 · \(a380Livery.displayName)"
-        case .importedA320, .a320neo, .genericJet: kind.displayName
+        default: kind.displayName
         }
     }
 }
@@ -119,11 +125,13 @@ final class AircraftModelLibrary {
                 .error("A320 asset unavailable; using generic jet: \(error.localizedDescription)")
             hasA320Asset = false
         }
-        let importedA320Assets: [(AircraftModelKind, String)] = [
+        let importedAssets: [(AircraftModelKind, String)] = [
             (.importedA320, "OpenSource-A320-white"),
-            (.a320neo, "OpenSource-A320neo-lufthansa")
+            (.a320neo, "OpenSource-A320neo-lufthansa"),
+            (.a321, "OpenSource-A321-generic"),
+            (.a321Lufthansa, "OpenSource-A321-lufthansa")
         ]
-        for (kind, name) in importedA320Assets {
+        for (kind, name) in importedAssets {
             do {
                 let node = try Self.load(name, bundle: bundle, neutralPaint: false)
                 guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }

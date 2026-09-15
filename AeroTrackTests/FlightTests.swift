@@ -268,7 +268,7 @@ struct AircraftAssetTests {
             #expect(store.lastUpdate == nil && !store.isLoading)
             store.overview()
             #expect(store.selected == nil && !store.isFollowing)
-            #expect(store.renderTracks(at: .now).count == 8)
+            #expect(store.renderTracks(at: .now).count == 10)
         }
         #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
     }
@@ -281,7 +281,7 @@ struct AircraftAssetTests {
         let tracks = store.renderTracks(at: .now)
         let appearances = tracks.map { store.appearance(for: $0.flight) }
         let expected = Set(["importedA320", "a320neo", "a320:lufthansa", "a320:airbus", "a320:neutral",
-                            "genericJet", "a380:white", "a380:lufthansa"])
+                            "a321", "a321Lufthansa", "genericJet", "a380:white", "a380:lufthansa"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -326,18 +326,25 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a320\n") == .importedA320)
         #expect(AircraftModelKind(icaoType: "A320", useImportedA320: false) == .a320)
         #expect(AircraftModelKind(icaoType: " a20n\n") == .a320neo)
+        #expect(AircraftModelKind(icaoType: " a321\n") == .a321)
+        #expect(AircraftModelKind(icaoType: "A321", useLufthansaA321: true) == .a321Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
-        for type in ["A319", "A321", "B738", "Aircraft", ""] {
+        for type in ["A319", "A21N", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
 
-    @MainActor @Test func importedA320PreviewsLoadBundledMeterScaleMeshes() async throws {
+    @MainActor @Test func importedA320FamilyPreviewsRenderBundledMeterScaleMeshes() async throws {
         let library = AircraftModelLibrary()
-        let renderer = SCNRenderer(device: try #require(MTLCreateSystemDefaultDevice()), options: nil)
+        let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
         renderer.autoenablesDefaultLighting = true
-        for (kind, icao, triangleLimit) in [(AircraftModelKind.importedA320, "A320", 2_148),
-                                            (.a320neo, "A20N", 165_000)] {
+        let variants: [(AircraftModelKind, String, Float, Int)] = [
+            (.importedA320, "A320", 37.57, 2_147),
+            (.a320neo, "A20N", 37.57, 160_724),
+            (.a321, "A321", 44.51, 55_574),
+            (.a321Lufthansa, "A321", 44.51, 49_982)
+        ]
+        for (kind, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: kind)
             let flight = try #require(store.selected?.flight)
             #expect(store.isPreview && store.isDemo && store.isFollowing)
@@ -348,7 +355,7 @@ struct AircraftAssetTests {
 
             let node = library.makeNode(for: store.appearance(for: flight).kind)
             let bounds = node.boundingBox
-            #expect(abs(bounds.max.z - bounds.min.z - 37.57) < 0.05)
+            #expect(abs(bounds.max.z - bounds.min.z - length) < 0.05)
             #expect(abs(bounds.max.z + bounds.min.z) < 0.05)
             #expect(bounds.min.y < 0 && bounds.max.y > 0)
             var meshes: [SCNGeometry] = []
@@ -356,7 +363,7 @@ struct AircraftAssetTests {
                 if let geometry = part.geometry { meshes.append(geometry) }
             }
             let triangles = meshes.flatMap(\.elements).reduce(0) { $0 + $1.primitiveCount }
-            #expect(triangles >= 2_147 && triangles < triangleLimit)
+            #expect(triangles == triangleCount)
             #expect(meshes.contains { !$0.sources(for: .texcoord).isEmpty })
             #expect(meshes.flatMap(\.materials).allSatisfy { $0.diffuse.contents != nil })
             #expect(store.renderTracks(at: .now).contains { $0.flight.aircraftType == "B738" })
