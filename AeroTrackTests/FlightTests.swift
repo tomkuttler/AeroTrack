@@ -341,7 +341,7 @@ struct AircraftAssetTests {
         let variants: [(AircraftModelKind, String, Float, Int)] = [
             (.importedA320, "A320", 37.57, 2_147),
             (.a320neo, "A20N", 37.57, 160_724),
-            (.a321, "A321", 44.51, 55_574),
+            (.a321, "A321", 44.51, 55_096),
             (.a321Lufthansa, "A321", 44.51, 49_982)
         ]
         for (kind, icao, length, triangleCount) in variants {
