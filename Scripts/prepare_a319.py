@@ -37,7 +37,7 @@ def sample(mask, u, v):
     return (mask[y, x] / 255 * inside)[:, None]
 
 
-def lufthansa_texture(source, meshes, folder):
+def lufthansa_texture(source, meshes, folder, *, paint_doors=False):
     image = source.doc["images"][0]
     view = source.doc["bufferViews"][image["bufferView"]]
     start = view.get("byteOffset", 0)
@@ -49,11 +49,14 @@ def lufthansa_texture(source, meshes, folder):
     crane = read_png((SOURCE / "artwork/crane.png").read_bytes(), 4)[:, :, 3]
     wordmark = read_png((SOURCE / "artwork/wordmark.png").read_bytes(), 4)[:, :, 3]
 
-    # These parts are the tail cone, rudder, fin and exterior fuselage in A319.glb.
-    for part in (18, 20, 21, 22):
+    # The front and rear doors share UVs. Bake their paint separately and
+    # bind it only to the rear door geometry in the Lufthansa package.
+    for part in ((2, 3) if paint_doors else (18, 20, 21, 22)):
         mesh = meshes[part]
         uv = mesh["uv"] * [width - 1, height - 1]
         for face in mesh["f"]:
+            if paint_doors and mesh["p"][face, 2].mean() < 0:
+                continue
             a, b, c = uv[face]
             edge1, edge2 = b - a, c - a
             determinant = edge1[0] * edge2[1] - edge1[1] * edge2[0]
@@ -77,8 +80,19 @@ def lufthansa_texture(source, meshes, folder):
                 color += (248 - color) * alpha
                 tail[rows, columns] = True
             else:
-                rear = np.clip((z - (13.2 - 1.4 * y)) * 80 + 0.5, 0, 1)[:, None]
-                color += (NAVY - color) * rear
+                # +Z points aft. The blue band's leading edge moves toward the
+                # nose as it descends from the fin root to the belly.
+                forward_edge = 7.8 + 0.82 * y
+                aft_edge = 14.2 + 0.30 * y
+                band_distance = np.minimum(z - forward_edge, aft_edge - z)
+                rear = np.clip(band_distance * 80 + 0.5, 0, 1)[:, None]
+                if paint_doors:
+                    # Carry the stripe across the rear doors and retain the
+                    # source texture's hardware and panel shading.
+                    door_shading = np.clip(color.mean(axis=1, keepdims=True) / 225, 0, 1.18)
+                    color += (NAVY * door_shading - color) * rear
+                else:
+                    color += (NAVY - color) * rear
                 if part == 22:
                     # The two sides need opposite horizontal directions for readable titles.
                     u = np.where(x < 0, (z + 10.8) / 6.1, (-z - 4.7) / 6.1)
@@ -119,9 +133,35 @@ def main():
     with tempfile.TemporaryDirectory(prefix="aerotrack-a319-") as path:
         folder = Path(path)
         paint = lufthansa_texture(source, original, folder)
-        for variant, overrides in [("generic", None), ("lufthansa", {0: paint})]:
+        door_paint = lufthansa_texture(source, original, folder, paint_doors=True)
+        for variant in ("generic", "lufthansa"):
             package = folder / variant / f"OpenSource-A319-{variant}.usdz"
-            write_package(source, meshes, package, normalize_png=True, max_texture_size=2048,
+            variant_meshes = meshes
+            overrides = None
+            if variant == "lufthansa":
+                # Split the simplified mesh by position and the source door UV
+                # islands, which are reused by the forward doors.
+                door_uv = np.concatenate([original[i]["uv"] for i in (2, 3)])
+                mesh = meshes[0]
+                door_points = np.concatenate([original[i]["p"] for i in (2, 3)])
+                door_vertices = np.unique(np.column_stack([door_points, door_uv]).astype(np.float32), axis=0)
+                dtype = np.dtype((np.void, door_vertices.dtype.itemsize * door_vertices.shape[1]))
+                vertices = np.ascontiguousarray(np.column_stack([mesh["p"], mesh["uv"]]), dtype=np.float32)
+                is_door = np.isin(vertices.view(dtype).ravel(), door_vertices.view(dtype).ravel())
+                rear_doors = (is_door & (mesh["p"][:, 2] > 0))[mesh["f"]].all(axis=1)
+
+                material = dict(source.doc["materials"][0])
+                material["pbrMetallicRoughness"] = dict(material["pbrMetallicRoughness"], baseColorTexture={"index": 2})
+                source.doc["materials"].append(material)
+                source.doc["textures"].append(dict(source=2, sampler=0))
+                source.doc["images"].append(dict(source.doc["images"][0]))
+                variant_meshes = [dict(mesh, f=mesh["f"][~rear_doors]),
+                                  dict(mesh, f=mesh["f"][rear_doors], material=1)]
+                for part in variant_meshes:
+                    used, faces = np.unique(part["f"], return_inverse=True)
+                    part.update(p=part["p"][used], n=part["n"][used], uv=part["uv"][used], f=faces.reshape(-1, 3))
+                overrides = {0: paint, 2: door_paint}
+            write_package(source, variant_meshes, package, normalize_png=True, max_texture_size=2048,
                           texture_overrides=overrides)
             shutil.copyfile(package, RUNTIME / package.name)
             records.append(dict(runtime=package.name, bytes=package.stat().st_size))
