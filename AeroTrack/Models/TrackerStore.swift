@@ -17,6 +17,11 @@ final class TrackerStore {
     var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
     let isPreview: Bool
+    var useLufthansaA319 = UserDefaults.standard.bool(forKey: "useLufthansaA319") {
+        didSet {
+            if !isPreview { UserDefaults.standard.set(useLufthansaA319, forKey: "useLufthansaA319") }
+        }
+    }
     var useImportedA320 = UserDefaults.standard.object(forKey: "useImportedA320") as? Bool ?? true {
         didSet {
             if !isPreview { UserDefaults.standard.set(useImportedA320, forKey: "useImportedA320") }
@@ -66,6 +71,8 @@ final class TrackerStore {
         let arguments = ProcessInfo.processInfo.arguments
         if !isPreview, arguments.contains("--demo") {
             showDemo()
+            if arguments.contains("--a319-generic") { focusDemoAircraft(.a319) }
+            if arguments.contains("--a319-lufthansa") { focusDemoAircraft(.a319Lufthansa) }
             if arguments.contains("--a320-white") { focusDemoAircraft(.importedA320) }
             if arguments.contains("--a320neo-lufthansa") { focusDemoAircraft(.a320neo) }
             if arguments.contains("--a321-generic") { focusDemoAircraft(.a321) }
@@ -166,7 +173,8 @@ final class TrackerStore {
     func appearance(for flight: Flight) -> AircraftAppearance {
         if isDemo, let appearance = DemoFlights.appearancesByID[flight.id] { return appearance }
         return AircraftAppearance(kind: AircraftModelKind(icaoType: flight.aircraftType, useImportedA320: useImportedA320,
-                                                           useLufthansaA321: useLufthansaA321),
+                                                           useLufthansaA321: useLufthansaA321,
+                                                           useLufthansaA319: useLufthansaA319),
                                   livery: a320Livery, a380Livery: a380Livery)
     }
 }
@@ -175,7 +183,8 @@ enum DemoFlights {
     static let referenceAltitude = 1_500.0
 
     private static let appearances =
-        [AircraftAppearance(kind: .importedA320), AircraftAppearance(kind: .a320neo),
+        [AircraftAppearance(kind: .a319), AircraftAppearance(kind: .a319Lufthansa),
+         AircraftAppearance(kind: .importedA320), AircraftAppearance(kind: .a320neo),
          AircraftAppearance(kind: .a321), AircraftAppearance(kind: .a321Lufthansa)] +
         AircraftLivery.allCases.map { AircraftAppearance(kind: .a320, livery: $0) } +
         [AircraftAppearance(kind: .genericJet)] +
@@ -189,7 +198,7 @@ enum DemoFlights {
     // same small orbit around its own center so the formation stays in frame.
     private static let lineup = appearances.enumerated().map { index, appearance in
         let middleRow = Double((appearances.count - 1) / 2) / 2
-        let north = (middleRow - Double(index / 2)) * 975
+        let north = (middleRow - Double(index / 2)) * 800
         let east = index.isMultiple(of: 2) ? -820.0 : 820.0
         let center = GeoPoint.frankfurt.destination(meters: north, bearing: 0)
             .destination(meters: east, bearing: 90)

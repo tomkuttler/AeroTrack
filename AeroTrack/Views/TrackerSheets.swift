@@ -114,6 +114,10 @@ struct DisplaySettings: View {
                 } header: { Text("A320 models") }
                 footer: { Text("The imported Lufthansa A320neo represents live A20N flights. Paint selection is for model inspection.") }
                 Section {
+                    Picker("Live A319 paint", selection: $store.useLufthansaA319) {
+                        Text("Generic").tag(false)
+                        Text("Lufthansa").tag(true)
+                    }
                     Picker("Live A321 paint", selection: $store.useLufthansaA321) {
                         Text("Generic").tag(false)
                         Text("Lufthansa").tag(true)
@@ -160,7 +164,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, A320, A20N, A321 and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, A319, A320, A20N, A321 and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -196,6 +200,11 @@ struct PrototypeInfo: View {
                     Link("Airbus A321-200 by NATS", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-200-1ab7435f44674e21ad9c0ce12bb0ea72")!)
                     Link("Airbus A321 Lufthansa by Omni Studio 3D", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa")!)
                     Text("Converted to USDZ, aligned, rescaled and optimized for AeroTrack.")
+                }
+                Section("A319 model credits") {
+                    Text("The supplied A319 texture credits Bluescreen. AeroTrack optimized the model and painted the Lufthansa variant using reference photos.")
+                    Link("Lufthansa A319 reference photo", destination: URL(string: "https://www.flugzeug-bild.de/bild/passagierflugzeuge~airbus~a-319/161823/lufthansa-lh-dlh-d-ailk-aschaffenburg-airbus-a.html")!)
+                    Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
                 }
             }
             .navigationTitle("About the prototype").navigationBarTitleDisplayMode(.inline)

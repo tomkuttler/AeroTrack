@@ -123,7 +123,7 @@ def material_usd(index,material,doc,image_names):
             lines.append('    color3f inputs:emissiveColor = ('+', '.join(map(str,emission))+')')
     return '\n'.join(lines+['   }']+shaders+['  }'])
 
-def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=None):
+def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=None,texture_overrides=None):
     folder=package.parent
     folder.mkdir(parents=True,exist_ok=True)
     materials=source.doc['materials']
@@ -135,6 +135,8 @@ def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=N
         ext={'image/png':'png','image/jpeg':'jpg'}[image['mimeType']]
         name=f'texture-{index}.{ext}';view=source.doc['bufferViews'][image['bufferView']];start=view.get('byteOffset',0)
         data=source.binary[start:start+view['byteLength']]
+        if texture_overrides and index in texture_overrides:
+            data=texture_overrides[index]
         path=folder/name
         path.write_bytes(data)
         # SceneKit can map grayscale PNGs to R8Unorm_sRGB, which Metal rejects

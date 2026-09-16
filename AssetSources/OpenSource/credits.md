@@ -9,6 +9,7 @@
 - **Airbus A321-200** by **NATS**. The public listing omits a license. [Source model](https://sketchfab.com/3d-models/airbus-a321-200-1ab7435f44674e21ad9c0ce12bb0ea72)
 
 - **Airbus A321 Lufthansa** by **Omni Studio 3D**. The public listing specifies an Editorial license. [Source model](https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa)
+- **Airbus A319** from the supplied GLB. The texture credits **Bluescreen**. The supplied file contains no model source URL or license. AeroTrack simplified the geometry and painted the Lufthansa variant. [Livery references and conversion](A319/README.md)
 
 The A320 and A380 source GLBs carry attribution in `asset.extras`. The A321 credits come from the public Sketchfab model records.
 
