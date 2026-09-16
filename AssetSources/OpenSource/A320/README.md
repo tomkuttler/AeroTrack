@@ -3,7 +3,7 @@
 | Source GLB | In the app | ICAO type | Source triangles | Runtime triangles |
 | --- | --- | --- | ---: | ---: |
 | `A320.glb` | A320 · White | A320 | 2,147 | 2,147 |
-| `A320_lufthansa.glb` | A320neo · Lufthansa | A20N | 283,262 | 160,724 |
+| `A320neo_lufthansa.glb` | A320neo · Lufthansa | A20N | 283,262 | 160,724 |
 
 Tap **Try demo** or **Display → Aircraft preview → Show all demo aircraft** to see both imports alongside the other models and liveries. Select either import on the map or in **Flights** to follow it. Both models also have named Xcode previews in `ContentView.swift`. In a Debug build, use `--demo --a320-white` or `--demo --a320neo-lufthansa` to start the demo focused on that model.
 

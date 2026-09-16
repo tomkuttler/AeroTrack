@@ -189,8 +189,8 @@ struct PrototypeInfo: View {
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. Alternate engine-fan states removed; original artwork retained.")
                 }
-                Section("A320 model credits") {
-                    Text("White Airbus A320-200 by Dave Love SketchFab and Lufthansa Airbus A320-271N by car66254. Both are licensed under Creative Commons Attribution 4.0.")
+                Section("A320 and A320neo model credits") {
+                    Text("White Airbus A320-200 by Dave Love SketchFab and Lufthansa Airbus A320neo (A320-271N) by car66254. Both are licensed under Creative Commons Attribution 4.0.")
                     Link("White A320 source", destination: URL(string: "https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62")!)
                     Link("Lufthansa A320neo source", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)

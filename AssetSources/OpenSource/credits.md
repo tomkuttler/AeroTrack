@@ -4,7 +4,7 @@
 - **Airbus A380-841 Lufthansa** by **Nobilis 2**. [Source model](https://sketchfab.com/3d-models/airbus-a380-841-lufthansa-edbffac71f88480c82f5690b777e7416). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - **White Airbus A320-200** by **Dave Love SketchFab**. [Source model](https://skfb.ly/pHLtL). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Lufthansa Airbus A320-271N** by **car66254**. [Source model](https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Lufthansa Airbus A320neo (A320-271N)** by **car66254**. [Source model](https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - **Airbus A321-200** by **NATS**. The public listing omits a license. [Source model](https://sketchfab.com/3d-models/airbus-a321-200-1ab7435f44674e21ad9c0ce12bb0ea72)
 

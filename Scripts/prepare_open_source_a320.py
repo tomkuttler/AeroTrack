@@ -126,7 +126,7 @@ def is_invisible(material):
     return material.get("alphaMode") == "BLEND" and pbr.get("baseColorFactor", [1, 1, 1, 1])[3] == 0
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None):
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -145,7 +145,7 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None):
         shutil.copyfile(package, RUNTIME / runtime)
 
     points = np.concatenate([mesh["p"] for mesh in visible])
-    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(),
+    return dict(source=filename, displayName=display_name, sha256=hashlib.sha256(source.raw).hexdigest(),
                 attribution=source.doc["asset"]["extras"], runtime=runtime,
                 sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
                 omittedTransparentTriangles=omitted_triangles,
@@ -162,8 +162,9 @@ def main():
     if not args.meshoptimizer.is_file():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
-        convert("A320.glb", "OpenSource-A320-white.usdz", (0.06, 0.12)),
-        convert("A320_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25), args.meshoptimizer),
+        convert("A320.glb", "OpenSource-A320-white.usdz", (0.06, 0.12), display_name="A320 · White"),
+        convert("A320neo_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25),
+                args.meshoptimizer, display_name="A320neo · Lufthansa"),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:
