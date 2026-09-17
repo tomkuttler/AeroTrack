@@ -146,15 +146,22 @@ def generic_neo_paint(source, meshes, folder):
             radial = np.column_stack([x[title_area], y[title_area] - 0.11,
                                       np.zeros(title_area.sum())])
             mesh["n"][title_area] = radial / np.linalg.norm(radial, axis=1, keepdims=True)
-        elif material in {7, 11, 46, 56, 57, 62}:
-            # Match the registration and flags on the aft fuselage only.
+        elif material in {7, 9, 11, 12, 26, 46, 56, 57, 61, 62}:
             x, y, z = mesh["p"][mesh["f"]].mean(axis=1).T
             registration = ((abs(x) > 1.84) & (abs(x) < 1.99) &
-                            (y > -0.26) & (y < 0.11) & (z > 5.75) & (z < 8.58))
-            if registration.any():
-                white_parts.append(dict(mesh, f=mesh["f"][registration], material=white_material,
+                            (y > -0.26) & (y < 0.11) & (z > 5.75) & (z < 8.58) &
+                            (material in {7, 11, 46, 56, 57, 62}))
+            # The alliance emblem and its lettering use several gray materials.
+            star_alliance = ((abs(x) > 1.39) & (abs(x) < 1.70) &
+                             (y > 0.49) & (y < 0.92) & (z > -15.08) & (z < -14.65) &
+                             (material in {9, 12, 26, 61}))
+            door_rectangle = ((material == 56) & (x < -1.73) &
+                              (y > 0.42) & (y < 0.82) & (z > -13.30) & (z < -13.04))
+            markings = registration | star_alliance | door_rectangle
+            if markings.any():
+                white_parts.append(dict(mesh, f=mesh["f"][markings], material=white_material,
                                         uv=np.full((len(mesh["p"]), 2), 0.5, dtype=np.float32)))
-                mesh["f"] = mesh["f"][~registration]
+                mesh["f"] = mesh["f"][~markings]
                 used, faces = np.unique(mesh["f"], return_inverse=True)
                 mesh.update(p=mesh["p"][used], n=mesh["n"][used], f=faces.reshape(-1, 3))
     doc = source.doc
