@@ -111,8 +111,12 @@ struct DisplaySettings: View {
                             Text(livery.displayName).tag(livery)
                         }
                     }
+                    Picker("Live A320neo paint", selection: $store.useLufthansaA320neo) {
+                        Text("White").tag(false)
+                        Text("Lufthansa").tag(true)
+                    }
                 } header: { Text("A320 models") }
-                footer: { Text("The imported Lufthansa A320neo represents live A20N flights. Paint selection is for model inspection.") }
+                footer: { Text("The selected A320neo paint applies to all live A20N flights.") }
                 Section {
                     Picker("Live A319 paint", selection: $store.useLufthansaA319) {
                         Text("Generic").tag(false)

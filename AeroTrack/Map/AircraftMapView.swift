@@ -229,7 +229,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
                                      label: showDemoLabels ? (appearance?.displayName ?? track.flight.callsign) : track.flight.callsign,
                                      selected: selected, isModel: useModels, showLabel: showDemoLabels,
-                                     labelOffset: showDemoLabels && appearance?.kind == .a380 ? 50 : 35))
+                                     labelOffset: showDemoLabels ? (appearance?.kind == .a380 ? 47 : 24) : 35))
             }
         }
         SCNTransaction.commit()

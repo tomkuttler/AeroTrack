@@ -12,6 +12,7 @@ import tempfile
 import numpy as np
 
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
+from paint_a320 import png
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A320"
@@ -126,7 +127,55 @@ def is_invisible(material):
     return material.get("alphaMode") == "BLEND" and pbr.get("baseColorFactor", [1, 1, 1, 1])[3] == 0
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name):
+def generic_neo_paint(source, meshes, folder):
+    """Replace the blue panels and strip airline markings from the A320neo."""
+    # The source models the livery as colored faces in the shell.
+    paint_materials = {10, 25, 27}
+    white_material = len(source.doc["materials"])
+    white_parts = []
+    for mesh in meshes:
+        material = mesh["material"]
+        if material in paint_materials:
+            mesh["material"] = white_material
+            mesh["uv"] = np.full((len(mesh["p"]), 2), 0.5, dtype=np.float32)
+            # Remove the embossed shading around the title. Match the local
+            # barrel normals across the letters and their surrounding panels.
+            x, y, z = mesh["p"].T
+            title_area = ((abs(x) > 1.1) & (abs(x) < 1.86) &
+                          (y > 0.86) & (y < 1.66) & (z > -13.0) & (z < -7.2))
+            radial = np.column_stack([x[title_area], y[title_area] - 0.11,
+                                      np.zeros(title_area.sum())])
+            mesh["n"][title_area] = radial / np.linalg.norm(radial, axis=1, keepdims=True)
+        elif material in {7, 11, 46, 56, 57, 62}:
+            # Match the registration and flags on the aft fuselage only.
+            x, y, z = mesh["p"][mesh["f"]].mean(axis=1).T
+            registration = ((abs(x) > 1.84) & (abs(x) < 1.99) &
+                            (y > -0.26) & (y < 0.11) & (z > 5.75) & (z < 8.58))
+            if registration.any():
+                white_parts.append(dict(mesh, f=mesh["f"][registration], material=white_material,
+                                        uv=np.full((len(mesh["p"]), 2), 0.5, dtype=np.float32)))
+                mesh["f"] = mesh["f"][~registration]
+                used, faces = np.unique(mesh["f"], return_inverse=True)
+                mesh.update(p=mesh["p"][used], n=mesh["n"][used], f=faces.reshape(-1, 3))
+    doc = source.doc
+    doc["materials"].append(dict(name="White paint", pbrMetallicRoughness=dict(
+        baseColorTexture={"index": len(doc["textures"])}, metallicFactor=0, roughnessFactor=0.6,
+    )))
+    doc["textures"].append(dict(source=len(doc["images"]), sampler=0))
+    image_index = len(doc["images"])
+    doc["images"].append(dict(doc["images"][0]))
+    swatch = folder / "white-paint.png"
+    folder.mkdir(parents=True, exist_ok=True)
+    png(swatch, np.full((8, 8, 3), 255, dtype=np.uint8))
+    # Compact the split decal parts without changing the shell's topology.
+    for part in white_parts:
+        used, faces = np.unique(part["f"], return_inverse=True)
+        part.update(p=part["p"][used], n=part["n"][used], uv=part["uv"][used], f=faces.reshape(-1, 3))
+    parts = [mesh for mesh in [*meshes, *white_parts] if len(mesh["f"])]
+    return parts, {image_index: swatch.read_bytes()}
+
+
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, generic_neo=False):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -141,7 +190,10 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
 
     with tempfile.TemporaryDirectory(prefix="aerotrack-a320-") as folder:
         package = Path(folder) / runtime
-        write_package(source, visible, package, normalize_png=True)
+        overrides = None
+        if generic_neo:
+            visible, overrides = generic_neo_paint(source, visible, package.parent)
+        write_package(source, visible, package, normalize_png=True, texture_overrides=overrides)
         shutil.copyfile(package, RUNTIME / runtime)
 
     points = np.concatenate([mesh["p"] for mesh in visible])
@@ -165,6 +217,8 @@ def main():
         convert("A320.glb", "OpenSource-A320-white.usdz", (0.06, 0.12), display_name="A320 · White"),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · Lufthansa"),
+        convert("A320neo_lufthansa.glb", "OpenSource-A320neo-white.usdz", (0.18, 0.25),
+                args.meshoptimizer, display_name="A320neo · White", generic_neo=True),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:

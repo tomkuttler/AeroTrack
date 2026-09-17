@@ -1,7 +1,7 @@
 [
   {
     "source": "A320.glb",
-    "displayName": "A320 · White",
+    "displayName": "A320 \u00b7 White",
     "sha256": "1ad764862096916405dc44e4d443c61ba57a3a60f503ba15cab8ad23d6ebcc43",
     "attribution": {
       "author": "Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)",
@@ -36,7 +36,7 @@
   },
   {
     "source": "A320neo_lufthansa.glb",
-    "displayName": "A320neo · Lufthansa",
+    "displayName": "A320neo \u00b7 Lufthansa",
     "sha256": "c8fd4a1cada809c9c612321a14a3a62f974c76ecb7e5b3b6abf988c8de08e195",
     "attribution": {
       "author": "car66254 (https://sketchfab.com/car66254)",
@@ -50,6 +50,41 @@
     "omittedTransparentTriangles": 8077,
     "triangles": 160724,
     "meshes": 60,
+    "sourceWorldPivot": [
+      705.2007853854448,
+      152.74453353881844,
+      -744.9999542236328
+    ],
+    "metersPerSourceUnit": 0.025299462091376217,
+    "bounds": [
+      [
+        -17.841636657714844,
+        -3.880567789077759,
+        -18.762001037597656
+      ],
+      [
+        17.841636657714844,
+        7.961145877838135,
+        18.78499984741211
+      ]
+    ]
+  },
+  {
+    "source": "A320neo_lufthansa.glb",
+    "displayName": "A320neo \u00b7 White",
+    "sha256": "c8fd4a1cada809c9c612321a14a3a62f974c76ecb7e5b3b6abf988c8de08e195",
+    "attribution": {
+      "author": "car66254 (https://sketchfab.com/car66254)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5",
+      "title": "Lufthansa Airbus A320-271N"
+    },
+    "runtime": "OpenSource-A320neo-white.usdz",
+    "sourceTriangles": 283262,
+    "omittedLineSegments": 119999,
+    "omittedTransparentTriangles": 8077,
+    "triangles": 160724,
+    "meshes": 63,
     "sourceWorldPivot": [
       705.2007853854448,
       152.74453353881844,
