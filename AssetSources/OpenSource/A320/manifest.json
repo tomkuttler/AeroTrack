@@ -35,6 +35,36 @@
     ]
   },
   {
+    "source": "A320_lufthansa.glb",
+    "displayName": "A320 \u00b7 Lufthansa",
+    "sha256": "e4b999ae632e459336debe391e2285d273b3e105ae33fc3a8b96ef881f491280",
+    "attribution": null,
+    "runtime": "OpenSource-A320-lufthansa.usdz",
+    "sourceTriangles": 37078,
+    "omittedLineSegments": 0,
+    "omittedTransparentTriangles": 0,
+    "triangles": 37078,
+    "meshes": 31,
+    "sourceWorldPivot": [
+      -0.0004558563232421875,
+      0.6076972633600235,
+      -0.5308886766433716
+    ],
+    "metersPerSourceUnit": 6.426313567151693,
+    "bounds": [
+      [
+        -17.011198648573753,
+        -3.890229306779848,
+        -18.785
+      ],
+      [
+        17.011198648573753,
+        8.011254038799184,
+        18.785
+      ]
+    ]
+  },
+  {
     "source": "A320neo_lufthansa.glb",
     "displayName": "A320neo \u00b7 Lufthansa",
     "sha256": "c8fd4a1cada809c9c612321a14a3a62f974c76ecb7e5b3b6abf988c8de08e195",

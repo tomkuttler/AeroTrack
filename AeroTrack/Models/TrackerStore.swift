@@ -27,6 +27,21 @@ final class TrackerStore {
             if !isPreview { UserDefaults.standard.set(useImportedA320, forKey: "useImportedA320") }
         }
     }
+    var useLufthansaA320 = UserDefaults.standard.bool(forKey: "useLufthansaA320") {
+        didSet {
+            if !isPreview { UserDefaults.standard.set(useLufthansaA320, forKey: "useLufthansaA320") }
+        }
+    }
+    var liveA320Model: AircraftModelKind {
+        get {
+            AircraftModelKind(icaoType: "A320", useImportedA320: useImportedA320,
+                              useLufthansaA320: useLufthansaA320)
+        }
+        set {
+            useImportedA320 = newValue != .a320
+            useLufthansaA320 = newValue == .importedA320Lufthansa
+        }
+    }
     var useLufthansaA321 = UserDefaults.standard.bool(forKey: "useLufthansaA321") {
         didSet {
             if !isPreview { UserDefaults.standard.set(useLufthansaA321, forKey: "useLufthansaA321") }
@@ -79,6 +94,7 @@ final class TrackerStore {
             if arguments.contains("--a319-generic") { focusDemoAircraft(.a319) }
             if arguments.contains("--a319-lufthansa") { focusDemoAircraft(.a319Lufthansa) }
             if arguments.contains("--a320-white") { focusDemoAircraft(.importedA320) }
+            if arguments.contains("--a320-lufthansa") { focusDemoAircraft(.importedA320Lufthansa) }
             if arguments.contains("--a320neo-white") { focusDemoAircraft(.a320neoWhite) }
             if arguments.contains("--a320neo-lufthansa") { focusDemoAircraft(.a320neo) }
             if arguments.contains("--a321-generic") { focusDemoAircraft(.a321) }
@@ -181,7 +197,8 @@ final class TrackerStore {
         return AircraftAppearance(kind: AircraftModelKind(icaoType: flight.aircraftType, useImportedA320: useImportedA320,
                                                            useLufthansaA321: useLufthansaA321,
                                                            useLufthansaA319: useLufthansaA319,
-                                                           useLufthansaA320neo: useLufthansaA320neo),
+                                                           useLufthansaA320neo: useLufthansaA320neo,
+                                                           useLufthansaA320: useLufthansaA320),
                                   livery: a320Livery, a380Livery: a380Livery)
     }
 }
@@ -193,7 +210,7 @@ enum DemoFlights {
         [AircraftAppearance(kind: .a319), AircraftAppearance(kind: .a319Lufthansa),
          AircraftAppearance(kind: .a320neoWhite), AircraftAppearance(kind: .a320neo),
          AircraftAppearance(kind: .a321), AircraftAppearance(kind: .a321Lufthansa),
-         AircraftAppearance(kind: .importedA320)] +
+         AircraftAppearance(kind: .importedA320), AircraftAppearance(kind: .importedA320Lufthansa)] +
         AircraftLivery.allCases.map { AircraftAppearance(kind: .a320, livery: $0) } +
         [AircraftAppearance(kind: .genericJet)] +
         A380Livery.allCases.map { AircraftAppearance(kind: .a380, a380Livery: $0) }

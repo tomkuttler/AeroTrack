@@ -102,9 +102,10 @@ struct DisplaySettings: View {
                 } header: { Text("Spatial orientation test") }
                 footer: { Text("Magnification changes the aircraft geometry only. Position, altitude and attitude retain their original values. Large models may intersect the ground or overlap nearby aircraft.") }
                 Section {
-                    Picker("Live A320 model", selection: $store.useImportedA320) {
-                        Text(AircraftModelKind.importedA320.displayName).tag(true)
-                        Text(AircraftModelKind.a320.displayName).tag(false)
+                    Picker("Live A320 model", selection: $store.liveA320Model) {
+                        ForEach([AircraftModelKind.importedA320, .importedA320Lufthansa, .a320], id: \.self) { kind in
+                            Text(kind.displayName).tag(kind)
+                        }
                     }
                     Picker("Live AI A320 paint", selection: $store.a320Livery) {
                         ForEach(AircraftLivery.allCases) { livery in
@@ -196,6 +197,7 @@ struct PrototypeInfo: View {
                 Section("A320 and A320neo model credits") {
                     Text("White Airbus A320-200 by Dave Love SketchFab and Lufthansa Airbus A320neo (A320-271N) by car66254. Both are licensed under Creative Commons Attribution 4.0.")
                     Link("White A320 source", destination: URL(string: "https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62")!)
+                    Text("The supplied Lufthansa A320 GLB has no embedded attribution or license metadata.")
                     Link("Lufthansa A320neo source", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. The Lufthansa model’s mesh was simplified and CAD edge lines were removed.")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the downloaded A320-200 and A320neo as SceneKit-ready USDZs."""
+"""Prepare the downloaded A320 and A320neo variants as SceneKit-ready USDZs."""
 
 import argparse
 import hashlib
@@ -182,7 +182,8 @@ def generic_neo_paint(source, meshes, folder):
     return parts, {image_index: swatch.read_bytes()}
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, generic_neo=False):
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, generic_neo=False,
+            max_texture_size=None):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -200,12 +201,13 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
         overrides = None
         if generic_neo:
             visible, overrides = generic_neo_paint(source, visible, package.parent)
-        write_package(source, visible, package, normalize_png=True, texture_overrides=overrides)
+        write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
+                      texture_overrides=overrides)
         shutil.copyfile(package, RUNTIME / runtime)
 
     points = np.concatenate([mesh["p"] for mesh in visible])
     return dict(source=filename, displayName=display_name, sha256=hashlib.sha256(source.raw).hexdigest(),
-                attribution=source.doc["asset"]["extras"], runtime=runtime,
+                attribution=source.doc["asset"].get("extras"), runtime=runtime,
                 sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
                 omittedTransparentTriangles=omitted_triangles,
                 triangles=sum(len(mesh["f"]) for mesh in visible), meshes=len(visible),
@@ -222,6 +224,8 @@ def main():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
         convert("A320.glb", "OpenSource-A320-white.usdz", (0.06, 0.12), display_name="A320 · White"),
+        convert("A320_lufthansa.glb", "OpenSource-A320-lufthansa.usdz", (0.18, 0.28),
+                display_name="A320 · Lufthansa", max_texture_size=2048),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · Lufthansa"),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-white.usdz", (0.18, 0.25),

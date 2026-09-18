@@ -7,6 +7,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a319Lufthansa
     case a320
     case importedA320
+    case importedA320Lufthansa
     case a320neo
     case a320neoWhite
     case a321
@@ -15,10 +16,13 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case genericJet
 
     init(icaoType: String, useImportedA320: Bool = true, useLufthansaA321: Bool = false,
-         useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false) {
+         useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
+         useLufthansaA320: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
-        case "A320": self = useImportedA320 ? .importedA320 : .a320
+        case "A320":
+            if useImportedA320 { self = useLufthansaA320 ? .importedA320Lufthansa : .importedA320 }
+            else { self = .a320 }
         case "A20N": self = useLufthansaA320neo ? .a320neo : .a320neoWhite
         case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
         case "A388": self = .a380
@@ -32,6 +36,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a319Lufthansa: "A319 · Lufthansa"
         case .a320: "AI A320"
         case .importedA320: "A320 · White"
+        case .importedA320Lufthansa: "A320 · Lufthansa"
         case .a320neo: "A320neo · Lufthansa"
         case .a320neoWhite: "A320neo · White"
         case .a321: "A321 · Generic"
@@ -44,7 +49,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     var icaoType: String {
         switch self {
         case .a319, .a319Lufthansa: "A319"
-        case .a320, .importedA320: "A320"
+        case .a320, .importedA320, .importedA320Lufthansa: "A320"
         case .a320neo, .a320neoWhite: "A20N"
         case .a321, .a321Lufthansa: "A321"
         case .a380: "A388"
@@ -138,6 +143,7 @@ final class AircraftModelLibrary {
             (.a319, "OpenSource-A319-generic"),
             (.a319Lufthansa, "OpenSource-A319-lufthansa"),
             (.importedA320, "OpenSource-A320-white"),
+            (.importedA320Lufthansa, "OpenSource-A320-lufthansa"),
             (.a320neo, "OpenSource-A320neo-lufthansa"),
             (.a320neoWhite, "OpenSource-A320neo-white"),
             (.a321, "OpenSource-A321-generic"),

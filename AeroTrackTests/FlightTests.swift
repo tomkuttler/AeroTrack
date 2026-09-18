@@ -268,7 +268,7 @@ struct AircraftAssetTests {
             #expect(store.lastUpdate == nil && !store.isLoading)
             store.overview()
             #expect(store.selected == nil && !store.isFollowing)
-            #expect(store.renderTracks(at: .now).count == 13)
+            #expect(store.renderTracks(at: .now).count == 14)
         }
         #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
     }
@@ -280,7 +280,8 @@ struct AircraftAssetTests {
 
         let tracks = store.renderTracks(at: .now)
         let appearances = tracks.map { store.appearance(for: $0.flight) }
-        let expected = Set(["importedA320", "a320neo", "a320neoWhite", "a320:lufthansa", "a320:airbus", "a320:neutral",
+        let expected = Set(["importedA320", "importedA320Lufthansa", "a320neo", "a320neoWhite",
+                            "a320:lufthansa", "a320:airbus", "a320:neutral",
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "genericJet", "a380:white", "a380:lufthansa"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
@@ -324,6 +325,7 @@ struct AircraftAssetTests {
 
     @Test func aircraftTypesSelectOnlyTheMatchingAirframe() {
         #expect(AircraftModelKind(icaoType: " a320\n") == .importedA320)
+        #expect(AircraftModelKind(icaoType: "A320", useLufthansaA320: true) == .importedA320Lufthansa)
         #expect(AircraftModelKind(icaoType: "A320", useImportedA320: false) == .a320)
         #expect(AircraftModelKind(icaoType: " a20n\n") == .a320neoWhite)
         #expect(AircraftModelKind(icaoType: "A20N", useLufthansaA320neo: true) == .a320neo)
@@ -345,6 +347,7 @@ struct AircraftAssetTests {
             (.a319, "A319", 33.84, 55_554),
             (.a319Lufthansa, "A319", 33.84, 55_554),
             (.importedA320, "A320", 37.57, 2_147),
+            (.importedA320Lufthansa, "A320", 37.57, 37_078),
             (.a320neo, "A20N", 37.57, 160_724),
             (.a320neoWhite, "A20N", 37.57, 160_724),
             (.a321, "A321", 44.51, 55_096),

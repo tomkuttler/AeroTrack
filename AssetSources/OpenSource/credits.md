@@ -4,6 +4,8 @@
 - **Airbus A380-841 Lufthansa** by **Nobilis 2**. [Source model](https://sketchfab.com/3d-models/airbus-a380-841-lufthansa-edbffac71f88480c82f5690b777e7416). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - **White Airbus A320-200** by **Dave Love SketchFab**. [Source model](https://skfb.ly/pHLtL). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Lufthansa Airbus A320-200** by **Blue Mesh**. The public listing omits a license. [Source model](https://sketchfab.com/3d-models/airbus-a320-200-lufthansa-d78fe1ede1f7483cb9fd7734d055b417).
+
 - **Lufthansa Airbus A320neo (A320-271N)** by **car66254**. [Source model](https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - **Airbus A321-200** by **NATS**. The public listing omits a license. [Source model](https://sketchfab.com/3d-models/airbus-a321-200-1ab7435f44674e21ad9c0ce12bb0ea72)
@@ -11,7 +13,7 @@
 - **Airbus A321 Lufthansa** by **Omni Studio 3D**. The public listing specifies an Editorial license. [Source model](https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa)
 - **Airbus A319** from the supplied GLB. The texture credits **Bluescreen**. The supplied file contains no model source URL or license. AeroTrack simplified the geometry and painted the Lufthansa variant. [Livery references and conversion](A319/README.md)
 
-The A320 and A380 source GLBs carry attribution in `asset.extras`. The A321 credits come from the public Sketchfab model records.
+The white A320, Lufthansa A320neo and A380 source GLBs carry attribution in `asset.extras`. The A321 credits come from the public Sketchfab model records.
 
 AeroTrack flattened the scene transforms, recentered, rotated and uniformly scaled the models, then converted their materials, UVs and textures to USDZ. The A380s use the still engine fans. The Lufthansa A320neo mesh was simplified, with CAD edge lines and fully transparent faces removed. Both A321 meshes were simplified and their largest textures were downsampled. No endorsement by the model authors is implied.
 
