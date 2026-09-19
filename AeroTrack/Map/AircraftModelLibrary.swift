@@ -12,12 +12,14 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a320neoWhite
     case a321
     case a321Lufthansa
+    case a330Lufthansa
+    case a330White
     case a380
     case genericJet
 
     init(icaoType: String, useImportedA320: Bool = true, useLufthansaA321: Bool = false,
          useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
-         useLufthansaA320: Bool = false) {
+         useLufthansaA320: Bool = false, useLufthansaA330: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
         case "A320":
@@ -25,6 +27,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
             else { self = .a320 }
         case "A20N": self = useLufthansaA320neo ? .a320neo : .a320neoWhite
         case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
+        case "A333": self = useLufthansaA330 ? .a330Lufthansa : .a330White
         case "A388": self = .a380
         default: self = .genericJet
         }
@@ -41,6 +44,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a320neoWhite: "A320neo · White"
         case .a321: "A321 · Generic"
         case .a321Lufthansa: "A321 · Lufthansa"
+        case .a330Lufthansa: "A330-300 · Lufthansa"
+        case .a330White: "A330-300 · White"
         case .a380: "Open-source A380"
         case .genericJet: "Generic jet model"
         }
@@ -52,6 +57,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a320, .importedA320, .importedA320Lufthansa: "A320"
         case .a320neo, .a320neoWhite: "A20N"
         case .a321, .a321Lufthansa: "A321"
+        case .a330Lufthansa, .a330White: "A333"
         case .a380: "A388"
         case .genericJet: "B738"
         }
@@ -63,6 +69,10 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a380: "\(rawValue):\(a380Livery.rawValue)"
         default: rawValue
         }
+    }
+
+    var isWidebody: Bool {
+        self == .a380 || self == .a330Lufthansa || self == .a330White
     }
 }
 
@@ -147,7 +157,9 @@ final class AircraftModelLibrary {
             (.a320neo, "OpenSource-A320neo-lufthansa"),
             (.a320neoWhite, "OpenSource-A320neo-white"),
             (.a321, "OpenSource-A321-generic"),
-            (.a321Lufthansa, "OpenSource-A321-lufthansa")
+            (.a321Lufthansa, "OpenSource-A321-lufthansa"),
+            (.a330Lufthansa, "OpenSource-A330-lufthansa"),
+            (.a330White, "OpenSource-A330-white")
         ]
         for (kind, name) in importedAssets {
             do {

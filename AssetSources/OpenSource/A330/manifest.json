@@ -1,0 +1,27 @@
+{
+  "source": "A330_lufthansa.glb",
+  "sha256": "1e985d2a2fd272883849b961ee527f6b8c357d14d08db6cadec7db3feadddf0e",
+  "runtime": "OpenSource-A330-lufthansa.usdz",
+  "whiteRuntime": "OpenSource-A330-white.usdz",
+  "sourceTriangles": 2040,
+  "triangles": 2040,
+  "meshes": 1,
+  "sourceWorldPivot": [
+    0.3167877197265625,
+    29.371478309099185,
+    190.11394324329558
+  ],
+  "metersPerSourceUnit": 0.17176890744401,
+  "bounds": [
+    [
+      -30.196714401245117,
+      -4.33665132522583,
+      -31.829999923706055
+    ],
+    [
+      30.196714401245117,
+      11.306683540344238,
+      31.829999923706055
+    ]
+  ]
+}

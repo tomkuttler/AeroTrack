@@ -127,6 +127,10 @@ struct DisplaySettings: View {
                         Text("Generic").tag(false)
                         Text("Lufthansa").tag(true)
                     }
+                    Picker("Live A330-300 paint", selection: $store.useLufthansaA330) {
+                        Text("White").tag(false)
+                        Text("Lufthansa").tag(true)
+                    }
                     Picker("Live A380 paint", selection: $store.a380Livery) {
                         ForEach(A380Livery.allCases) { livery in
                             Text(livery.displayName).tag(livery)
@@ -169,7 +173,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, A319, A320, A20N, A321 and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, A319, A320, A20N, A321, A333 and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -186,6 +190,9 @@ struct PrototypeInfo: View {
                 Section("Data") {
                     Link("adsb.lol API documentation", destination: URL(string: "https://api.adsb.lol/docs")!)
                     Text("The selected update interval (currently \(Int(pollingInterval)) seconds) limits requests, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
+                }
+                Section("A330 model credits") {
+                    Text("The supplied A330-300 texture credits Craig Ritchie for the model and Kyle Meeks and Juergen Baumbusch for the paint kit.")
                 }
                 Section("A380 model credits") {
                     Text("Airbus A380 - 800 and Airbus A380-841 Lufthansa by Nobilis 2, licensed under Creative Commons Attribution 4.0.")

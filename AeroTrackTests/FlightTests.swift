@@ -268,7 +268,7 @@ struct AircraftAssetTests {
             #expect(store.lastUpdate == nil && !store.isLoading)
             store.overview()
             #expect(store.selected == nil && !store.isFollowing)
-            #expect(store.renderTracks(at: .now).count == 14)
+            #expect(store.renderTracks(at: .now).count == 16)
         }
         #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
     }
@@ -282,7 +282,8 @@ struct AircraftAssetTests {
         let appearances = tracks.map { store.appearance(for: $0.flight) }
         let expected = Set(["importedA320", "importedA320Lufthansa", "a320neo", "a320neoWhite",
                             "a320:lufthansa", "a320:airbus", "a320:neutral",
-                            "a319", "a319Lufthansa", "a321", "a321Lufthansa", "genericJet", "a380:white", "a380:lufthansa"])
+                            "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
+                            "genericJet", "a380:white", "a380:lufthansa"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -333,13 +334,15 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: "A319", useLufthansaA319: true) == .a319Lufthansa)
         #expect(AircraftModelKind(icaoType: " a321\n") == .a321)
         #expect(AircraftModelKind(icaoType: "A321", useLufthansaA321: true) == .a321Lufthansa)
+        #expect(AircraftModelKind(icaoType: " a333\n") == .a330White)
+        #expect(AircraftModelKind(icaoType: "A333", useLufthansaA330: true) == .a330Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
-        for type in ["A19N", "A21N", "B738", "Aircraft", ""] {
+        for type in ["A19N", "A21N", "A332", "A339", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
 
-    @MainActor @Test func importedA320FamilyPreviewsRenderBundledMeterScaleMeshes() async throws {
+    @MainActor @Test func importedAircraftPreviewsRenderBundledMeterScaleMeshes() async throws {
         let library = AircraftModelLibrary()
         let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
         renderer.autoenablesDefaultLighting = true
@@ -351,7 +354,9 @@ struct AircraftAssetTests {
             (.a320neo, "A20N", 37.57, 160_724),
             (.a320neoWhite, "A20N", 37.57, 160_724),
             (.a321, "A321", 44.51, 55_096),
-            (.a321Lufthansa, "A321", 44.51, 49_982)
+            (.a321Lufthansa, "A321", 44.51, 49_982),
+            (.a330Lufthansa, "A333", 63.66, 2_040),
+            (.a330White, "A333", 63.66, 2_040)
         ]
         for (kind, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: kind)

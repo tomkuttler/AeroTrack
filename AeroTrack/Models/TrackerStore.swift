@@ -52,6 +52,11 @@ final class TrackerStore {
             if !isPreview { UserDefaults.standard.set(useLufthansaA320neo, forKey: "useLufthansaA320neo") }
         }
     }
+    var useLufthansaA330 = UserDefaults.standard.bool(forKey: "useLufthansaA330") {
+        didSet {
+            if !isPreview { UserDefaults.standard.set(useLufthansaA330, forKey: "useLufthansaA330") }
+        }
+    }
     var a380Livery: A380Livery = {
         A380Livery(rawValue: UserDefaults.standard.string(forKey: "a380LiveryPreview") ?? "") ?? .lufthansa
     }() {
@@ -99,6 +104,8 @@ final class TrackerStore {
             if arguments.contains("--a320neo-lufthansa") { focusDemoAircraft(.a320neo) }
             if arguments.contains("--a321-generic") { focusDemoAircraft(.a321) }
             if arguments.contains("--a321-lufthansa") { focusDemoAircraft(.a321Lufthansa) }
+            if arguments.contains("--a330-lufthansa") { focusDemoAircraft(.a330Lufthansa) }
+            if arguments.contains("--a330-white") { focusDemoAircraft(.a330White) }
             if arguments.contains("--a380-white") { focusDemoAircraft(.a380, paint: .white) }
             if arguments.contains("--a380-lufthansa") { focusDemoAircraft(.a380, paint: .lufthansa) }
         }
@@ -182,7 +189,7 @@ final class TrackerStore {
 
     private func focusDemoAircraft(_ kind: AircraftModelKind, paint: A380Livery = .white) {
         let appearance = AircraftAppearance(kind: kind, livery: a320Livery, a380Livery: paint)
-        modelScale = kind == .a380 ? 10 : 20
+        modelScale = kind.isWidebody ? 10 : 20
         select(DemoFlights.id(for: appearance))
     }
 
@@ -198,7 +205,8 @@ final class TrackerStore {
                                                            useLufthansaA321: useLufthansaA321,
                                                            useLufthansaA319: useLufthansaA319,
                                                            useLufthansaA320neo: useLufthansaA320neo,
-                                                           useLufthansaA320: useLufthansaA320),
+                                                           useLufthansaA320: useLufthansaA320,
+                                                           useLufthansaA330: useLufthansaA330),
                                   livery: a320Livery, a380Livery: a380Livery)
     }
 }
@@ -213,7 +221,8 @@ enum DemoFlights {
          AircraftAppearance(kind: .importedA320), AircraftAppearance(kind: .importedA320Lufthansa)] +
         AircraftLivery.allCases.map { AircraftAppearance(kind: .a320, livery: $0) } +
         [AircraftAppearance(kind: .genericJet)] +
-        A380Livery.allCases.map { AircraftAppearance(kind: .a380, a380Livery: $0) }
+        A380Livery.allCases.map { AircraftAppearance(kind: .a380, a380Livery: $0) } +
+        [AircraftAppearance(kind: .a330White), AircraftAppearance(kind: .a330Lufthansa)]
 
     static let appearancesByID = Dictionary(uniqueKeysWithValues: appearances.map { (id(for: $0), $0) })
 

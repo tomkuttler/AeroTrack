@@ -135,7 +135,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let center = demoOverview
                 ? GeoPoint.frankfurt.destination(meters: DemoFlights.referenceAltitude * tan(Double(pitch).radians) - 900, bearing: 0)
                 : store.queryCenter
-            let distance = demoOverview ? 17_000.0 : 180_000
+            let distance = demoOverview ? 18_500.0 : 180_000
             map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
         } else {
@@ -229,7 +229,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
                                      label: showDemoLabels ? (appearance?.displayName ?? track.flight.callsign) : track.flight.callsign,
                                      selected: selected, isModel: useModels, showLabel: showDemoLabels,
-                                     labelOffset: showDemoLabels ? (appearance?.kind == .a380 ? 47 : 24) : 35))
+                                     labelOffset: showDemoLabels ? (appearance?.kind.isWidebody == true ? 47 : 24) : 35))
             }
         }
         SCNTransaction.commit()
