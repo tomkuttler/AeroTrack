@@ -15,8 +15,10 @@
 
 - **Lufthansa Airbus A330-300** by **Dave Love SketchFab**. The texture credits **Craig Ritchie** for the model and **Kyle Meeks** and **Juergen Baumbusch** for the paint kit. [Source model](https://sketchfab.com/3d-models/airbus-a330-lufthansa-6f4bf9bb03214415a6ce11bfa773754d). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+- **Lufthansa Airbus A340-600** by **Dave Love SketchFab**. The texture credits **Andrew Quintal** for the original model, **Jay Savelli** for model development and **Juergen Baumbusch** for the paint kit. The white variant uses the blank paint included in the GLB. [Source model](https://skfb.ly/pGwVB). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 The white A320, Lufthansa A320neo and A380 source GLBs carry attribution in `asset.extras`. The A321 credits come from the public Sketchfab model records.
 
-AeroTrack flattened the scene transforms, recentered, rotated and uniformly scaled the models, then converted their materials, UVs and textures to USDZ. The A380s use the still engine fans. The Lufthansa A320neo mesh was simplified, with CAD edge lines and fully transparent faces removed. Both A321 meshes were simplified and their largest textures were downsampled. No endorsement by the model authors is implied.
+AeroTrack flattened the scene transforms, recentered, rotated and uniformly scaled the models, then converted their materials, UVs and textures to USDZ. The A380s use the still engine fans. The Lufthansa A320neo mesh was simplified, with CAD edge lines and fully transparent faces removed. The A321 and A340 meshes were simplified and their largest textures were downsampled. No endorsement by the model authors is implied.
 
 The same attribution and source/license links are available in the app's About sheet.

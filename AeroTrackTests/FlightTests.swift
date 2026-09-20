@@ -268,7 +268,7 @@ struct AircraftAssetTests {
             #expect(store.lastUpdate == nil && !store.isLoading)
             store.overview()
             #expect(store.selected == nil && !store.isFollowing)
-            #expect(store.renderTracks(at: .now).count == 16)
+            #expect(store.renderTracks(at: .now).count == DemoFlights.appearancesByID.count)
         }
         #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
     }
@@ -283,7 +283,7 @@ struct AircraftAssetTests {
         let expected = Set(["importedA320", "importedA320Lufthansa", "a320neo", "a320neoWhite",
                             "a320:lufthansa", "a320:airbus", "a320:neutral",
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
-                            "genericJet", "a380:white", "a380:lufthansa"])
+                            "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -336,8 +336,10 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: "A321", useLufthansaA321: true) == .a321Lufthansa)
         #expect(AircraftModelKind(icaoType: " a333\n") == .a330White)
         #expect(AircraftModelKind(icaoType: "A333", useLufthansaA330: true) == .a330Lufthansa)
+        #expect(AircraftModelKind(icaoType: " a346\n") == .a340White)
+        #expect(AircraftModelKind(icaoType: "A346", useLufthansaA340: true) == .a340Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
-        for type in ["A19N", "A21N", "A332", "A339", "B738", "Aircraft", ""] {
+        for type in ["A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
@@ -356,7 +358,9 @@ struct AircraftAssetTests {
             (.a321, "A321", 44.51, 55_096),
             (.a321Lufthansa, "A321", 44.51, 49_982),
             (.a330Lufthansa, "A333", 63.66, 2_040),
-            (.a330White, "A333", 63.66, 2_040)
+            (.a330White, "A333", 63.66, 2_040),
+            (.a340Lufthansa, "A346", 75.27, 26_369),
+            (.a340White, "A346", 75.27, 26_369)
         ]
         for (kind, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: kind)
