@@ -37,6 +37,26 @@ def sample(mask, u, v):
     return (mask[y, x] / 255 * inside)[:, None]
 
 
+def uv_triangle_samples(mesh, width, height):
+    """Yield covered atlas pixels and their interpolated positions per triangle."""
+    uv = mesh["uv"] * [width - 1, height - 1]
+    for face in mesh["f"]:
+        a, b, c = uv[face]
+        edge1, edge2 = b - a, c - a
+        determinant = edge1[0] * edge2[1] - edge1[1] * edge2[0]
+        if abs(determinant) < 1e-8:
+            continue
+        left, top = np.maximum(np.floor(uv[face].min(axis=0)).astype(int), 0)
+        right, bottom = np.minimum(np.ceil(uv[face].max(axis=0)).astype(int), [width - 1, height - 1])
+        px, py = np.meshgrid(np.arange(left, right + 1), np.arange(top, bottom + 1))
+        dx, dy = px - a[0], py - a[1]
+        s = (dx * edge2[1] - dy * edge2[0]) / determinant
+        t = (edge1[0] * dy - edge1[1] * dx) / determinant
+        inside = (s >= -1e-6) & (t >= -1e-6) & (s + t <= 1.000001)
+        weights = np.column_stack([1 - s[inside] - t[inside], s[inside], t[inside]])
+        yield py[inside], px[inside], weights @ mesh["p"][face]
+
+
 def lufthansa_texture(source, meshes, folder, *, paint_doors=False):
     image = source.doc["images"][0]
     view = source.doc["bufferViews"][image["bufferView"]]
@@ -53,25 +73,10 @@ def lufthansa_texture(source, meshes, folder, *, paint_doors=False):
     # bind it only to the rear door geometry in the Lufthansa package.
     for part in ((2, 3) if paint_doors else (18, 20, 21, 22)):
         mesh = meshes[part]
-        uv = mesh["uv"] * [width - 1, height - 1]
-        for face in mesh["f"]:
-            if paint_doors and mesh["p"][face, 2].mean() < 0:
-                continue
-            a, b, c = uv[face]
-            edge1, edge2 = b - a, c - a
-            determinant = edge1[0] * edge2[1] - edge1[1] * edge2[0]
-            if abs(determinant) < 1e-8:
-                continue
-            left, top = np.maximum(np.floor(uv[face].min(axis=0)).astype(int), 0)
-            right, bottom = np.minimum(np.ceil(uv[face].max(axis=0)).astype(int), [width - 1, height - 1])
-            px, py = np.meshgrid(np.arange(left, right + 1), np.arange(top, bottom + 1))
-            dx, dy = px - a[0], py - a[1]
-            s = (dx * edge2[1] - dy * edge2[0]) / determinant
-            t = (edge1[0] * dy - edge1[1] * dx) / determinant
-            inside = (s >= -1e-6) & (t >= -1e-6) & (s + t <= 1.000001)
-            weights = np.column_stack([1 - s[inside] - t[inside], s[inside], t[inside]])
-            x, y, z = (weights @ mesh["p"][face]).T
-            rows, columns = py[inside], px[inside]
+        if paint_doors:
+            mesh = dict(mesh, f=mesh["f"][mesh["p"][mesh["f"], 2].mean(axis=1) >= 0])
+        for rows, columns, positions in uv_triangle_samples(mesh, width, height):
+            x, y, z = positions.T
             color = base[rows, columns].astype(float)
             if part in (20, 21):
                 color[:] = NAVY

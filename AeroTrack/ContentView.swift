@@ -155,6 +155,14 @@ enum TrackerTheme {
     ContentView(previewAircraft: .a340White)
 }
 
+#Preview("A350-1000 · White") {
+    ContentView(previewAircraft: .a350)
+}
+
+#Preview("A350-1000 · Lufthansa") {
+    ContentView(previewAircraft: .a350Lufthansa)
+}
+
 #Preview("A319 · Generic") {
     ContentView(previewAircraft: .a319)
 }

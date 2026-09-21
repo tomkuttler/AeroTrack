@@ -131,12 +131,14 @@ def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=N
     normal_images={source.doc['textures'][materials[i]['normalTexture']['index']]['source']
                    for i in used if 'normalTexture' in materials[i]}
     images=[]
-    for index,image in enumerate(source.doc['images']):
+    for index,image in enumerate(source.doc.get('images',[])):
         ext={'image/png':'png','image/jpeg':'jpg'}[image['mimeType']]
-        name=f'texture-{index}.{ext}';view=source.doc['bufferViews'][image['bufferView']];start=view.get('byteOffset',0)
-        data=source.binary[start:start+view['byteLength']]
+        name=f'texture-{index}.{ext}'
         if texture_overrides and index in texture_overrides:
             data=texture_overrides[index]
+        else:
+            view=source.doc['bufferViews'][image['bufferView']];start=view.get('byteOffset',0)
+            data=source.binary[start:start+view['byteLength']]
         path=folder/name
         path.write_bytes(data)
         # SceneKit can map grayscale PNGs to R8Unorm_sRGB, which Metal rejects

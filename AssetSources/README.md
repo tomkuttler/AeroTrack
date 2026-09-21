@@ -11,9 +11,10 @@ Assets are separated by origin for comparing downloaded models with the AI-gener
 | [OpenSource/A321/](OpenSource/A321/README.md) | Imported generic and Lufthansa A321 source GLBs and conversion metadata |
 | [OpenSource/A330/](OpenSource/A330/README.md) | Imported A330-300 source GLB, white and Lufthansa variants, and conversion metadata |
 | [OpenSource/A340/](OpenSource/A340/README.md) | Imported A340-600 source GLB, white and Lufthansa variants, and conversion metadata |
-| `OpenSource/Runtime/` | Final A319, A320, A320neo, A321, A330, A340 and A380 USDZ packages bundled by the app |
+| [OpenSource/A350/](OpenSource/A350/README.md) | Imported A350-1000 source GLB, white and Lufthansa variants, and conversion metadata |
+| `OpenSource/Runtime/` | Final A319, A320, A320neo, A321, A330, A340, A350 and A380 USDZ packages bundled by the app |
 
-The app uses dedicated models for `A319`, `A320`, `A20N`, `A321`, `A333`, `A346` and `A388`. Unsupported types use the generic jet. **Display** offers the AI A320 and manual A319, A320, A320neo, A321, A330-300, A340-600 and A380 choices for live flights. **Try demo** shows one aircraft of each model and livery on the map. Select an aircraft on the map or in **Flights** to follow it. `ContentView.swift` provides named Xcode previews for the lineup and individual models.
+The app uses dedicated models for `A319`, `A320`, `A20N`, `A321`, `A333`, `A346`, `A35K` and `A388`. Unsupported types use the generic jet. **Display** offers the AI A320 and manual A319, A320, A320neo, A321, A330-300, A340-600 and A380 choices for live flights. **Try demo** shows one aircraft of each model and livery on the map. Select an aircraft on the map or in **Flights** to follow it. `ContentView.swift` provides named Xcode previews for the lineup and individual models.
 
 For another model, create a folder under `OpenSource/` for its aircraft type and retain the original download. Prefer a self-contained GLB; keep any companion textures, source page, author and supplied license/credits with it. New files still require inspection, conversion and type/paint selection code before appearing in the app. Do not feed an unrelated source into the A320 or A380 converters without adapting their input assumptions and output names.
 

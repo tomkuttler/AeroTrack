@@ -1,0 +1,20 @@
+# Imported A350-1000
+
+`A350.glb` supplies **A350-1000 · White** and **A350-1000 · Lufthansa** in **Try demo** and as named Xcode previews. White is the default for live `A35K` flights. Choose Lufthansa under **Display → Aircraft preview → Live A350-1000 paint**. Use `--demo --a350` or `--demo --a350-lufthansa` to focus a Debug build on either variant.
+
+The converter aligns the model to +Y up and −Z nose, scales it to 73.78 m long and simplifies the mesh from 362,242 to 60,343 triangles. [Airbus A350-1000 dimensions](https://www.aircraft.airbus.com/en/aircraft/a350/a350-1000)
+
+The separate `A350_1000_XWB_Texture_0.png` supplies the original cabin windows, doors, cockpit glass and other surface details. The converter preserves the source UV mapping and embeds the full-resolution atlas in the USDZ.
+
+The Lufthansa variant shares the optimized mesh and uses the white atlas as its base. It adds the standard navy tail, forward-sloping rear stripe, crane and titles, using the artwork from the A319 conversion. [Lufthansa A350-1000 fleet illustration](https://www.lufthansa.com/xx/en/discover-lufthansa/lufthansa-fleet/351)
+
+Run from the repository root with Python, NumPy, Node.js and Apple's USD tools.
+
+```sh
+npm install --prefix /tmp/aerotrack-model-tools meshoptimizer@1.3.0
+python3 Scripts/prepare_a350.py \
+  --meshoptimizer /tmp/aerotrack-model-tools/node_modules/meshoptimizer/index.js
+xcodegen generate
+```
+
+`manifest.json` records the source and texture hashes, mesh counts, runtime bounds and both bundled USDZs. The supplied GLB has no embedded author or license metadata.

@@ -283,7 +283,8 @@ struct AircraftAssetTests {
         let expected = Set(["importedA320", "importedA320Lufthansa", "a320neo", "a320neoWhite",
                             "a320:lufthansa", "a320:airbus", "a320:neutral",
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
-                            "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa"])
+                            "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa",
+                            "a350", "a350Lufthansa"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -338,8 +339,10 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: "A333", useLufthansaA330: true) == .a330Lufthansa)
         #expect(AircraftModelKind(icaoType: " a346\n") == .a340White)
         #expect(AircraftModelKind(icaoType: "A346", useLufthansaA340: true) == .a340Lufthansa)
+        #expect(AircraftModelKind(icaoType: " a35k\n") == .a350)
+        #expect(AircraftModelKind(icaoType: "A35K", useLufthansaA350: true) == .a350Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
-        for type in ["A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "B738", "Aircraft", ""] {
+        for type in ["A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "A359", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
@@ -360,7 +363,9 @@ struct AircraftAssetTests {
             (.a330Lufthansa, "A333", 63.66, 2_040),
             (.a330White, "A333", 63.66, 2_040),
             (.a340Lufthansa, "A346", 75.27, 26_369),
-            (.a340White, "A346", 75.27, 26_369)
+            (.a340White, "A346", 75.27, 26_369),
+            (.a350, "A35K", 73.78, 60_343),
+            (.a350Lufthansa, "A35K", 73.78, 60_343)
         ]
         for (kind, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: kind)
