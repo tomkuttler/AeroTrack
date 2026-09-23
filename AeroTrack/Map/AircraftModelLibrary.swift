@@ -16,6 +16,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a330White
     case a340Lufthansa
     case a340White
+    case a350900Lufthansa
     case a350
     case a350Lufthansa
     case a380
@@ -34,6 +35,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
         case "A333": self = useLufthansaA330 ? .a330Lufthansa : .a330White
         case "A346": self = useLufthansaA340 ? .a340Lufthansa : .a340White
+        case "A359": self = .a350900Lufthansa
         case "A35K": self = useLufthansaA350 ? .a350Lufthansa : .a350
         case "A388": self = .a380
         default: self = .genericJet
@@ -55,6 +57,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a330White: "A330-300 · White"
         case .a340Lufthansa: "A340-600 · Lufthansa"
         case .a340White: "A340-600 · White"
+        case .a350900Lufthansa: "A350-900 · Lufthansa"
         case .a350: "A350-1000 · White"
         case .a350Lufthansa: "A350-1000 · Lufthansa"
         case .a380: "Open-source A380"
@@ -70,6 +73,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a321, .a321Lufthansa: "A321"
         case .a330Lufthansa, .a330White: "A333"
         case .a340Lufthansa, .a340White: "A346"
+        case .a350900Lufthansa: "A359"
         case .a350, .a350Lufthansa: "A35K"
         case .a380: "A388"
         case .genericJet: "B738"
@@ -86,7 +90,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
 
     var isWidebody: Bool {
         switch self {
-        case .a330Lufthansa, .a330White, .a340Lufthansa, .a340White, .a350, .a350Lufthansa, .a380: true
+        case .a330Lufthansa, .a330White, .a340Lufthansa, .a340White,
+             .a350900Lufthansa, .a350, .a350Lufthansa, .a380: true
         default: false
         }
     }
@@ -178,6 +183,7 @@ final class AircraftModelLibrary {
             (.a330White, "OpenSource-A330-white"),
             (.a340Lufthansa, "OpenSource-A340-lufthansa"),
             (.a340White, "OpenSource-A340-white"),
+            (.a350900Lufthansa, "OpenSource-A350-900-lufthansa"),
             (.a350, "OpenSource-A350-1000"),
             (.a350Lufthansa, "OpenSource-A350-1000-lufthansa")
         ]

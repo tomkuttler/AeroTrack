@@ -17,6 +17,8 @@
 
 - **Lufthansa Airbus A340-600** by **Dave Love SketchFab**. The texture credits **Andrew Quintal** for the original model, **Jay Savelli** for model development and **Juergen Baumbusch** for the paint kit. The white variant uses the blank paint included in the GLB. [Source model](https://skfb.ly/pGwVB). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+- **Lufthansa Airbus A350-900** by **arya.g.winarto**. [Source model](https://sketchfab.com/3d-models/a350-900-lufthansa-09f4a206ec89489b82609b6df630dc85). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 - **Lufthansa Airbus A350-1000** by **N.S STUDIOS**. [Source model](https://sketchfab.com/3d-models/airbus-a350-1000-11d2ae2fef4b42ad9d03f4c8f6977f18)
 
 The white A320, Lufthansa A320neo and A380 source GLBs carry attribution in `asset.extras`. The A321 credits come from the public Sketchfab model records.

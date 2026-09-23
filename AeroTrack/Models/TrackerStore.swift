@@ -120,6 +120,7 @@ final class TrackerStore {
             if arguments.contains("--a340-white") { focusDemoAircraft(.a340White) }
             if arguments.contains("--a350") { focusDemoAircraft(.a350) }
             if arguments.contains("--a350-lufthansa") { focusDemoAircraft(.a350Lufthansa) }
+            if arguments.contains("--a350-900-lufthansa") { focusDemoAircraft(.a350900Lufthansa) }
             if arguments.contains("--a380-white") { focusDemoAircraft(.a380, paint: .white) }
             if arguments.contains("--a380-lufthansa") { focusDemoAircraft(.a380, paint: .lufthansa) }
         }
@@ -240,7 +241,8 @@ enum DemoFlights {
         A380Livery.allCases.map { AircraftAppearance(kind: .a380, a380Livery: $0) } +
         [AircraftAppearance(kind: .a330White), AircraftAppearance(kind: .a330Lufthansa),
          AircraftAppearance(kind: .a340White), AircraftAppearance(kind: .a340Lufthansa),
-         AircraftAppearance(kind: .a350), AircraftAppearance(kind: .a350Lufthansa)]
+         AircraftAppearance(kind: .a350), AircraftAppearance(kind: .a350Lufthansa),
+         AircraftAppearance(kind: .a350900Lufthansa)]
 
     static let appearancesByID = Dictionary(uniqueKeysWithValues: appearances.map { (id(for: $0), $0) })
 

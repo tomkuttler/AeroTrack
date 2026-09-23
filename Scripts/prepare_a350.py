@@ -83,7 +83,7 @@ def main():
     parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
     args = parser.parse_args()
 
-    filename = "A350.glb"
+    filename = "A350-1000.glb"
     runtime = "OpenSource-A350-1000.usdz"
     lufthansa_runtime = "OpenSource-A350-1000-lufthansa.usdz"
     source = GLB(SOURCE / filename)
