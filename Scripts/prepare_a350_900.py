@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the supplied Lufthansa A350-900 for AeroTrack."""
+"""Prepare Lufthansa and plain white A350-900 variants for AeroTrack."""
 
 import argparse
 import hashlib
@@ -18,14 +18,23 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 SOURCE = ROOT / "AssetSources/OpenSource/A350"
 FAN_MATERIAL = 15
+FUSELAGE_PAINT_MATERIAL = 0
+LUFTHANSA_PAINT_MATERIALS = {4, 23}
+LUFTHANSA_TITLE_MATERIAL = 5
+YELLOW_DOOR_PLACARD_MATERIAL = 6
 TAIL_DECAL_MATERIAL = 26
 
 
 def restore_materials(source, folder):
-    """Restore the exported glass and bind the tail crane to the source logo alpha."""
+    """Restore the glass and tail crane and tune the white airframe paint."""
     doc = source.doc
     for material in doc["materials"]:
         material.setdefault("pbrMetallicRoughness", {})
+    # The fuselage, wings, nacelles and stabilizers use white paint.
+    # A dielectric finish keeps them bright under the map's diffuse lighting.
+    for index in (0, 7, 9, 10, 11, 12, 16, 17, 25):
+        doc["materials"][index]["pbrMetallicRoughness"].update(
+            baseColorFactor=[1, 1, 1, 1], metallicFactor=0, roughnessFactor=0.42)
     for index in (1, 3):  # Cabin panes and cockpit glass
         doc["materials"][index]["pbrMetallicRoughness"].update(
             baseColorFactor=[0.045, 0.065, 0.085, 1], metallicFactor=0, roughnessFactor=0.28)
@@ -54,6 +63,7 @@ def main():
 
     filename = "a350-900_lufthansa.glb"
     runtime = "OpenSource-A350-900-lufthansa.usdz"
+    white_runtime = "OpenSource-A350-900-white.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -74,19 +84,32 @@ def main():
     fans = [mesh for mesh in meshes if mesh["material"] == FAN_MATERIAL]
     simplify(fans, args.meshoptimizer, preserve_livery=False, reduction=12)
 
-    with tempfile.TemporaryDirectory(prefix="aerotrack-a350-900-") as folder:
-        package = Path(folder) / runtime
-        overrides = restore_materials(source, Path(folder))
+    # Airline graphics and the yellow placards sit on separate meshes.
+    # The navy panels can share the same white material as the fuselage.
+    decals = {LUFTHANSA_TITLE_MATERIAL, YELLOW_DOOR_PLACARD_MATERIAL, TAIL_DECAL_MATERIAL}
+    white_meshes = [
+        dict(mesh, material=FUSELAGE_PAINT_MATERIAL) if mesh["material"] in LUFTHANSA_PAINT_MATERIALS else mesh
+        for mesh in meshes if mesh["material"] not in decals
+    ]
+    with tempfile.TemporaryDirectory(prefix="aerotrack-a350-900-") as temporary:
+        folder = Path(temporary)
+        package = folder / runtime
+        overrides = restore_materials(source, folder)
         write_package(source, meshes, package, texture_overrides=overrides)
-        shutil.copyfile(package, RUNTIME / runtime)
+        white_package = folder / "white" / white_runtime
+        write_package(source, white_meshes, white_package, texture_overrides=overrides)
+        for variant in (package, white_package):
+            shutil.copyfile(variant, RUNTIME / variant.name)
 
     points = np.concatenate([mesh["p"] for mesh in meshes])
     record = dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=runtime,
+                  whiteRuntime=white_runtime, whiteTriangles=sum(len(mesh["f"]) for mesh in white_meshes),
                   sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
                   meshes=len(meshes), sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
                   bounds=[points.min(0).tolist(), points.max(0).tolist()])
     (SOURCE / "manifest-a350-900.json").write_text(json.dumps(record, indent=2) + "\n")
     print(f'{runtime}: {source_triangles:,} → {record["triangles"]:,} triangles')
+    print(f'{white_runtime}: {record["whiteTriangles"]:,} triangles')
 
 
 if __name__ == "__main__":

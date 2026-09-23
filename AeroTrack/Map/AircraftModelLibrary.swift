@@ -17,6 +17,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a340Lufthansa
     case a340White
     case a350900Lufthansa
+    case a350900White
     case a350
     case a350Lufthansa
     case a380
@@ -25,7 +26,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     init(icaoType: String, useImportedA320: Bool = true, useLufthansaA321: Bool = false,
          useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
          useLufthansaA320: Bool = false, useLufthansaA330: Bool = false,
-         useLufthansaA340: Bool = false, useLufthansaA350: Bool = false) {
+         useLufthansaA340: Bool = false, useLufthansaA350: Bool = false,
+         useLufthansaA350900: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
         case "A320":
@@ -35,7 +37,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
         case "A333": self = useLufthansaA330 ? .a330Lufthansa : .a330White
         case "A346": self = useLufthansaA340 ? .a340Lufthansa : .a340White
-        case "A359": self = .a350900Lufthansa
+        case "A359": self = useLufthansaA350900 ? .a350900Lufthansa : .a350900White
         case "A35K": self = useLufthansaA350 ? .a350Lufthansa : .a350
         case "A388": self = .a380
         default: self = .genericJet
@@ -58,6 +60,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a340Lufthansa: "A340-600 · Lufthansa"
         case .a340White: "A340-600 · White"
         case .a350900Lufthansa: "A350-900 · Lufthansa"
+        case .a350900White: "A350-900 · White"
         case .a350: "A350-1000 · White"
         case .a350Lufthansa: "A350-1000 · Lufthansa"
         case .a380: "Open-source A380"
@@ -73,7 +76,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a321, .a321Lufthansa: "A321"
         case .a330Lufthansa, .a330White: "A333"
         case .a340Lufthansa, .a340White: "A346"
-        case .a350900Lufthansa: "A359"
+        case .a350900Lufthansa, .a350900White: "A359"
         case .a350, .a350Lufthansa: "A35K"
         case .a380: "A388"
         case .genericJet: "B738"
@@ -91,7 +94,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     var isWidebody: Bool {
         switch self {
         case .a330Lufthansa, .a330White, .a340Lufthansa, .a340White,
-             .a350900Lufthansa, .a350, .a350Lufthansa, .a380: true
+             .a350900Lufthansa, .a350900White, .a350, .a350Lufthansa, .a380: true
         default: false
         }
     }
@@ -184,6 +187,7 @@ final class AircraftModelLibrary {
             (.a340Lufthansa, "OpenSource-A340-lufthansa"),
             (.a340White, "OpenSource-A340-white"),
             (.a350900Lufthansa, "OpenSource-A350-900-lufthansa"),
+            (.a350900White, "OpenSource-A350-900-white"),
             (.a350, "OpenSource-A350-1000"),
             (.a350Lufthansa, "OpenSource-A350-1000-lufthansa")
         ]

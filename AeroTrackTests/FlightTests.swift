@@ -284,7 +284,7 @@ struct AircraftAssetTests {
                             "a320:lufthansa", "a320:airbus", "a320:neutral",
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
                             "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa",
-                            "a350", "a350Lufthansa", "a350900Lufthansa"])
+                            "a350", "a350Lufthansa", "a350900Lufthansa", "a350900White"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -341,7 +341,8 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: "A346", useLufthansaA340: true) == .a340Lufthansa)
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a350)
         #expect(AircraftModelKind(icaoType: "A35K", useLufthansaA350: true) == .a350Lufthansa)
-        #expect(AircraftModelKind(icaoType: " a359\n") == .a350900Lufthansa)
+        #expect(AircraftModelKind(icaoType: " a359\n") == .a350900White)
+        #expect(AircraftModelKind(icaoType: "A359", useLufthansaA350900: true) == .a350900Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
         for type in ["A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
@@ -367,7 +368,8 @@ struct AircraftAssetTests {
             (.a340White, "A346", 75.27, 26_369),
             (.a350, "A35K", 73.78, 60_343),
             (.a350Lufthansa, "A35K", 73.78, 60_343),
-            (.a350900Lufthansa, "A359", 66.80, 60_882)
+            (.a350900Lufthansa, "A359", 66.80, 60_882),
+            (.a350900White, "A359", 66.80, 58_982)
         ]
         for (kind, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: kind)

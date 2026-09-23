@@ -135,6 +135,10 @@ struct DisplaySettings: View {
                         Text("White").tag(false)
                         Text("Lufthansa").tag(true)
                     }
+                    Picker("Live A350-900 paint", selection: $store.useLufthansaA350900) {
+                        Text("White").tag(false)
+                        Text("Lufthansa").tag(true)
+                    }
                     Picker("Live A350-1000 paint", selection: $store.useLufthansaA350) {
                         Text("White").tag(false)
                         Text("Lufthansa").tag(true)
@@ -210,7 +214,7 @@ struct PrototypeInfo: View {
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. The mesh and textures were reduced for the app.")
                 }
                 Section("A350-900 model credits") {
-                    Text("A350-900 Lufthansa by arya.g.winarto, licensed under Creative Commons Attribution 4.0. Converted to USDZ with simplified engine fans and restored glass and tail decal materials.")
+                    Text("A350-900 Lufthansa by arya.g.winarto, licensed under Creative Commons Attribution 4.0. Converted to USDZ with simplified engine fans and restored glass and tail decal materials. The white variant uses the same airframe with the airline markings removed.")
                     Link("Lufthansa A350-900 source", destination: URL(string: "https://sketchfab.com/3d-models/a350-900-lufthansa-09f4a206ec89489b82609b6df630dc85")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                 }
