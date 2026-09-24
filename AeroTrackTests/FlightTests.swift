@@ -284,7 +284,7 @@ struct AircraftAssetTests {
                             "a320:lufthansa", "a320:airbus", "a320:neutral",
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
                             "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa",
-                            "a350", "a350Lufthansa", "a350900Lufthansa", "a350900White"])
+                            "a350", "a350Lufthansa", "a350900Lufthansa", "a350900White", "a220300"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -344,7 +344,8 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a359\n") == .a350900White)
         #expect(AircraftModelKind(icaoType: "A359", useLufthansaA350900: true) == .a350900Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
-        for type in ["A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "B738", "Aircraft", ""] {
+        #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
+        for type in ["BCS1", "A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "B738", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
@@ -354,6 +355,7 @@ struct AircraftAssetTests {
         let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
         renderer.autoenablesDefaultLighting = true
         let variants: [(AircraftModelKind, String, Float, Int)] = [
+            (.a220300, "BCS3", 38.70, 27_526),
             (.a319, "A319", 33.84, 55_554),
             (.a319Lufthansa, "A319", 33.84, 55_554),
             (.importedA320, "A320", 37.57, 2_147),

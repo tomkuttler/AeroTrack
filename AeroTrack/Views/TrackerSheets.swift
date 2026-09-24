@@ -185,7 +185,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, A319, A320, A20N, A321, A333, A346, A359, A35K and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A333, A346, A359, A35K and A388 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -202,6 +202,11 @@ struct PrototypeInfo: View {
                 Section("Data") {
                     Link("adsb.lol API documentation", destination: URL(string: "https://api.adsb.lol/docs")!)
                     Text("The selected update interval (currently \(Int(pollingInterval)) seconds) limits requests, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
+                }
+                Section("A220 model credits") {
+                    Text("Airbus A220 by BlueMesh, licensed under Creative Commons Attribution 3.0. Converted to USDZ with plain white paint and new glazing and door artwork.")
+                    Link("Airbus A220 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a220-ce4fbb839e6b4bb989422426bfc8fd1c")!)
+                    Link("CC BY 3.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/3.0/")!)
                 }
                 Section("A330 model credits") {
                     Text("The supplied A330-300 texture credits Craig Ritchie for the model and Kyle Meeks and Juergen Baumbusch for the paint kit.")

@@ -135,7 +135,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let center = demoOverview
                 ? GeoPoint.frankfurt.destination(meters: DemoFlights.referenceAltitude * tan(Double(pitch).radians) - 900, bearing: 0)
                 : store.queryCenter
-            let distance = demoOverview ? 24_500.0 : 180_000
+            let distance = demoOverview ? 26_000.0 : 180_000
             map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
         } else {

@@ -111,6 +111,7 @@ final class TrackerStore {
         let arguments = ProcessInfo.processInfo.arguments
         if !isPreview, arguments.contains("--demo") {
             showDemo()
+            if arguments.contains("--a220") { focusDemoAircraft(.a220300) }
             if arguments.contains("--a319-generic") { focusDemoAircraft(.a319) }
             if arguments.contains("--a319-lufthansa") { focusDemoAircraft(.a319Lufthansa) }
             if arguments.contains("--a320-white") { focusDemoAircraft(.importedA320) }
@@ -249,7 +250,8 @@ enum DemoFlights {
         [AircraftAppearance(kind: .a330White), AircraftAppearance(kind: .a330Lufthansa),
          AircraftAppearance(kind: .a340White), AircraftAppearance(kind: .a340Lufthansa),
          AircraftAppearance(kind: .a350), AircraftAppearance(kind: .a350Lufthansa),
-         AircraftAppearance(kind: .a350900White), AircraftAppearance(kind: .a350900Lufthansa)]
+         AircraftAppearance(kind: .a350900White), AircraftAppearance(kind: .a350900Lufthansa),
+         AircraftAppearance(kind: .a220300)]
 
     static let appearancesByID = Dictionary(uniqueKeysWithValues: appearances.map { (id(for: $0), $0) })
 

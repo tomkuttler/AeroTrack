@@ -3,6 +3,7 @@ import SceneKit
 import os
 
 enum AircraftModelKind: String, CaseIterable, Sendable {
+    case a220300
     case a319
     case a319Lufthansa
     case a320
@@ -29,6 +30,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
          useLufthansaA340: Bool = false, useLufthansaA350: Bool = false,
          useLufthansaA350900: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
+        case "BCS3": self = .a220300
         case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
         case "A320":
             if useImportedA320 { self = useLufthansaA320 ? .importedA320Lufthansa : .importedA320 }
@@ -46,6 +48,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
+        case .a220300: "A220-300 · White"
         case .a319: "A319 · Generic"
         case .a319Lufthansa: "A319 · Lufthansa"
         case .a320: "AI A320"
@@ -70,6 +73,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
 
     var icaoType: String {
         switch self {
+        case .a220300: "BCS3"
         case .a319, .a319Lufthansa: "A319"
         case .a320, .importedA320, .importedA320Lufthansa: "A320"
         case .a320neo, .a320neoWhite: "A20N"
@@ -174,6 +178,7 @@ final class AircraftModelLibrary {
             hasA320Asset = false
         }
         let importedAssets: [(AircraftModelKind, String)] = [
+            (.a220300, "OpenSource-A220-300-white"),
             (.a319, "OpenSource-A319-generic"),
             (.a319Lufthansa, "OpenSource-A319-lufthansa"),
             (.importedA320, "OpenSource-A320-white"),
