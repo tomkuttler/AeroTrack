@@ -1,0 +1,27 @@
+{
+  "source": "boeing_747_830i_lufthansa.glb",
+  "sha256": "5c8b83cd3727bec110cd94a8570407d5ecfb078eb51b43790e877ad85c297111",
+  "runtime": "OpenSource-B747-8-lufthansa.usdz",
+  "whiteRuntime": "OpenSource-B747-8-white.usdz",
+  "sourceTriangles": 9527,
+  "triangles": 9527,
+  "meshes": 2,
+  "sourceWorldPivot": [
+    8.367585451196646e-07,
+    0.24527707989432201,
+    -0.2925260457420791
+  ],
+  "metersPerSourceUnit": 6.881969140434032,
+  "bounds": [
+    [
+      -34.592952728271484,
+      -5.281517028808594,
+      -38.150001525878906
+    ],
+    [
+      34.592952728271484,
+      12.997857093811035,
+      38.150001525878906
+    ]
+  ]
+}

@@ -22,13 +22,15 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a350
     case a350Lufthansa
     case a380
+    case b7478Lufthansa
+    case b7478White
     case genericJet
 
     init(icaoType: String, useImportedA320: Bool = true, useLufthansaA321: Bool = false,
          useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
          useLufthansaA320: Bool = false, useLufthansaA330: Bool = false,
          useLufthansaA340: Bool = false, useLufthansaA350: Bool = false,
-         useLufthansaA350900: Bool = false) {
+         useLufthansaA350900: Bool = false, useLufthansaB7478: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "BCS3": self = .a220300
         case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
@@ -42,6 +44,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case "A359": self = useLufthansaA350900 ? .a350900Lufthansa : .a350900White
         case "A35K": self = useLufthansaA350 ? .a350Lufthansa : .a350
         case "A388": self = .a380
+        case "B748": self = useLufthansaB7478 ? .b7478Lufthansa : .b7478White
         default: self = .genericJet
         }
     }
@@ -67,6 +70,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a350: "A350-1000 · White"
         case .a350Lufthansa: "A350-1000 · Lufthansa"
         case .a380: "Open-source A380"
+        case .b7478Lufthansa: "747-8 · Lufthansa"
+        case .b7478White: "747-8 · White"
         case .genericJet: "Generic jet model"
         }
     }
@@ -83,6 +88,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a350900Lufthansa, .a350900White: "A359"
         case .a350, .a350Lufthansa: "A35K"
         case .a380: "A388"
+        case .b7478Lufthansa, .b7478White: "B748"
         case .genericJet: "B738"
         }
     }
@@ -98,7 +104,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     var isWidebody: Bool {
         switch self {
         case .a330Lufthansa, .a330White, .a340Lufthansa, .a340White,
-             .a350900Lufthansa, .a350900White, .a350, .a350Lufthansa, .a380: true
+             .a350900Lufthansa, .a350900White, .a350, .a350Lufthansa, .a380,
+             .b7478Lufthansa, .b7478White: true
         default: false
         }
     }
@@ -194,7 +201,9 @@ final class AircraftModelLibrary {
             (.a350900Lufthansa, "OpenSource-A350-900-lufthansa"),
             (.a350900White, "OpenSource-A350-900-white"),
             (.a350, "OpenSource-A350-1000"),
-            (.a350Lufthansa, "OpenSource-A350-1000-lufthansa")
+            (.a350Lufthansa, "OpenSource-A350-1000-lufthansa"),
+            (.b7478Lufthansa, "OpenSource-B747-8-lufthansa"),
+            (.b7478White, "OpenSource-B747-8-white")
         ]
         for (kind, name) in importedAssets {
             do {
