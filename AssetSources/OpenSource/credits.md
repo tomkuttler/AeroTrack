@@ -25,6 +25,8 @@
 
 - **Lufthansa Boeing 747-830I** by **Nobilis 2**. [Source model](https://skfb.ly/pJ6Rz). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+- **Lufthansa Boeing 787-9 Dreamliner** by **car66254**. [Source model](https://skfb.ly/pMG8w). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 The white A320, Lufthansa A320neo and A380 source GLBs carry attribution in `asset.extras`. The A321 credits come from the public Sketchfab model records.
 
 AeroTrack flattened the scene transforms, recentered, rotated and uniformly scaled the models, then converted their materials, UVs and textures to USDZ. The A380s use the still engine fans. The Lufthansa A320neo mesh was simplified, with CAD edge lines and fully transparent faces removed. The A321 and A340 meshes were simplified and their largest textures were downsampled. No endorsement by the model authors is implied.

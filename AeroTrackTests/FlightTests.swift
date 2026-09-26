@@ -285,7 +285,7 @@ struct AircraftAssetTests {
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
                             "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa",
                             "a350", "a350Lufthansa", "a350900Lufthansa", "a350900White", "a220300",
-                            "b7478Lufthansa", "b7478White"])
+                            "b7478Lufthansa", "b7478White", "b7879Lufthansa", "b7879White"])
         #expect(appearances.count == expected.count)
         #expect(Set(appearances.map(\.nodeName)) == expected)
         #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
@@ -348,7 +348,10 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478White)
         #expect(AircraftModelKind(icaoType: "B748", useLufthansaB7478: true) == .b7478Lufthansa)
-        for type in ["BCS1", "A19N", "A21N", "A332", "A339", "A342", "A343", "A345", "B738", "B744", "Aircraft", ""] {
+        #expect(AircraftModelKind(icaoType: " b789\n") == .b7879White)
+        #expect(AircraftModelKind(icaoType: "B789", useLufthansaB7879: true) == .b7879Lufthansa)
+        for type in ["BCS1", "A19N", "A21N", "A332", "A339", "A342", "A343", "A345",
+                     "B738", "B744", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
@@ -376,7 +379,9 @@ struct AircraftAssetTests {
             (.a350900Lufthansa, "A359", 66.80, 60_882),
             (.a350900White, "A359", 66.80, 58_982),
             (.b7478Lufthansa, "B748", 76.30, 9_527),
-            (.b7478White, "B748", 76.30, 9_527)
+            (.b7478White, "B748", 76.30, 9_527),
+            (.b7879Lufthansa, "B789", 62.80, 164_170),
+            (.b7879White, "B789", 62.80, 164_153)
         ]
         for (kind, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: kind)

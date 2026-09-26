@@ -1,0 +1,29 @@
+{
+  "source": "lufthansa_boeing_787-9_dreamliner.glb",
+  "sha256": "ddd02d29969b3d55b4a6a8584c4a8abe1a0674b1650a2c3ae321fadd3252196e",
+  "runtime": "OpenSource-B787-9-lufthansa.usdz",
+  "whiteRuntime": "OpenSource-B787-9-white.usdz",
+  "whiteTriangles": 164153,
+  "sourceTriangles": 211743,
+  "omittedLineSegments": 111381,
+  "triangles": 164170,
+  "meshes": 55,
+  "sourceWorldPivot": [
+    1271.302791595459,
+    208.5194168090822,
+    -1277.9203414916992
+  ],
+  "metersPerSourceUnit": 0.025550656914906312,
+  "bounds": [
+    [
+      -30.073619842529297,
+      -5.327824115753174,
+      -31.399999618530273
+    ],
+    [
+      30.072473526000977,
+      11.649176597595215,
+      31.353708267211914
+    ]
+  ]
+}

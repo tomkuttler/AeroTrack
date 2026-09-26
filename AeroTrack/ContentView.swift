@@ -199,6 +199,14 @@ enum TrackerTheme {
     ContentView(previewAircraft: .b7478White)
 }
 
+#Preview("787-9 · Lufthansa") {
+    ContentView(previewAircraft: .b7879Lufthansa)
+}
+
+#Preview("787-9 · White") {
+    ContentView(previewAircraft: .b7879White)
+}
+
 #Preview("AI A320") {
     ContentView(previewAircraft: .a320)
 }
