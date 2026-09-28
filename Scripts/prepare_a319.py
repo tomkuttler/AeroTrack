@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optimize the supplied A319 and bake a Lufthansa livery into its UV atlas."""
+"""Prepare a shared A319 airframe and Lufthansa paint for AeroTrack."""
 
 import argparse
 import hashlib
@@ -11,11 +11,13 @@ import tempfile
 import numpy as np
 
 from paint_a320 import png, read_png
-from prepare_a380 import GLB, ROOT, RUNTIME, write_package
+from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A319"
+AIRFRAME = "A319.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A319-lufthansa")
 NAVY = np.array([10, 29, 61])
 
 
@@ -60,7 +62,7 @@ def lufthansa_texture(source, meshes, folder, *, paint_doors=False):
     wordmark = read_png((SOURCE / "artwork/wordmark.png").read_bytes(), 4)[:, :, 3]
 
     # The front and rear doors share UVs. Bake their paint separately and
-    # bind it only to the rear door geometry in the Lufthansa package.
+    # bind it only to the rear door material when applying the Lufthansa livery.
     for part in ((2, 3) if paint_doors else (18, 20, 21, 22)):
         mesh = meshes[part]
         if paint_doors:
@@ -106,9 +108,69 @@ def lufthansa_texture(source, meshes, folder, *, paint_doors=False):
             covered[fill] = True
             tail[fill] = True
 
-    path = folder / "lufthansa-basecolor.png"
+    path = folder / ("painted-rear-doors.png" if paint_doors else "painted-airframe.png")
     png(path, painted)
     return path.read_bytes()
+
+
+def split_rear_doors(mesh, original):
+    # The forward and rear doors share UVs. Match the source door vertices and
+    # give only the rear faces their own paint slot on the shared airframe.
+    door_parts = [original[i] for i in (2, 3)]
+    door_vertices = np.concatenate([np.column_stack([p["p"], p["uv"]]) for p in door_parts]).astype(np.float32)
+    vertices = np.ascontiguousarray(np.column_stack([mesh["p"], mesh["uv"]]), dtype=np.float32)
+    row_type = np.dtype((np.void, vertices.dtype.itemsize * vertices.shape[1]))
+    is_door = np.isin(vertices.view(row_type).ravel(), door_vertices.view(row_type).ravel())
+    rear_doors = (is_door & (mesh["p"][:, 2] > 0))[mesh["f"]].all(axis=1)
+    if not rear_doors.any():
+        raise ValueError("Could not find the A319 rear doors in the simplified mesh")
+
+    parts = []
+    for material, faces in enumerate((mesh["f"][~rear_doors], mesh["f"][rear_doors])):
+        used, indices = np.unique(faces, return_inverse=True)
+        parts.append(dict(material=material, f=indices.reshape(-1, 3),
+                          p=mesh["p"][used], n=mesh["n"][used], uv=mesh["uv"][used]))
+    return parts
+
+
+def write_lufthansa_paint(source, original, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    textures = {"M0": "basecolor.png", "M1": "rear-doors-basecolor.png"}
+    for slot, filename in textures.items():
+        paint = lufthansa_texture(source, original, folder.parent, paint_doors=slot == "M1")
+        write_texture(source, 0, folder / filename, normalize_png=True, max_texture_size=2048, override=paint)
+    recipe = {slot: {"baseColor": filename} for slot, filename in textures.items()}
+    (folder / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+
+
+def convert(meshoptimizer):
+    source = GLB(SOURCE / "A319.glb")
+    original = source.meshes()
+    pivot, scale = align(original, (0.17, 0.29), 33.84)
+    meshes = merge_material_parts(original)
+    simplify(meshes, meshoptimizer, preserve_livery=False)
+    materials = source.doc["materials"]
+    if len(meshes) != 1 or len(materials) != 1:
+        raise ValueError("Expected one textured A319 mesh and material before splitting the rear doors")
+    parts = split_rear_doors(meshes[0], original)
+    # Both slots use the original paint and normal map until a livery is applied.
+    materials.append(dict(materials[0]))
+    points = np.concatenate([part["p"] for part in parts])
+
+    with tempfile.TemporaryDirectory(prefix="aerotrack-a319-") as path:
+        folder = Path(path)
+        package = folder / AIRFRAME
+        write_package(source, parts, package, normalize_png=True, max_texture_size=2048)
+        write_lufthansa_paint(source, original, folder / LUFTHANSA_PAINT)
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(folder / LUFTHANSA_PAINT, RUNTIME / LUFTHANSA_PAINT, dirs_exist_ok=True)
+
+    return dict(source="A319.glb", sha256=hashlib.sha256(source.raw).hexdigest(),
+                runtime=AIRFRAME, materialOverrides=dict(lufthansa=str(LUFTHANSA_PAINT / "materials.json")),
+                sourceTriangles=sum(len(mesh["f"]) for mesh in original),
+                triangles=sum(len(part["f"]) for part in parts), meshes=len(parts),
+                sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
 
 
 def main():
@@ -117,57 +179,9 @@ def main():
     args = parser.parse_args()
     if not args.meshoptimizer.is_file():
         parser.error("--meshoptimizer must point to the installed simplifier module")
-    source = GLB(SOURCE / "A319.glb")
-    original = source.meshes()
-    pivot, scale = align(original, (0.17, 0.29), 33.84)
-    meshes = merge_material_parts(original)
-    simplify(meshes, args.meshoptimizer, preserve_livery=False)
-    points = np.concatenate([mesh["p"] for mesh in meshes])
-
-    records = []
-    with tempfile.TemporaryDirectory(prefix="aerotrack-a319-") as path:
-        folder = Path(path)
-        paint = lufthansa_texture(source, original, folder)
-        door_paint = lufthansa_texture(source, original, folder, paint_doors=True)
-        for variant in ("generic", "lufthansa"):
-            package = folder / variant / f"A319-{variant}.usdz"
-            variant_meshes = meshes
-            overrides = None
-            if variant == "lufthansa":
-                # Split the simplified mesh by position and the source door UV
-                # islands, which are reused by the forward doors.
-                door_uv = np.concatenate([original[i]["uv"] for i in (2, 3)])
-                mesh = meshes[0]
-                door_points = np.concatenate([original[i]["p"] for i in (2, 3)])
-                door_vertices = np.unique(np.column_stack([door_points, door_uv]).astype(np.float32), axis=0)
-                dtype = np.dtype((np.void, door_vertices.dtype.itemsize * door_vertices.shape[1]))
-                vertices = np.ascontiguousarray(np.column_stack([mesh["p"], mesh["uv"]]), dtype=np.float32)
-                is_door = np.isin(vertices.view(dtype).ravel(), door_vertices.view(dtype).ravel())
-                rear_doors = (is_door & (mesh["p"][:, 2] > 0))[mesh["f"]].all(axis=1)
-
-                material = dict(source.doc["materials"][0])
-                material["pbrMetallicRoughness"] = dict(material["pbrMetallicRoughness"], baseColorTexture={"index": 2})
-                source.doc["materials"].append(material)
-                source.doc["textures"].append(dict(source=2, sampler=0))
-                source.doc["images"].append(dict(source.doc["images"][0]))
-                variant_meshes = [dict(mesh, f=mesh["f"][~rear_doors]),
-                                  dict(mesh, f=mesh["f"][rear_doors], material=1)]
-                for part in variant_meshes:
-                    used, faces = np.unique(part["f"], return_inverse=True)
-                    part.update(p=part["p"][used], n=part["n"][used], uv=part["uv"][used], f=faces.reshape(-1, 3))
-                overrides = {0: paint, 2: door_paint}
-            write_package(source, variant_meshes, package, normalize_png=True, max_texture_size=2048,
-                          texture_overrides=overrides)
-            shutil.copyfile(package, RUNTIME / package.name)
-            records.append(dict(runtime=package.name, bytes=package.stat().st_size))
-
-    manifest = dict(source="A319.glb", sha256=hashlib.sha256(source.raw).hexdigest(),
-                    sourceTriangles=sum(len(mesh["f"]) for mesh in original),
-                    triangles=sum(len(mesh["f"]) for mesh in meshes),
-                    sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                    bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()], variants=records)
+    manifest = convert(args.meshoptimizer)
     (SOURCE / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f'{manifest["sourceTriangles"]:,} → {manifest["triangles"]:,} triangles per variant')
+    print(f'{AIRFRAME}: {manifest["sourceTriangles"]:,} → {manifest["triangles"]:,} triangles')
 
 
 if __name__ == "__main__":

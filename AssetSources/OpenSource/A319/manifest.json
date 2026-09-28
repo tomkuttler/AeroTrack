@@ -1,8 +1,13 @@
 {
   "source": "A319.glb",
   "sha256": "6776872f6eaeec4786dd9359db8cc23a1506fa4ddd0c7a97e07497b165f14a18",
+  "runtime": "A319.usdz",
+  "materialOverrides": {
+    "lufthansa": "Liveries/A319-lufthansa/materials.json"
+  },
   "sourceTriangles": 315178,
   "triangles": 55554,
+  "meshes": 2,
   "sourceWorldPivot": [
     -1.049041748046875e-05,
     3.966011106967926,
@@ -20,15 +25,5 @@
       8.058976173400879,
       16.920000076293945
     ]
-  ],
-  "variants": [
-    {
-      "runtime": "A319-generic.usdz",
-      "bytes": 3178634
-    },
-    {
-      "runtime": "A319-lufthansa.usdz",
-      "bytes": 4046370
-    }
   ]
 }

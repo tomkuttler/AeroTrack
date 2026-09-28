@@ -138,8 +138,11 @@ final class AircraftModelLibrary {
     private let a380Templates: [A380Livery: SCNNode]
     var hasA380Assets: Bool { a380Templates.count == A380Livery.allCases.count }
 
+    private lazy var a319Airframe = loadAirframe("A319")
     private lazy var a320Airframe = loadAirframe("A320")
     private lazy var a321Airframe = loadAirframe("A321")
+    private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
+    private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
 
     private lazy var a320Lufthansa: SCNNode? = {
         guard let airframe = a320Airframe else { return nil }
@@ -153,28 +156,12 @@ final class AircraftModelLibrary {
         }
     }()
 
-    private lazy var a321Lufthansa: SCNNode? = {
-        guard let airframe = a321Airframe else { return nil }
-        do {
-            let folder = "Liveries/A321-lufthansa"
-            let recipe = try liveryResource("materials.json", in: folder)
-            let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
-            return try applyingLivery(overrides, in: folder, to: airframe)
-        } catch {
-            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("A321 Lufthansa paint unavailable; using Generic A321: \(error.localizedDescription)")
-            return airframe
-        }
-    }()
-
     init(bundle: Bundle = .main) {
         self.bundle = bundle
         let generic = AircraftModel.make()
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
         let importedAssets: [(AircraftModelKind, String)] = [
             (.a220300, "A220-300-white"),
-            (.a319, "A319-generic"),
-            (.a319Lufthansa, "A319-lufthansa"),
             (.a320neo, "A320neo-lufthansa"),
             (.a320neoWhite, "A320neo-white"),
             (.a330Lufthansa, "A330-lufthansa"),
@@ -215,6 +202,8 @@ final class AircraftModelLibrary {
 
     func makeNode(for kind: AircraftModelKind, a380Livery: A380Livery = .white) -> SCNNode {
         let template = switch kind {
+        case .a319: a319Airframe
+        case .a319Lufthansa: a319Lufthansa
         case .importedA320: a320Airframe
         case .importedA320Lufthansa: a320Lufthansa
         case .a321: a321Airframe
@@ -239,6 +228,20 @@ final class AircraftModelLibrary {
         let baseColor: String?
         var roughness: Double?
         var emissionUsesBaseColor: Bool?
+    }
+
+    private func loadLivery(_ name: String, for airframe: SCNNode?) -> SCNNode? {
+        guard let airframe else { return nil }
+        do {
+            let folder = "Liveries/\(name)"
+            let recipe = try liveryResource("materials.json", in: folder)
+            let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
+            return try applyingLivery(overrides, in: folder, to: airframe)
+        } catch {
+            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                .error("\(name) paint unavailable; using base paint: \(error.localizedDescription)")
+            return airframe
+        }
     }
 
     private func applyingLivery(_ overrides: [String: MaterialOverride], in folder: String, to airframe: SCNNode) throws -> SCNNode {

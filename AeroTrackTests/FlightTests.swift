@@ -442,9 +442,35 @@ struct AircraftAssetTests {
         #expect((retained.emission.contents as? URL) == nil)
     }
 
-    @Test func appBundlesOneAirframeEachForA320AndA321() {
+    @MainActor @Test func a319LufthansaUsesSeparateRearDoorPaint() throws {
+        let library = AircraftModelLibrary()
+        func paintTextures(in airframe: SCNNode) -> [String: URL] {
+            var textures: [String: URL] = [:]
+            airframe.enumerateChildNodes { part, _ in
+                for material in part.geometry?.materials ?? [] {
+                    guard let name = material.name, let url = material.diffuse.contents as? URL else { continue }
+                    textures[name] = url
+                }
+            }
+            return textures
+        }
+
+        let generic = library.makeNode(for: .a319)
+        let genericTextures = paintTextures(in: generic)
+        #expect(Set(genericTextures.keys) == Set(["M0", "M1"]))
+        #expect(Set(genericTextures.values).count == 1)
+
+        let folder = "Liveries/A319-lufthansa"
+        let body = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png", subdirectory: folder))
+        let doors = try #require(Bundle.main.url(forResource: "rear-doors-basecolor", withExtension: "png", subdirectory: folder))
+        let lufthansa = library.makeNode(for: .a319Lufthansa)
+        #expect(paintTextures(in: lufthansa) == ["M0": body, "M1": doors])
+        #expect(paintTextures(in: generic) == genericTextures)
+    }
+
+    @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A320", "A321"] {
+        for airframe in ["A319", "A320", "A321"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }
