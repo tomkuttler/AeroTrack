@@ -130,7 +130,7 @@ def main():
         paint = lufthansa_texture(source, original, folder)
         door_paint = lufthansa_texture(source, original, folder, paint_doors=True)
         for variant in ("generic", "lufthansa"):
-            package = folder / variant / f"OpenSource-A319-{variant}.usdz"
+            package = folder / variant / f"A319-{variant}.usdz"
             variant_meshes = meshes
             overrides = None
             if variant == "lufthansa":

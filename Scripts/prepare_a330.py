@@ -81,7 +81,7 @@ def white_atlas(source, folder):
 
 def main():
     filename = "A330_lufthansa.glb"
-    runtime = "OpenSource-A330-lufthansa.usdz"
+    runtime = "A330-lufthansa.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -100,7 +100,7 @@ def main():
         package = Path(folder) / runtime
         write_package(source, meshes, package, normalize_png=True)
         shutil.copyfile(package, RUNTIME / runtime)
-        white_runtime = "OpenSource-A330-white.usdz"
+        white_runtime = "A330-white.usdz"
         white_package = Path(folder) / "white" / white_runtime
         write_package(source, meshes, white_package, normalize_png=True,
                       texture_overrides={0: white_atlas(source, Path(folder))})

@@ -20,8 +20,8 @@ SOURCE = ROOT / "AssetSources/OpenSource/A321"
 LENGTH_METERS = 44.51
 FILENAME = "A321_lufthansa.glb"
 SOURCE_URL = "https://sketchfab.com/3d-models/210bc8e4dfa64bf3a7872692550aedaa"
-AIRFRAME = "OpenSource-A321.usdz"
-LUFTHANSA_PAINT = Path("Liveries/OpenSource-A321-lufthansa")
+AIRFRAME = "A321.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A321-lufthansa")
 
 
 def write_lufthansa_paint(source, folder, repainted_images):
@@ -75,9 +75,9 @@ def convert(meshoptimizer, reference_directory):
         package = Path(folder) / AIRFRAME
         atlases = a321_white_atlases(source, package.parent)
         if reference_directory is not None:
-            write_package(source, meshes, reference_directory / "lufthansa/OpenSource-A321-lufthansa.usdz",
+            write_package(source, meshes, reference_directory / "lufthansa/A321-lufthansa.usdz",
                           normalize_png=True)
-            write_generic_airframe(source, meshes, reference_directory / "generic/OpenSource-A321-generic.usdz",
+            write_generic_airframe(source, meshes, reference_directory / "generic/A321-generic.usdz",
                                    atlases)
         meshes = merge_material_parts(meshes)
         simplify(meshes, meshoptimizer, preserve_livery=False, reduction=2)

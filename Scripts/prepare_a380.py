@@ -198,7 +198,7 @@ def convert(source,meshes,filename):
     scale=72.7/np.ptp(points[:,2]);rotation=np.diag([-1.,1.,-1.])
     for mesh in meshes:
         mesh['p']=(mesh['p']-pivot)@rotation*scale;mesh['n']=mesh['n']@rotation
-    package=OUT/variant/f'OpenSource-A380-{variant}.usdz'
+    package=OUT/variant/f'A380-{variant}.usdz'
     images=write_package(source,meshes,package)
     shutil.copyfile(package,RUNTIME/package.name)
     final=np.concatenate([m['p'] for m in meshes])

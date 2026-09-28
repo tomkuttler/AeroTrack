@@ -23,11 +23,11 @@
   ],
   "variants": [
     {
-      "runtime": "OpenSource-A319-generic.usdz",
+      "runtime": "A319-generic.usdz",
       "bytes": 3178634
     },
     {
-      "runtime": "OpenSource-A319-lufthansa.usdz",
+      "runtime": "A319-lufthansa.usdz",
       "bytes": 4046370
     }
   ]

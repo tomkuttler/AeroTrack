@@ -68,8 +68,8 @@ def white_atlas(source, path):
 
 def main():
     filename = "boeing_747_830i_lufthansa.glb"
-    runtime = "OpenSource-B747-8-lufthansa.usdz"
-    white_runtime = "OpenSource-B747-8-white.usdz"
+    runtime = "B747-8-lufthansa.usdz"
+    white_runtime = "B747-8-white.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)

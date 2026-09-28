@@ -37,12 +37,12 @@ No new texture painting, geometry simplification, normal-map generation or extra
 ```sh
 mkdir -p AssetSources/OpenSource/A380/previews
 xcrun swift -module-cache-path /tmp/AeroTrackSwiftCache Scripts/render_aircraft.swift \
-  AssetSources/OpenSource/Runtime/OpenSource-A380-lufthansa.usdz \
+  AssetSources/OpenSource/Runtime/A380-lufthansa.usdz \
   AssetSources/OpenSource/A380/previews/lufthansa --keep-materials
 ```
 
-Repeat with `OpenSource-A380-white.usdz` and the `white` prefix. The render helper now frames models using their bounds. Keep `--keep-materials` or it will replace the imported paint with neutral material. Inspect both sides, top, cockpit, tail, all engines and a moving map view. Native renders need GPU access.
+Repeat with `A380-white.usdz` and the `white` prefix. The render helper now frames models using their bounds. Keep `--keep-materials` or it will replace the imported paint with neutral material. Inspect both sides, top, cockpit, tail, all engines and a moving map view. Native renders need GPU access.
 
-Runtime files are `OpenSource-A380-white.usdz` and `OpenSource-A380-lufthansa.usdz`. `project.yml` includes `AssetSources/OpenSource/Runtime/` in the resource build phase. The app's About sheet includes model source links, author, license and conversion changes.
+Runtime files are `A380-white.usdz` and `A380-lufthansa.usdz`. `project.yml` includes `AssetSources/OpenSource/Runtime/` in the resource build phase. The app's About sheet includes model source links, author, license and conversion changes.
 
 Validation: 17 app tests passed, including A380 material/geometry/scale/axis checks and synthetic preview behavior. Both USDZ packages passed `usdchecker`, both imported variants were rendered, and both white and Lufthansa A380s were visually checked over the moving map.

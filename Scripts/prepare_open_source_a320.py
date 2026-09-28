@@ -235,12 +235,12 @@ def main():
     if not args.meshoptimizer.is_file():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
-        convert("A320_lufthansa.glb", "OpenSource-A320.usdz", (0.18, 0.28),
-                display_name="A320 · White", lufthansa_texture="Liveries/OpenSource-A320-lufthansa-basecolor.png",
+        convert("A320_lufthansa.glb", "A320.usdz", (0.18, 0.28),
+                display_name="A320 · White", lufthansa_texture="Liveries/A320-lufthansa-basecolor.png",
                 max_texture_size=2048),
-        convert("A320neo_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25),
+        convert("A320neo_lufthansa.glb", "A320neo-lufthansa.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · Lufthansa"),
-        convert("A320neo_lufthansa.glb", "OpenSource-A320neo-white.usdz", (0.18, 0.25),
+        convert("A320neo_lufthansa.glb", "A320neo-white.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · White", white_neo=True),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")

@@ -402,7 +402,7 @@ struct AircraftAssetTests {
         let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
         let lufthansa = library.makeNode(for: .importedA320Lufthansa)
-        let lufthansaTexture = try #require(Bundle.main.url(forResource: "OpenSource-A320-lufthansa-basecolor",
+        let lufthansaTexture = try #require(Bundle.main.url(forResource: "A320-lufthansa-basecolor",
                                                              withExtension: "png", subdirectory: "Liveries"))
         var paintedParts = 0
         lufthansa.enumerateChildNodes { part, _ in
@@ -428,7 +428,7 @@ struct AircraftAssetTests {
         let lufthansa = library.makeNode(for: .a321Lufthansa)
         let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
         let lufthansaTexture = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "png",
-                                                            subdirectory: "Liveries/OpenSource-A321-lufthansa"))
+                                                            subdirectory: "Liveries/A321-lufthansa"))
         let lufthansaRoughness = try #require(lufthansaPaint.roughness.contents as? NSNumber)
         #expect(lufthansaPaint !== genericPaint)
         #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
@@ -442,14 +442,13 @@ struct AircraftAssetTests {
         #expect((retained.emission.contents as? URL) == nil)
     }
 
-    @Test func appBundlesOnlyImportedAircraftModels() {
+    @Test func appBundlesOneAirframeEachForA320AndA321() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["OpenSource-A320", "OpenSource-A321"] {
+        for airframe in ["A320", "A321"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }
             #expect(models == ["\(airframe).usdz"])
         }
-        #expect(assets.allSatisfy { $0.lastPathComponent.hasPrefix("OpenSource-") })
     }
 }

@@ -84,8 +84,8 @@ def main():
     args = parser.parse_args()
 
     filename = "A350-1000.glb"
-    runtime = "OpenSource-A350-1000.usdz"
-    lufthansa_runtime = "OpenSource-A350-1000-lufthansa.usdz"
+    runtime = "A350-1000.usdz"
+    lufthansa_runtime = "A350-1000-lufthansa.usdz"
     source = GLB(SOURCE / filename)
     atlas = (SOURCE / TEXTURE).read_bytes()
     meshes = source.meshes()

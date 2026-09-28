@@ -61,8 +61,8 @@ def main():
     args = parser.parse_args()
 
     filename = "a350-900_lufthansa.glb"
-    runtime = "OpenSource-A350-900-lufthansa.usdz"
-    white_runtime = "OpenSource-A350-900-white.usdz"
+    runtime = "A350-900-lufthansa.usdz"
+    white_runtime = "A350-900-white.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)

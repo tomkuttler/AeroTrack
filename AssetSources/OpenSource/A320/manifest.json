@@ -4,7 +4,7 @@
     "displayName": "A320 \u00b7 White",
     "sha256": "e4b999ae632e459336debe391e2285d273b3e105ae33fc3a8b96ef881f491280",
     "attribution": null,
-    "runtime": "OpenSource-A320.usdz",
+    "runtime": "A320.usdz",
     "sourceTriangles": 37078,
     "omittedLineSegments": 0,
     "omittedTransparentTriangles": 0,
@@ -29,7 +29,7 @@
       ]
     ],
     "liveryTextures": {
-      "lufthansa": "Liveries/OpenSource-A320-lufthansa-basecolor.png"
+      "lufthansa": "Liveries/A320-lufthansa-basecolor.png"
     }
   },
   {
@@ -42,7 +42,7 @@
       "source": "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5",
       "title": "Lufthansa Airbus A320-271N"
     },
-    "runtime": "OpenSource-A320neo-lufthansa.usdz",
+    "runtime": "A320neo-lufthansa.usdz",
     "sourceTriangles": 283262,
     "omittedLineSegments": 119999,
     "omittedTransparentTriangles": 8077,
@@ -77,7 +77,7 @@
       "source": "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5",
       "title": "Lufthansa Airbus A320-271N"
     },
-    "runtime": "OpenSource-A320neo-white.usdz",
+    "runtime": "A320neo-white.usdz",
     "sourceTriangles": 283262,
     "omittedLineSegments": 119999,
     "omittedTransparentTriangles": 8077,

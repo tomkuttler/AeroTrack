@@ -138,13 +138,13 @@ final class AircraftModelLibrary {
     private let a380Templates: [A380Livery: SCNNode]
     var hasA380Assets: Bool { a380Templates.count == A380Livery.allCases.count }
 
-    private lazy var a320Airframe = loadAirframe("OpenSource-A320")
-    private lazy var a321Airframe = loadAirframe("OpenSource-A321")
+    private lazy var a320Airframe = loadAirframe("A320")
+    private lazy var a321Airframe = loadAirframe("A321")
 
     private lazy var a320Lufthansa: SCNNode? = {
         guard let airframe = a320Airframe else { return nil }
         do {
-            let paint = MaterialOverride(baseColor: "OpenSource-A320-lufthansa-basecolor.png")
+            let paint = MaterialOverride(baseColor: "A320-lufthansa-basecolor.png")
             return try applyingLivery(["M0": paint], in: "Liveries", to: airframe)
         } catch {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
@@ -156,7 +156,7 @@ final class AircraftModelLibrary {
     private lazy var a321Lufthansa: SCNNode? = {
         guard let airframe = a321Airframe else { return nil }
         do {
-            let folder = "Liveries/OpenSource-A321-lufthansa"
+            let folder = "Liveries/A321-lufthansa"
             let recipe = try liveryResource("materials.json", in: folder)
             let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
             return try applyingLivery(overrides, in: folder, to: airframe)
@@ -172,23 +172,23 @@ final class AircraftModelLibrary {
         let generic = AircraftModel.make()
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
         let importedAssets: [(AircraftModelKind, String)] = [
-            (.a220300, "OpenSource-A220-300-white"),
-            (.a319, "OpenSource-A319-generic"),
-            (.a319Lufthansa, "OpenSource-A319-lufthansa"),
-            (.a320neo, "OpenSource-A320neo-lufthansa"),
-            (.a320neoWhite, "OpenSource-A320neo-white"),
-            (.a330Lufthansa, "OpenSource-A330-lufthansa"),
-            (.a330White, "OpenSource-A330-white"),
-            (.a340Lufthansa, "OpenSource-A340-lufthansa"),
-            (.a340White, "OpenSource-A340-white"),
-            (.a350900Lufthansa, "OpenSource-A350-900-lufthansa"),
-            (.a350900White, "OpenSource-A350-900-white"),
-            (.a350, "OpenSource-A350-1000"),
-            (.a350Lufthansa, "OpenSource-A350-1000-lufthansa"),
-            (.b7478Lufthansa, "OpenSource-B747-8-lufthansa"),
-            (.b7478White, "OpenSource-B747-8-white"),
-            (.b7879Lufthansa, "OpenSource-B787-9-lufthansa"),
-            (.b7879White, "OpenSource-B787-9-white")
+            (.a220300, "A220-300-white"),
+            (.a319, "A319-generic"),
+            (.a319Lufthansa, "A319-lufthansa"),
+            (.a320neo, "A320neo-lufthansa"),
+            (.a320neoWhite, "A320neo-white"),
+            (.a330Lufthansa, "A330-lufthansa"),
+            (.a330White, "A330-white"),
+            (.a340Lufthansa, "A340-lufthansa"),
+            (.a340White, "A340-white"),
+            (.a350900Lufthansa, "A350-900-lufthansa"),
+            (.a350900White, "A350-900-white"),
+            (.a350, "A350-1000"),
+            (.a350Lufthansa, "A350-1000-lufthansa"),
+            (.b7478Lufthansa, "B747-8-lufthansa"),
+            (.b7478White, "B747-8-white"),
+            (.b7879Lufthansa, "B787-9-lufthansa"),
+            (.b7879White, "B787-9-white")
         ]
         for (kind, name) in importedAssets {
             do {
@@ -204,7 +204,7 @@ final class AircraftModelLibrary {
         var a380Templates: [A380Livery: SCNNode] = [:]
         for livery in A380Livery.allCases {
             do {
-                a380Templates[livery] = try Self.load("OpenSource-A380-\(livery.rawValue)", bundle: bundle)
+                a380Templates[livery] = try Self.load("A380-\(livery.rawValue)", bundle: bundle)
             } catch {
                 Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
                     .error("A380 asset unavailable; using generic jet: \(error.localizedDescription)")

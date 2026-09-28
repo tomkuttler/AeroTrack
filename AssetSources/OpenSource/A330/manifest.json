@@ -1,8 +1,8 @@
 {
   "source": "A330_lufthansa.glb",
   "sha256": "1e985d2a2fd272883849b961ee527f6b8c357d14d08db6cadec7db3feadddf0e",
-  "runtime": "OpenSource-A330-lufthansa.usdz",
-  "whiteRuntime": "OpenSource-A330-white.usdz",
+  "runtime": "A330-lufthansa.usdz",
+  "whiteRuntime": "A330-white.usdz",
   "sourceTriangles": 2040,
   "triangles": 2040,
   "meshes": 1,

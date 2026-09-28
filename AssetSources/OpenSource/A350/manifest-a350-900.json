@@ -1,8 +1,8 @@
 {
   "source": "a350-900_lufthansa.glb",
   "sha256": "9bd7740b57db05fadd06b751d7b75cfda63f9452677601e58bdaa5f939157421",
-  "runtime": "OpenSource-A350-900-lufthansa.usdz",
-  "whiteRuntime": "OpenSource-A350-900-white.usdz",
+  "runtime": "A350-900-lufthansa.usdz",
+  "whiteRuntime": "A350-900-white.usdz",
   "whiteTriangles": 58982,
   "sourceTriangles": 216576,
   "triangles": 60882,

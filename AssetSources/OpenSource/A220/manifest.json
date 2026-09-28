@@ -1,7 +1,7 @@
 {
   "source": "A220.glb",
   "sha256": "8456c9396705ea63af42b6f4b4e82acf82335e075d16af4e58c0825e28f90c0a",
-  "runtime": "OpenSource-A220-300-white.usdz",
+  "runtime": "A220-300-white.usdz",
   "sourceTriangles": 27526,
   "triangles": 27526,
   "meshes": 6,

@@ -1,8 +1,8 @@
 {
   "source": "lufthansa_boeing_787-9_dreamliner.glb",
   "sha256": "ddd02d29969b3d55b4a6a8584c4a8abe1a0674b1650a2c3ae321fadd3252196e",
-  "runtime": "OpenSource-B787-9-lufthansa.usdz",
-  "whiteRuntime": "OpenSource-B787-9-white.usdz",
+  "runtime": "B787-9-lufthansa.usdz",
+  "whiteRuntime": "B787-9-white.usdz",
   "whiteTriangles": 164153,
   "sourceTriangles": 211743,
   "omittedLineSegments": 111381,
