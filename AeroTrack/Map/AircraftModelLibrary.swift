@@ -153,17 +153,17 @@ final class AircraftModelLibrary {
         }
     }()
 
-    private lazy var a321Generic: SCNNode? = {
+    private lazy var a321Lufthansa: SCNNode? = {
         guard let airframe = a321Airframe else { return nil }
         do {
-            let folder = "Liveries/OpenSource-A321-generic"
+            let folder = "Liveries/OpenSource-A321-lufthansa"
             let recipe = try liveryResource("materials.json", in: folder)
             let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
             return try applyingLivery(overrides, in: folder, to: airframe)
         } catch {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("A321 generic paint unavailable; using generic jet: \(error.localizedDescription)")
-            return nil
+                .error("A321 Lufthansa paint unavailable; using Generic A321: \(error.localizedDescription)")
+            return airframe
         }
     }()
 
@@ -217,8 +217,8 @@ final class AircraftModelLibrary {
         let template = switch kind {
         case .importedA320: a320Airframe
         case .importedA320Lufthansa: a320Lufthansa
-        case .a321: a321Generic
-        case .a321Lufthansa: a321Airframe
+        case .a321: a321Airframe
+        case .a321Lufthansa: a321Lufthansa
         case .a380: a380Templates[a380Livery]
         default: templates[kind]
         }
@@ -238,7 +238,7 @@ final class AircraftModelLibrary {
     private struct MaterialOverride: Decodable {
         let baseColor: String?
         var roughness: Double?
-        var removeEmission: Bool?
+        var emissionUsesBaseColor: Bool?
     }
 
     private func applyingLivery(_ overrides: [String: MaterialOverride], in folder: String, to airframe: SCNNode) throws -> SCNNode {
@@ -257,7 +257,7 @@ final class AircraftModelLibrary {
                 let paint = material.copy() as! SCNMaterial
                 if let texture = textures[name] { paint.diffuse.contents = texture }
                 if let roughness = override.roughness { paint.roughness.contents = NSNumber(value: roughness) }
-                if override.removeEmission == true { paint.emission.contents = CGColor(gray: 0, alpha: 1) }
+                if override.emissionUsesBaseColor == true { Self.useBaseColorForEmission(on: paint) }
                 unmatched.remove(name)
                 return paint
             }
@@ -265,6 +265,21 @@ final class AircraftModelLibrary {
         }
         if let name = unmatched.sorted().first { throw AssetError.missingMaterial(name) }
         return painted
+    }
+
+    private static func useBaseColorForEmission(on material: SCNMaterial) {
+        let baseColor = material.diffuse
+        let emission = material.emission
+        emission.contents = baseColor.contents
+        emission.contentsTransform = baseColor.contentsTransform
+        emission.mappingChannel = baseColor.mappingChannel
+        emission.wrapS = baseColor.wrapS
+        emission.wrapT = baseColor.wrapT
+        emission.minificationFilter = baseColor.minificationFilter
+        emission.magnificationFilter = baseColor.magnificationFilter
+        emission.mipFilter = baseColor.mipFilter
+        emission.maxAnisotropy = baseColor.maxAnisotropy
+        emission.textureComponents = baseColor.textureComponents
     }
 
     private func liveryResource(_ filename: String, in folder: String) throws -> URL {

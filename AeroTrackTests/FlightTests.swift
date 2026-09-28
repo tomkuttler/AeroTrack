@@ -418,27 +418,28 @@ struct AircraftAssetTests {
         #expect(AircraftModelLibrary.airframeGeometry(in: lufthansa) === AircraftModelLibrary.airframeGeometry(in: repeatLufthansa))
     }
 
-    @MainActor @Test func a321GenericPaintPreservesTheLufthansaMaterials() throws {
+    @MainActor @Test func a321LufthansaPaintPreservesTheGenericMaterials() throws {
         let library = AircraftModelLibrary()
-        let lufthansa = library.makeNode(for: .a321Lufthansa)
-        let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
-        let lufthansaTexture = try #require(lufthansaPaint.diffuse.contents as? URL)
-        let originalRoughness = try #require(lufthansaPaint.roughness.contents as? NSNumber)
-        let originalEmission = try #require(lufthansaPaint.emission.contents as? URL)
-
         let generic = library.makeNode(for: .a321)
         let genericPaint = try #require(AircraftModelLibrary.airframeGeometry(in: generic)?.firstMaterial)
-        let genericTexture = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "png",
-                                                          subdirectory: "Liveries/OpenSource-A321-generic"))
-        #expect(genericPaint !== lufthansaPaint)
-        #expect((genericPaint.diffuse.contents as? URL) == genericTexture)
-        #expect((genericPaint.roughness.contents as? NSNumber)?.doubleValue == 0.48)
-        #expect((genericPaint.emission.contents as? URL) == nil)
-        #expect((genericPaint.normal.contents as? URL) == (lufthansaPaint.normal.contents as? URL))
-        let retained = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
-        #expect((retained.diffuse.contents as? URL) == lufthansaTexture)
-        #expect((retained.roughness.contents as? NSNumber) == originalRoughness)
-        #expect((retained.emission.contents as? URL) == originalEmission)
+        let genericTexture = try #require(genericPaint.diffuse.contents as? URL)
+        let genericRoughness = try #require(genericPaint.roughness.contents as? NSNumber)
+
+        let lufthansa = library.makeNode(for: .a321Lufthansa)
+        let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
+        let lufthansaTexture = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "png",
+                                                            subdirectory: "Liveries/OpenSource-A321-lufthansa"))
+        let lufthansaRoughness = try #require(lufthansaPaint.roughness.contents as? NSNumber)
+        #expect(lufthansaPaint !== genericPaint)
+        #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
+        #expect((lufthansaPaint.emission.contents as? URL) == lufthansaTexture)
+        #expect(abs(lufthansaRoughness.doubleValue - 0.11374088) < 0.000001)
+        #expect((lufthansaPaint.normal.contents as? URL) == (genericPaint.normal.contents as? URL))
+
+        let retained = try #require(AircraftModelLibrary.airframeGeometry(in: generic)?.firstMaterial)
+        #expect((retained.diffuse.contents as? URL) == genericTexture)
+        #expect((retained.roughness.contents as? NSNumber) == genericRoughness)
+        #expect((retained.emission.contents as? URL) == nil)
     }
 
     @Test func appBundlesOnlyImportedAircraftModels() {

@@ -1,0 +1,45 @@
+{
+  "M0": {
+    "roughness": 0.1137408797189868,
+    "baseColor": "texture-0.png",
+    "emissionUsesBaseColor": true
+  },
+  "M1": {
+    "roughness": 0.1137408797189868,
+    "baseColor": "texture-2.png",
+    "emissionUsesBaseColor": true
+  },
+  "M2": {
+    "roughness": 0.1137408797189868,
+    "baseColor": "texture-4.png",
+    "emissionUsesBaseColor": true
+  },
+  "M3": {
+    "roughness": 0.14,
+    "baseColor": "texture-4.png",
+    "emissionUsesBaseColor": true
+  },
+  "M12": {
+    "roughness": 0.1137408797189868,
+    "baseColor": "texture-7.png",
+    "emissionUsesBaseColor": true
+  },
+  "M13": {
+    "roughness": 0.1137408797189868,
+    "emissionUsesBaseColor": true
+  },
+  "M14": {
+    "roughness": 0.062226215329353664,
+    "baseColor": "texture-11.png",
+    "emissionUsesBaseColor": true
+  },
+  "M15": {
+    "roughness": 0.11278095525335566,
+    "baseColor": "texture-13.png",
+    "emissionUsesBaseColor": true
+  },
+  "M16": {
+    "roughness": 0.1137408797189868,
+    "baseColor": "texture-15.png"
+  }
+}
