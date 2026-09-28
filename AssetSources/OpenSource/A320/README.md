@@ -9,7 +9,7 @@
 
 Tap **Try demo** or **Display → Aircraft preview → Show all demo aircraft** to see the variants alongside the other models and liveries. Select an aircraft on the map or in **Flights** to follow it. Each variant also has a named Xcode preview in `ContentView.swift`. In a Debug build, use `--demo` with `--a320-white`, `--a320-lufthansa`, `--a320neo-white`, or `--a320neo-lufthansa` to focus on that model.
 
-The white A320-200 is the default for live A320 flights. **Display → A320 models → Live A320 model** also offers the imported Lufthansa A320 and the AI A320. Live A20N flights default to the white A320neo and use the paint selected under **Live A320neo paint**.
+The white A320-200 is the default for live A320 flights. Use **Display → A320 models → Live A320 paint** to choose white or Lufthansa. Live A20N flights default to the white A320neo and use the paint selected under **Live A320neo paint**.
 
 ## Conversion
 

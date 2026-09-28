@@ -102,22 +102,15 @@ struct DisplaySettings: View {
                 } header: { Text("Spatial orientation test") }
                 footer: { Text("Magnification changes the aircraft geometry only. Position, altitude and attitude retain their original values. Large models may intersect the ground or overlap nearby aircraft.") }
                 Section {
-                    Picker("Live A320 model", selection: $store.liveA320Model) {
-                        ForEach([AircraftModelKind.importedA320, .importedA320Lufthansa, .a320], id: \.self) { kind in
-                            Text(kind.displayName).tag(kind)
-                        }
-                    }
-                    Picker("Live AI A320 paint", selection: $store.a320Livery) {
-                        ForEach(AircraftLivery.allCases) { livery in
-                            Text(livery.displayName).tag(livery)
-                        }
+                    Picker("Live A320 paint", selection: $store.useLufthansaA320) {
+                        Text("White").tag(false)
+                        Text("Lufthansa").tag(true)
                     }
                     Picker("Live A320neo paint", selection: $store.useLufthansaA320neo) {
                         Text("White").tag(false)
                         Text("Lufthansa").tag(true)
                     }
                 } header: { Text("A320 models") }
-                footer: { Text("The selected A320neo paint applies to all live A20N flights.") }
                 Section {
                     Picker("Live A319 paint", selection: $store.useLufthansaA319) {
                         Text("Generic").tag(false)

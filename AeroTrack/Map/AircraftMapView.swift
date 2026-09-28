@@ -135,7 +135,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let center = demoOverview
                 ? GeoPoint.frankfurt.destination(meters: DemoFlights.referenceAltitude * tan(Double(pitch).radians) - 900, bearing: 0)
                 : store.queryCenter
-            let distance = demoOverview ? 29_000.0 : 180_000
+            let distance = demoOverview ? 26_000.0 : 180_000
             map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
         } else {
@@ -213,7 +213,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                     node = existing
                 } else {
                     nodes[track.id]?.removeFromParentNode()
-                    node = models.makeNode(for: appearance.kind, livery: appearance.livery, a380Livery: appearance.a380Livery)
+                    node = models.makeNode(for: appearance.kind, a380Livery: appearance.a380Livery)
                     scene.rootNode.addChildNode(node)
                     nodes[track.id] = node
                 }

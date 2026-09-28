@@ -6,7 +6,6 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a220300
     case a319
     case a319Lufthansa
-    case a320
     case importedA320
     case importedA320Lufthansa
     case a320neo
@@ -28,7 +27,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case b7879White
     case genericJet
 
-    init(icaoType: String, useImportedA320: Bool = true, useLufthansaA321: Bool = false,
+    init(icaoType: String, useLufthansaA321: Bool = false,
          useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
          useLufthansaA320: Bool = false, useLufthansaA330: Bool = false,
          useLufthansaA340: Bool = false, useLufthansaA350: Bool = false,
@@ -37,9 +36,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "BCS3": self = .a220300
         case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
-        case "A320":
-            if useImportedA320 { self = useLufthansaA320 ? .importedA320Lufthansa : .importedA320 }
-            else { self = .a320 }
+        case "A320": self = useLufthansaA320 ? .importedA320Lufthansa : .importedA320
         case "A20N": self = useLufthansaA320neo ? .a320neo : .a320neoWhite
         case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
         case "A333": self = useLufthansaA330 ? .a330Lufthansa : .a330White
@@ -58,7 +55,6 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a220300: "A220-300 · White"
         case .a319: "A319 · Generic"
         case .a319Lufthansa: "A319 · Lufthansa"
-        case .a320: "AI A320"
         case .importedA320: "A320 · White"
         case .importedA320Lufthansa: "A320 · Lufthansa"
         case .a320neo: "A320neo · Lufthansa"
@@ -86,7 +82,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         switch self {
         case .a220300: "BCS3"
         case .a319, .a319Lufthansa: "A319"
-        case .a320, .importedA320, .importedA320Lufthansa: "A320"
+        case .importedA320, .importedA320Lufthansa: "A320"
         case .a320neo, .a320neoWhite: "A20N"
         case .a321, .a321Lufthansa: "A321"
         case .a330Lufthansa, .a330White: "A333"
@@ -100,12 +96,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         }
     }
 
-    func nodeName(livery: AircraftLivery, a380Livery: A380Livery = .white) -> String {
-        switch self {
-        case .a320: "\(rawValue):\(livery.rawValue)"
-        case .a380: "\(rawValue):\(a380Livery.rawValue)"
-        default: rawValue
-        }
+    func nodeName(a380Livery: A380Livery) -> String {
+        self == .a380 ? "\(rawValue):\(a380Livery.rawValue)" : rawValue
     }
 
     var isWidebody: Bool {
@@ -124,29 +116,14 @@ enum A380Livery: String, CaseIterable, Identifiable, Sendable {
     var displayName: String { self == .white ? "White" : "Lufthansa" }
 }
 
-enum AircraftLivery: String, CaseIterable, Identifiable, Sendable {
-    case lufthansa, airbus, neutral
-
-    var id: String { rawValue }
-    var displayName: String {
-        switch self {
-        case .lufthansa: "Lufthansa"
-        case .airbus: "Airbus house style"
-        case .neutral: "Neutral"
-        }
-    }
-}
-
 struct AircraftAppearance: Sendable {
     let kind: AircraftModelKind
-    var livery: AircraftLivery = .neutral
     var a380Livery: A380Livery = .white
 
-    var nodeName: String { kind.nodeName(livery: livery, a380Livery: a380Livery) }
+    var nodeName: String { kind.nodeName(a380Livery: a380Livery) }
 
     var displayName: String {
         switch kind {
-        case .a320: "\(kind.displayName) · \(livery.displayName)"
         case .a380: "A380 · \(a380Livery.displayName)"
         default: kind.displayName
         }
@@ -159,38 +136,12 @@ struct AircraftAppearance: Sendable {
 @MainActor
 final class AircraftModelLibrary {
     private let templates: [AircraftModelKind: SCNNode]
-    private var paintedTemplates: [AircraftLivery: SCNNode] = [:]
     private let a380Templates: [A380Livery: SCNNode]
-    private let bundle: Bundle
-    let hasA320Asset: Bool
     var hasA380Assets: Bool { a380Templates.count == A380Livery.allCases.count }
 
     init(bundle: Bundle = .main) {
-        self.bundle = bundle
         let generic = AircraftModel.make()
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
-        do {
-            let detailed = try Self.load("A320", bundle: bundle)
-            let medium = try Self.load("A320-medium", bundle: bundle)
-            let low = try Self.load("A320-low", bundle: bundle)
-            guard let geometry = Self.airframeGeometry(in: detailed),
-                  let mediumGeometry = Self.airframeGeometry(in: medium),
-                  let lowGeometry = Self.airframeGeometry(in: low) else {
-                throw AssetError.missingGeometry
-            }
-            // Keep the original shape at close range and select smaller meshes
-            // by projected screen size, including the current magnification.
-            geometry.levelsOfDetail = [
-                SCNLevelOfDetail(geometry: mediumGeometry, screenSpaceRadius: 160),
-                SCNLevelOfDetail(geometry: lowGeometry, screenSpaceRadius: 60)
-            ]
-            templates[.a320] = detailed
-            hasA320Asset = true
-        } catch {
-            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("A320 asset unavailable; using generic jet: \(error.localizedDescription)")
-            hasA320Asset = false
-        }
         let importedAssets: [(AircraftModelKind, String)] = [
             (.a220300, "OpenSource-A220-300-white"),
             (.a319, "OpenSource-A319-generic"),
@@ -216,7 +167,7 @@ final class AircraftModelLibrary {
         ]
         for (kind, name) in importedAssets {
             do {
-                let node = try Self.load(name, bundle: bundle, neutralPaint: false)
+                let node = try Self.load(name, bundle: bundle)
                 guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }
                 templates[kind] = node
             } catch {
@@ -228,7 +179,7 @@ final class AircraftModelLibrary {
         var a380Templates: [A380Livery: SCNNode] = [:]
         for livery in A380Livery.allCases {
             do {
-                a380Templates[livery] = try Self.load("OpenSource-A380-\(livery.rawValue)", bundle: bundle, neutralPaint: false)
+                a380Templates[livery] = try Self.load("OpenSource-A380-\(livery.rawValue)", bundle: bundle)
             } catch {
                 Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
                     .error("A380 asset unavailable; using generic jet: \(error.localizedDescription)")
@@ -237,27 +188,11 @@ final class AircraftModelLibrary {
         self.a380Templates = a380Templates
     }
 
-    func makeNode(for kind: AircraftModelKind, livery: AircraftLivery = .neutral, a380Livery: A380Livery = .white) -> SCNNode {
+    func makeNode(for kind: AircraftModelKind, a380Livery: A380Livery = .white) -> SCNNode {
         var template = templates[kind] ?? templates[.genericJet]!
         if kind == .a380 { template = a380Templates[a380Livery] ?? template }
-        if kind == .a320, livery != .neutral {
-            if let painted = paintedTemplates[livery] {
-                template = painted
-            } else {
-                do {
-                    let painted = try Self.load("A320-\(livery.rawValue)", bundle: bundle, neutralPaint: false)
-                    guard let geometry = Self.airframeGeometry(in: painted),
-                          !geometry.sources(for: .texcoord).isEmpty else { throw AssetError.missingGeometry }
-                    template = painted
-                } catch {
-                    Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                        .error("Painted A320 unavailable; using neutral: \(error.localizedDescription)")
-                }
-                paintedTemplates[livery] = template
-            }
-        }
         let node = template.clone()
-        node.name = kind.nodeName(livery: livery, a380Livery: a380Livery)
+        node.name = kind.nodeName(a380Livery: a380Livery)
         return node
     }
 
@@ -269,7 +204,7 @@ final class AircraftModelLibrary {
         return nil
     }
 
-    private static func load(_ name: String, bundle: Bundle, neutralPaint: Bool = true) throws -> SCNNode {
+    private static func load(_ name: String, bundle: Bundle) throws -> SCNNode {
         guard let url = bundle.url(forResource: name, withExtension: "usdz")
             ?? bundle.url(forResource: name, withExtension: "usdz", subdirectory: "Aircraft") else {
             throw AssetError.missingFile(name)
@@ -277,16 +212,6 @@ final class AircraftModelLibrary {
         let scene = try SCNScene(url: url, options: nil)
         let root = SCNNode()
         for child in Array(scene.rootNode.childNodes) { root.addChildNode(child) }
-        guard neutralPaint else { return root }
-        // Source was untextured. Use a restrained neutral material; no invented
-        // airline paint or window decals are added to the generated geometry.
-        let paint = SCNMaterial()
-        paint.name = "NeutralPaint"
-        paint.lightingModel = .physicallyBased
-        paint.diffuse.contents = CGColor(red: 0.78, green: 0.83, blue: 0.88, alpha: 1)
-        paint.metalness.contents = 0.15
-        paint.roughness.contents = 0.5
-        root.enumerateChildNodes { node, _ in node.geometry?.materials = [paint] }
         return root
     }
 

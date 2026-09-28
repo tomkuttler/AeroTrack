@@ -22,24 +22,9 @@ final class TrackerStore {
             if !isPreview { UserDefaults.standard.set(useLufthansaA319, forKey: "useLufthansaA319") }
         }
     }
-    var useImportedA320 = UserDefaults.standard.object(forKey: "useImportedA320") as? Bool ?? true {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useImportedA320, forKey: "useImportedA320") }
-        }
-    }
     var useLufthansaA320 = UserDefaults.standard.bool(forKey: "useLufthansaA320") {
         didSet {
             if !isPreview { UserDefaults.standard.set(useLufthansaA320, forKey: "useLufthansaA320") }
-        }
-    }
-    var liveA320Model: AircraftModelKind {
-        get {
-            AircraftModelKind(icaoType: "A320", useImportedA320: useImportedA320,
-                              useLufthansaA320: useLufthansaA320)
-        }
-        set {
-            useImportedA320 = newValue != .a320
-            useLufthansaA320 = newValue == .importedA320Lufthansa
         }
     }
     var useLufthansaA321 = UserDefaults.standard.bool(forKey: "useLufthansaA321") {
@@ -88,12 +73,6 @@ final class TrackerStore {
         didSet {
             if !isPreview { UserDefaults.standard.set(a380Livery.rawValue, forKey: "a380LiveryPreview") }
         }
-    }
-    var a320Livery: AircraftLivery = {
-        let saved = UserDefaults.standard.string(forKey: "a320LiveryPreview") ?? ""
-        return AircraftLivery(rawValue: saved) ?? .lufthansa
-    }() {
-        didSet { UserDefaults.standard.set(a320Livery.rawValue, forKey: "a320LiveryPreview") }
     }
     var cameraDistance: Double = 180_000
     var cameraRevision = 0
@@ -224,7 +203,7 @@ final class TrackerStore {
     }
 
     private func focusDemoAircraft(_ kind: AircraftModelKind, paint: A380Livery = .white) {
-        let appearance = AircraftAppearance(kind: kind, livery: a320Livery, a380Livery: paint)
+        let appearance = AircraftAppearance(kind: kind, a380Livery: paint)
         modelScale = kind.isWidebody ? 10 : 20
         select(DemoFlights.id(for: appearance))
     }
@@ -237,7 +216,7 @@ final class TrackerStore {
 
     func appearance(for flight: Flight) -> AircraftAppearance {
         if isDemo, let appearance = DemoFlights.appearancesByID[flight.id] { return appearance }
-        return AircraftAppearance(kind: AircraftModelKind(icaoType: flight.aircraftType, useImportedA320: useImportedA320,
+        return AircraftAppearance(kind: AircraftModelKind(icaoType: flight.aircraftType,
                                                            useLufthansaA321: useLufthansaA321,
                                                            useLufthansaA319: useLufthansaA319,
                                                            useLufthansaA320neo: useLufthansaA320neo,
@@ -248,7 +227,7 @@ final class TrackerStore {
                                                            useLufthansaA350900: useLufthansaA350900,
                                                            useLufthansaB7478: useLufthansaB7478,
                                                            useLufthansaB7879: useLufthansaB7879),
-                                  livery: a320Livery, a380Livery: a380Livery)
+                                  a380Livery: a380Livery)
     }
 }
 
@@ -260,8 +239,6 @@ enum DemoFlights {
          AircraftAppearance(kind: .a320neoWhite), AircraftAppearance(kind: .a320neo),
          AircraftAppearance(kind: .a321), AircraftAppearance(kind: .a321Lufthansa),
          AircraftAppearance(kind: .importedA320), AircraftAppearance(kind: .importedA320Lufthansa)] +
-        AircraftLivery.allCases.map { AircraftAppearance(kind: .a320, livery: $0) } +
-        [AircraftAppearance(kind: .genericJet)] +
         A380Livery.allCases.map { AircraftAppearance(kind: .a380, a380Livery: $0) } +
         [AircraftAppearance(kind: .a330White), AircraftAppearance(kind: .a330Lufthansa),
          AircraftAppearance(kind: .a340White), AircraftAppearance(kind: .a340Lufthansa),
@@ -269,7 +246,7 @@ enum DemoFlights {
          AircraftAppearance(kind: .a350900White), AircraftAppearance(kind: .a350900Lufthansa),
          AircraftAppearance(kind: .b7478White), AircraftAppearance(kind: .b7478Lufthansa),
          AircraftAppearance(kind: .b7879White), AircraftAppearance(kind: .b7879Lufthansa),
-         AircraftAppearance(kind: .a220300)]
+         AircraftAppearance(kind: .a220300), AircraftAppearance(kind: .genericJet)]
 
     static let appearancesByID = Dictionary(uniqueKeysWithValues: appearances.map { (id(for: $0), $0) })
 

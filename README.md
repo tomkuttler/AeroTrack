@@ -4,32 +4,26 @@ An iOS 26+ proof of concept for spatial aircraft visualization over Apple Maps. 
 
 ## Creating or continuing aircraft assets
 
-Start with [the asset folder guide](AssetSources/README.md) and [the current comparison handoff](AssetSources/NEW_CHAT_HANDOFF.md). AI assets are under `AssetSources/AI/`. The downloaded white and Lufthansa A380s are integrated from `AssetSources/OpenSource/A380/`; see [their conversion guide](AssetSources/OpenSource/A380/README.md). `AssetSources/OpenSource/A320/` remains ready for a future same-airframe comparison.
-
-[The AI production workflow](AssetSources/AI/AI_WORKFLOW.md) covers AI references, Meshy upload/export, geometry, UVs, authored liveries, iOS integration and validation. [The A320 inventory](AssetSources/AI/A320/README.md) records the actual pilot files and limitations. `project.yml` bundles final USDZ files from `AssetSources/AI/Runtime/` and `AssetSources/OpenSource/Runtime/`; source downloads and documentation stay out of the app bundle.
-
-**The authored AI A320 liveries use the unwrapped 38,504-triangle copy, not the original 162,890-triangle model.** The original has neutral materials and no UVs. Painting it requires a UV-equipped copy and a texture bake/transfer, which is still outstanding. The AI scripts retain fixed A320 assumptions/output paths. The downloaded A380 has its own converter, `Scripts/prepare_a380.py`; adapt the relevant importer before adding another source.
+Start with [the asset folder guide](AssetSources/README.md) and the model-specific conversion notes. The app bundles the imported aircraft and their liveries from `AssetSources/OpenSource/Runtime/`.
 
 ## Try the orientation test
 
 1. Tap **Try demo**, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
-2. The first synthetic aircraft is followed automatically. Rotate the map, switch between 2D and 3D, and inspect its climb, true heading and right bank. The synthetic heading includes a four-degree crab angle relative to ground track.
-3. Open Display to adjust aircraft magnification from **1×** (37.57 m for the A320) to **40×**. The live-map default is 20×; starting the A380 demo uses 10× to fit the larger model. Magnification changes geometry only, never position or altitude.
-4. Drag the map to stop following. The overview button zooms out to icons. Select another aircraft from the map or Flights list to follow it.
-5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The saved default is **5 seconds**. This controls live requests; the synthetic demo is unaffected.
-6. In **Display → A320 livery preview**, switch between **Lufthansa**, **Airbus house style** and **Neutral**. Selection is saved and applies to all A320s for inspection; it does not identify the real airline.
-7. In **Display → A380 and model comparison**, switch **A380 paint** between White and Lufthansa, select A380 or AI A320 as **Demo aircraft**, and choose **Preview aircraft on map**. A380 paint is a manual preview for live A388 flights too.
-8. Choose **Use live flight data** in Display to return to adsb.lol. The initial area is Frankfurt; panning changes the center for the next scheduled 100 NM scan.
+2. Select an aircraft on the map or in **Flights** to follow it. Rotate the map, switch between 2D and 3D, and inspect its climb, heading and bank.
+3. Open **Display** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
+4. Drag the map to stop following, or tap the overview button to return to the full lineup.
+5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
+6. Set independent liveries for live flights in **Display**. The Demo shows each bundled livery.
+7. Choose **Use live flight data** in Display to return to adsb.lol. The initial area is Frankfurt. Panning changes the center for the next scheduled 100 NM scan.
 
-A Debug launch argument, `--demo`, starts directly in the A380 synthetic scenario; add `--a380-white` or `--a380-lufthansa` to force either paint for inspection. `ContentView.swift` also has interactive Xcode previews for A380 · Lufthansa, A380 · White and AI A320. Each starts in synthetic follow mode without flight API polling.
+The Debug launch argument `--demo` opens the full lineup. Model-specific launch arguments are documented in the asset folders. `ContentView.swift` also provides named Xcode previews.
 
 ## Rendering and motion
 
 - A transparent SceneKit layer shares a world coordinate system with an `MKMapView`: east +X, altitude +Y, north −Z. The jet's nose is −Z. Attitude is composed as yaw around world up, local pitch, then local roll. Positive heading turns east, positive pitch raises the nose, positive bank lowers the right wing.
 - Four public MapKit coordinate conversions recover the ground homography every frame. Camera pitch and heading extend that mapping into altitude. The recovered transform is factored into a SceneKit camera pose and a camera-local projection. Keeping those separate preserves both map alignment and correct depth ordering through a full rotation; assigning the combined world-to-clip matrix as a camera projection caused upside-down-looking surface flicker at some headings. The factorization uses Double precision before the final renderer conversion, and camera/aircraft updates share one transaction with implicit animation disabled. No MapKit field of view is guessed.
 - The map uses flat elevation; this prototype does not implement terrain/building occlusion, terrain height, geoid separation, or pressure-altitude corrections. Geometric WGS84 altitude is preferred; barometric altitude is a fallback. Near-ground vertical accuracy is approximate.
-- A320 flights use the bundled Meshy-generated A320 mesh. Display offers a manual Lufthansa/Airbus/neutral paint preview, defaulting to Lufthansa. Painted variants share the supplied unwrapped 38,504-triangle mesh and use authored 4K base-color textures; the original neutral mesh retains three screen-size LODs: 162,890 / 55,412 / 26,626 triangles. A388 flights use the imported white/Lufthansa A380 (6,658 triangles, eight mesh parts, preserved source materials). Other types retain the procedural jet. `AircraftModelLibrary.swift` caches each variant separately and shares immutable geometry/materials across flight nodes. See `AssetSources/AI/A320/liveries/README.md` and `Scripts/paint_a320.py` for the reproducible vector-to-UV paint pipeline. The original geometry-only conversion remains in `Scripts/prepare_a320.py`.
-- The imported A320 is uniformly scaled to 37.57 m length and aligned to the existing motion axes. Its generated span is 30.296 m, narrower than a real sharklet A320; this is an approximate AI mesh for the first integration test. See `AssetSources/AI/A320/processed/README.md`. The first two demo flights use the selected A380/AI A320 demo type and the third exercises the generic fallback.
+- A320 flights use the imported white or Lufthansa A320-200. Other supported types use their own assets, and unsupported types use the procedural jet. `AircraftModelLibrary.swift` caches each variant and shares its geometry and materials across flight nodes.
 - Below **70 km camera distance**, icons become 3D models. At greater distances only heading-oriented icons are drawn. Model magnification is explicit in the inspector.
 - A main-thread display link samples motion at up to 60 fps, including during gestures. Networking runs through an actor; scene and UI mutations stay on the main actor. Backgrounding suspends animation and cancels the polling task.
 - Position prediction uses groundspeed, track, vertical rate, and up to 15 seconds of reported turn rate. New data is reconciled over 60% of the selected update interval, capped at eight seconds, so corrections finish before the next scheduled update. Prediction freezes at 90 seconds from observation; stale aircraft fade and are removed at 120 seconds.

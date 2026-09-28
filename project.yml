@@ -10,9 +10,6 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - path: AeroTrack
-      - path: AssetSources/AI/Runtime
-        type: group
-        buildPhase: resources
       - path: AssetSources/OpenSource/Runtime
         type: group
         buildPhase: resources

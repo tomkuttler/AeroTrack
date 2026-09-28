@@ -83,7 +83,6 @@ Ignore projectfiles (only if xcodegen is used)
 .env
 
 # Reproducible livery baking intermediates and Apple USD scratch directories
-AssetSources/AI
 __pycache__/
 AssetSources/OpenSource/A380/processed/*/*.usda
 AssetSources/OpenSource/A380/processed/*/*.usdc
