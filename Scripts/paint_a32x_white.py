@@ -5,6 +5,10 @@ import numpy as np
 from paint_a320 import png, read_png
 
 
+A321_WHITE_ROUGHNESS = 0.48
+A321_PAINT_MATERIALS = (0, 1, 2, 3, 12, 13, 14, 15, 16)
+
+
 def read_atlas(source, index):
     image = source.doc["images"][index]
     view = source.doc["bufferViews"][image["bufferView"]]
@@ -98,10 +102,4 @@ def a321_white_atlases(source, folder):
             replace_navy(pixels[690:], (5, 20, 73), white)
         overrides[index] = save_atlas(folder, index, pixels)
 
-    # Use consistent paint materials across both sides of the white airframe.
-    for index in (0, 1, 2, 3, 12, 13, 14, 15, 16):
-        material = source.doc["materials"][index]
-        material.pop("emissiveTexture", None)
-        material.pop("emissiveFactor", None)
-        material["pbrMetallicRoughness"]["roughnessFactor"] = 0.48
     return overrides

@@ -418,12 +418,37 @@ struct AircraftAssetTests {
         #expect(AircraftModelLibrary.airframeGeometry(in: lufthansa) === AircraftModelLibrary.airframeGeometry(in: repeatLufthansa))
     }
 
+    @MainActor @Test func a321GenericPaintPreservesTheLufthansaMaterials() throws {
+        let library = AircraftModelLibrary()
+        let lufthansa = library.makeNode(for: .a321Lufthansa)
+        let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
+        let lufthansaTexture = try #require(lufthansaPaint.diffuse.contents as? URL)
+        let originalRoughness = try #require(lufthansaPaint.roughness.contents as? NSNumber)
+        let originalEmission = try #require(lufthansaPaint.emission.contents as? URL)
+
+        let generic = library.makeNode(for: .a321)
+        let genericPaint = try #require(AircraftModelLibrary.airframeGeometry(in: generic)?.firstMaterial)
+        let genericTexture = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "png",
+                                                          subdirectory: "Liveries/OpenSource-A321-generic"))
+        #expect(genericPaint !== lufthansaPaint)
+        #expect((genericPaint.diffuse.contents as? URL) == genericTexture)
+        #expect((genericPaint.roughness.contents as? NSNumber)?.doubleValue == 0.48)
+        #expect((genericPaint.emission.contents as? URL) == nil)
+        #expect((genericPaint.normal.contents as? URL) == (lufthansaPaint.normal.contents as? URL))
+        let retained = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
+        #expect((retained.diffuse.contents as? URL) == lufthansaTexture)
+        #expect((retained.roughness.contents as? NSNumber) == originalRoughness)
+        #expect((retained.emission.contents as? URL) == originalEmission)
+    }
+
     @Test func appBundlesOnlyImportedAircraftModels() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        let a320Assets = assets.map(\.lastPathComponent).filter {
-            $0 == "OpenSource-A320.usdz" || $0.hasPrefix("OpenSource-A320-")
+        for airframe in ["OpenSource-A320", "OpenSource-A321"] {
+            let models = assets.map(\.lastPathComponent).filter {
+                $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
+            }
+            #expect(models == ["\(airframe).usdz"])
         }
-        #expect(a320Assets == ["OpenSource-A320.usdz"])
         #expect(assets.allSatisfy { $0.lastPathComponent.hasPrefix("OpenSource-") })
     }
 }

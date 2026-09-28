@@ -18,8 +18,8 @@ python3 Scripts/prepare_a321.py \
 xcodegen generate
 ```
 
-The converter aligns the source to +Y up and −Z nose, then scales it uniformly to 44.51 m. Both liveries use the same simplified mesh and UVs. The Lufthansa conversion retains base color, transparency, emission and normal maps, with textures capped at 1,024 pixels per side. [Airbus A321ceo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321ceo)
+The converter aligns the source to +Y up and −Z nose, then scales it uniformly to 44.51 m. `../Runtime/OpenSource-A321.usdz` contains the shared mesh and UVs, with the original Lufthansa materials and textures capped at 1,024 pixels per side. [Airbus A321ceo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321ceo)
 
-The generic conversion repaints the blue tail and fuselage, removes the airline titles, emblems, registration and flag, and gives the fuselage a consistent white finish. It preserves the source windows, doors and mechanical details. Pass `--variant generic` to regenerate this package alone.
+`../Runtime/Liveries/OpenSource-A321-generic/` contains seven repainted textures and a `materials.json` file that maps the overrides to named materials in the model. The generic livery repaints the blue tail and fuselage, removes the airline markings, sets paint roughness to `0.48`, and turns off emission on the painted surfaces. Both liveries share the normal maps and mechanical details. Use `--reference-directory` to export full-detail reference USDZs for visual comparison.
 
-`manifest.json` records the original hashes, mesh counts, transforms and runtime bounds. The source GLBs stay alongside the manifest. The app bundles the USDZs from `../Runtime/`. [Model credits and listing terms](../credits.md)
+`manifest.json` records the source hash, mesh counts, transforms, runtime bounds and material override path. [Model credits and listing terms](../credits.md)

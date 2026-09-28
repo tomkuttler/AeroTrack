@@ -138,30 +138,32 @@ final class AircraftModelLibrary {
     private let a380Templates: [A380Livery: SCNNode]
     var hasA380Assets: Bool { a380Templates.count == A380Livery.allCases.count }
 
-    private lazy var a320Airframe: SCNNode? = {
-        do {
-            let node = try Self.load("OpenSource-A320", bundle: bundle)
-            guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }
-            return node
-        } catch {
-            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("A320 unavailable; using generic jet: \(error.localizedDescription)")
-            return nil
-        }
-    }()
+    private lazy var a320Airframe = loadAirframe("OpenSource-A320")
+    private lazy var a321Airframe = loadAirframe("OpenSource-A321")
 
     private lazy var a320Lufthansa: SCNNode? = {
         guard let airframe = a320Airframe else { return nil }
         do {
-            let filename = "OpenSource-A320-lufthansa-basecolor.png"
-            guard let texture = bundle.url(forResource: filename, withExtension: nil, subdirectory: "Liveries") else {
-                throw AssetError.missingFile("Liveries/\(filename)")
-            }
-            return try Self.replacingBaseColor(of: "M0", with: texture, in: airframe)
+            let paint = MaterialOverride(baseColor: "OpenSource-A320-lufthansa-basecolor.png")
+            return try applyingLivery(["M0": paint], in: "Liveries", to: airframe)
         } catch {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
                 .error("A320 Lufthansa paint unavailable; using white: \(error.localizedDescription)")
             return airframe
+        }
+    }()
+
+    private lazy var a321Generic: SCNNode? = {
+        guard let airframe = a321Airframe else { return nil }
+        do {
+            let folder = "Liveries/OpenSource-A321-generic"
+            let recipe = try liveryResource("materials.json", in: folder)
+            let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
+            return try applyingLivery(overrides, in: folder, to: airframe)
+        } catch {
+            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                .error("A321 generic paint unavailable; using generic jet: \(error.localizedDescription)")
+            return nil
         }
     }()
 
@@ -175,8 +177,6 @@ final class AircraftModelLibrary {
             (.a319Lufthansa, "OpenSource-A319-lufthansa"),
             (.a320neo, "OpenSource-A320neo-lufthansa"),
             (.a320neoWhite, "OpenSource-A320neo-white"),
-            (.a321, "OpenSource-A321-generic"),
-            (.a321Lufthansa, "OpenSource-A321-lufthansa"),
             (.a330Lufthansa, "OpenSource-A330-lufthansa"),
             (.a330White, "OpenSource-A330-white"),
             (.a340Lufthansa, "OpenSource-A340-lufthansa"),
@@ -217,6 +217,8 @@ final class AircraftModelLibrary {
         let template = switch kind {
         case .importedA320: a320Airframe
         case .importedA320Lufthansa: a320Lufthansa
+        case .a321: a321Generic
+        case .a321Lufthansa: a321Airframe
         case .a380: a380Templates[a380Livery]
         default: templates[kind]
         }
@@ -233,25 +235,55 @@ final class AircraftModelLibrary {
         return nil
     }
 
-    private static func replacingBaseColor(of materialName: String, with texture: URL, in airframe: SCNNode) throws -> SCNNode {
+    private struct MaterialOverride: Decodable {
+        let baseColor: String?
+        var roughness: Double?
+        var removeEmission: Bool?
+    }
+
+    private func applyingLivery(_ overrides: [String: MaterialOverride], in folder: String, to airframe: SCNNode) throws -> SCNNode {
+        let textures = try overrides.compactMapValues { material in
+            try material.baseColor.map { try liveryResource($0, in: folder) }
+        }
         let painted = airframe.clone()
-        var matchedMaterial = false
+        var unmatched = Set(overrides.keys)
         painted.enumerateChildNodes { part, _ in
             guard let geometry = part.geometry,
-                  geometry.materials.contains(where: { $0.name == materialName }) else { return }
+                  geometry.materials.contains(where: { overrides[$0.name ?? ""] != nil }) else { return }
             // SceneKit geometry copies share vertex data and can have their own materials.
             let copy = geometry.copy() as! SCNGeometry
             copy.materials = geometry.materials.map { material in
-                guard material.name == materialName else { return material }
+                guard let name = material.name, let override = overrides[name] else { return material }
                 let paint = material.copy() as! SCNMaterial
-                paint.diffuse.contents = texture
+                if let texture = textures[name] { paint.diffuse.contents = texture }
+                if let roughness = override.roughness { paint.roughness.contents = NSNumber(value: roughness) }
+                if override.removeEmission == true { paint.emission.contents = CGColor(gray: 0, alpha: 1) }
+                unmatched.remove(name)
                 return paint
             }
             part.geometry = copy
-            matchedMaterial = true
         }
-        guard matchedMaterial else { throw AssetError.missingMaterial(materialName) }
+        if let name = unmatched.sorted().first { throw AssetError.missingMaterial(name) }
         return painted
+    }
+
+    private func liveryResource(_ filename: String, in folder: String) throws -> URL {
+        guard let url = bundle.url(forResource: filename, withExtension: nil, subdirectory: folder) else {
+            throw AssetError.missingFile("\(folder)/\(filename)")
+        }
+        return url
+    }
+
+    private func loadAirframe(_ name: String) -> SCNNode? {
+        do {
+            let node = try Self.load(name, bundle: bundle)
+            guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }
+            return node
+        } catch {
+            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                .error("\(name) unavailable; using generic jet: \(error.localizedDescription)")
+            return nil
+        }
     }
 
     private static func load(_ name: String, bundle: Bundle) throws -> SCNNode {
