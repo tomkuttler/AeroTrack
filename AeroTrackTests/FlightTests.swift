@@ -394,9 +394,36 @@ struct AircraftAssetTests {
         }
     }
 
+    @MainActor @Test func a320LiveryDoesNotChangeTheWhiteAirframe() throws {
+        let library = AircraftModelLibrary()
+        let white = library.makeNode(for: .importedA320)
+        let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
+        let whitePaint = try #require(whiteGeometry.firstMaterial)
+        let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
+
+        let lufthansa = library.makeNode(for: .importedA320Lufthansa)
+        let lufthansaTexture = try #require(Bundle.main.url(forResource: "OpenSource-A320-lufthansa-basecolor",
+                                                             withExtension: "png", subdirectory: "Liveries"))
+        var paintedParts = 0
+        lufthansa.enumerateChildNodes { part, _ in
+            guard let geometry = part.geometry else { return }
+            paintedParts += 1
+            #expect(geometry.materials.allSatisfy { ($0.diffuse.contents as? URL) == lufthansaTexture })
+        }
+        #expect(paintedParts == 31)
+        #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
+        #expect(whiteTexture != lufthansaTexture)
+
+        let repeatLufthansa = library.makeNode(for: .importedA320Lufthansa)
+        #expect(AircraftModelLibrary.airframeGeometry(in: lufthansa) === AircraftModelLibrary.airframeGeometry(in: repeatLufthansa))
+    }
+
     @Test func appBundlesOnlyImportedAircraftModels() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        #expect(assets.contains { $0.lastPathComponent == "OpenSource-A320-white.usdz" })
+        let a320Assets = assets.map(\.lastPathComponent).filter {
+            $0 == "OpenSource-A320.usdz" || $0.hasPrefix("OpenSource-A320-")
+        }
+        #expect(a320Assets == ["OpenSource-A320.usdz"])
         #expect(assets.allSatisfy { $0.lastPathComponent.hasPrefix("OpenSource-") })
     }
 }

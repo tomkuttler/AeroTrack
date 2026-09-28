@@ -123,6 +123,30 @@ def material_usd(index,material,doc,image_names):
             lines.append('    color3f inputs:emissiveColor = ('+', '.join(map(str,emission))+')')
     return '\n'.join(lines+['   }']+shaders+['  }'])
 
+def write_texture(source, index, path, *, normalize_png=False, max_texture_size=None,
+                  flip_normal=False, override=None):
+    data = override
+    if data is None:
+        image = source.doc['images'][index]
+        view = source.doc['bufferViews'][image['bufferView']]
+        start = view.get('byteOffset', 0)
+        data = source.binary[start:start + view['byteLength']]
+    path.write_bytes(data)
+    if path.suffix != '.png':
+        return
+
+    # SceneKit can map grayscale PNGs to R8Unorm_sRGB, which Metal rejects
+    # in the iOS Simulator. Use 8-bit RGBA for non-RGB PNG inputs.
+    resize = max_texture_size is not None and max(struct.unpack_from('>II', data, 16)) > max_texture_size
+    if resize or flip_normal or (normalize_png and (data[24] != 8 or data[25] not in (2, 6))):
+        resize_args = ['-resize', f'{max_texture_size}x{max_texture_size}>'] if resize else []
+        # Flipping V reverses the tangent-space bitangent. Re-encode green
+        # so the USD shader can use the standard normal decode scale/bias.
+        normal_args = ['-channel', 'G', '-negate', '+channel'] if flip_normal else []
+        subprocess.run(['magick', str(path), *resize_args, *normal_args, '-alpha', 'on',
+                        '-depth', '8', '-strip', f'PNG32:{path}'], check=True)
+
+
 def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=None,texture_overrides=None):
     folder=package.parent
     folder.mkdir(parents=True,exist_ok=True)
@@ -134,24 +158,9 @@ def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=N
     for index,image in enumerate(source.doc.get('images',[])):
         ext={'image/png':'png','image/jpeg':'jpg'}[image['mimeType']]
         name=f'texture-{index}.{ext}'
-        if texture_overrides and index in texture_overrides:
-            data=texture_overrides[index]
-        else:
-            view=source.doc['bufferViews'][image['bufferView']];start=view.get('byteOffset',0)
-            data=source.binary[start:start+view['byteLength']]
-        path=folder/name
-        path.write_bytes(data)
-        # SceneKit can map grayscale PNGs to R8Unorm_sRGB, which Metal rejects
-        # in the iOS Simulator. Use 8-bit RGBA for non-RGB PNG inputs.
-        if ext=='png':
-            resize=max_texture_size is not None and max(struct.unpack_from('>II',data,16))>max_texture_size
-            # Flipping V reverses the tangent-space bitangent. Re-encode green
-            # so the USD shader can use the standard normal decode scale/bias.
-            flip_normal=index in normal_images
-            if resize or flip_normal or (normalize_png and (data[24]!=8 or data[25] not in (2,6))):
-                resize_args=['-resize',f'{max_texture_size}x{max_texture_size}>'] if resize else []
-                normal_args=['-channel','G','-negate','+channel'] if flip_normal else []
-                subprocess.run(['magick',str(path),*resize_args,*normal_args,'-alpha','on','-depth','8','-strip',f'PNG32:{path}'],check=True)
+        write_texture(source, index, folder / name, normalize_png=normalize_png,
+                      max_texture_size=max_texture_size, flip_normal=index in normal_images,
+                      override=texture_overrides.get(index) if texture_overrides else None)
         images.append(name)
     text='#usda 1.0\n(defaultPrim = "Aircraft"\nupAxis = "Y"\nmetersPerUnit = 1)\ndef Xform "Aircraft" (kind = "component") {\n'
     text+=' def Scope "Materials" {\n'+'\n'.join(material_usd(i,materials[i],source.doc,images) for i in used)+'\n }\n'

@@ -13,7 +13,7 @@ The white A320-200 is the default for live A320 flights. Use **Display → A320 
 
 ## Conversion
 
-The script takes the original GLBs and writes the final USDZs to `../Runtime/`. It requires Python with NumPy, Node.js, meshoptimizer 1.3.0, ImageMagick and Apple's USD command-line tools. XcodeGen includes the new packages in the app.
+The script takes the original GLBs and writes the final USDZs and Lufthansa paint texture to `../Runtime/`. It requires Python with NumPy, Node.js, meshoptimizer 1.3.0, ImageMagick and Apple's USD command-line tools. XcodeGen includes these resources in the app.
 
 ```sh
 npm install --prefix /tmp/aerotrack-model-tools meshoptimizer@1.3.0
@@ -24,7 +24,7 @@ xcodegen generate
 
 The models are aligned to +Y up and −Z nose and uniformly scaled to 37.57 m. The conversion retains the landing gear and re-encodes grayscale and indexed PNGs as RGBA for SceneKit on iOS.
 
-Both A320-200 variants retain the full Lufthansa mesh and its original UVs. The white version repaints the blue areas and removes the crane logos, titles and registration from the base-color atlas. The base-color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
+`OpenSource-A320.usdz` contains the shared A320-200 mesh, original UVs, and white paint. The white atlas repaints the blue areas and removes the crane logos, titles and registration. AeroTrack applies `Liveries/OpenSource-A320-lufthansa-basecolor.png` to material `M0` when the Lufthansa livery is requested. The base-color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
 
 The Lufthansa A320neo conversion removes CAD edge lines and fully transparent faces. It merges same-material parts and simplifies the remaining geometry with meshoptimizer, holding the fuselage and fin detail in place around the lettering and windows. The runtime mesh has 43.3% fewer triangles. [meshoptimizer documentation](https://github.com/zeux/meshoptimizer/tree/master/js#simplifier)
 

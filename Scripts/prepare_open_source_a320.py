@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the downloaded A320 and A320neo variants as SceneKit-ready USDZs."""
+"""Prepare the A320 airframe, Lufthansa paint, and A320neo USDZs for SceneKit."""
 
 import argparse
 import hashlib
@@ -11,7 +11,7 @@ import tempfile
 
 import numpy as np
 
-from prepare_a380 import GLB, ROOT, RUNTIME, write_package
+from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from paint_a320 import png
 from paint_a32x_white import a320_white_atlas
 
@@ -183,8 +183,8 @@ def generic_neo_paint(source, meshes, folder):
     return parts, {image_index: swatch.read_bytes()}
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, white=False,
-            max_texture_size=None):
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, white_neo=False,
+            lufthansa_texture=None, max_texture_size=None):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -200,22 +200,31 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
     with tempfile.TemporaryDirectory(prefix="aerotrack-a320-") as folder:
         package = Path(folder) / runtime
         overrides = None
-        if white and filename == "A320neo_lufthansa.glb":
+        if white_neo:
             visible, overrides = generic_neo_paint(source, visible, package.parent)
-        elif white:
+        elif lufthansa_texture:
             overrides = a320_white_atlas(source, package.parent)
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
                       texture_overrides=overrides)
+        if lufthansa_texture:
+            destination = RUNTIME / lufthansa_texture
+            texture = package.parent / destination.name
+            write_texture(source, 0, texture, normalize_png=True, max_texture_size=max_texture_size)
+            destination.parent.mkdir(exist_ok=True)
+            shutil.copyfile(texture, destination)
         shutil.copyfile(package, RUNTIME / runtime)
 
     points = np.concatenate([mesh["p"] for mesh in visible])
-    return dict(source=filename, displayName=display_name, sha256=hashlib.sha256(source.raw).hexdigest(),
-                attribution=source.doc["asset"].get("extras"), runtime=runtime,
-                sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
-                omittedTransparentTriangles=omitted_triangles,
-                triangles=sum(len(mesh["f"]) for mesh in visible), meshes=len(visible),
-                sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
+    record = dict(source=filename, displayName=display_name, sha256=hashlib.sha256(source.raw).hexdigest(),
+                  attribution=source.doc["asset"].get("extras"), runtime=runtime,
+                  sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
+                  omittedTransparentTriangles=omitted_triangles,
+                  triangles=sum(len(mesh["f"]) for mesh in visible), meshes=len(visible),
+                  sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                  bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
+    if lufthansa_texture:
+        record["liveryTextures"] = {"lufthansa": lufthansa_texture}
+    return record
 
 
 def main():
@@ -226,14 +235,13 @@ def main():
     if not args.meshoptimizer.is_file():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
-        convert("A320_lufthansa.glb", "OpenSource-A320-white.usdz", (0.18, 0.28),
-                display_name="A320 · White", white=True, max_texture_size=2048),
-        convert("A320_lufthansa.glb", "OpenSource-A320-lufthansa.usdz", (0.18, 0.28),
-                display_name="A320 · Lufthansa", max_texture_size=2048),
+        convert("A320_lufthansa.glb", "OpenSource-A320.usdz", (0.18, 0.28),
+                display_name="A320 · White", lufthansa_texture="Liveries/OpenSource-A320-lufthansa-basecolor.png",
+                max_texture_size=2048),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · Lufthansa"),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-white.usdz", (0.18, 0.25),
-                args.meshoptimizer, display_name="A320neo · White", white=True),
+                args.meshoptimizer, display_name="A320neo · White", white_neo=True),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:

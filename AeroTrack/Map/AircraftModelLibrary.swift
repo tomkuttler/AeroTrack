@@ -130,24 +130,49 @@ struct AircraftAppearance: Sendable {
     }
 }
 
-/// Loads each airframe once; flight nodes share immutable geometry and materials.
-/// Each painted variant owns its geometry/materials; switching paint never mutates
-/// a shared neutral template or another aircraft's material assignment.
+/// Flight nodes clone cached templates and share their geometry and materials.
 @MainActor
 final class AircraftModelLibrary {
+    private let bundle: Bundle
     private let templates: [AircraftModelKind: SCNNode]
     private let a380Templates: [A380Livery: SCNNode]
     var hasA380Assets: Bool { a380Templates.count == A380Livery.allCases.count }
 
+    private lazy var a320Airframe: SCNNode? = {
+        do {
+            let node = try Self.load("OpenSource-A320", bundle: bundle)
+            guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }
+            return node
+        } catch {
+            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                .error("A320 unavailable; using generic jet: \(error.localizedDescription)")
+            return nil
+        }
+    }()
+
+    private lazy var a320Lufthansa: SCNNode? = {
+        guard let airframe = a320Airframe else { return nil }
+        do {
+            let filename = "OpenSource-A320-lufthansa-basecolor.png"
+            guard let texture = bundle.url(forResource: filename, withExtension: nil, subdirectory: "Liveries") else {
+                throw AssetError.missingFile("Liveries/\(filename)")
+            }
+            return try Self.replacingBaseColor(of: "M0", with: texture, in: airframe)
+        } catch {
+            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                .error("A320 Lufthansa paint unavailable; using white: \(error.localizedDescription)")
+            return airframe
+        }
+    }()
+
     init(bundle: Bundle = .main) {
+        self.bundle = bundle
         let generic = AircraftModel.make()
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
         let importedAssets: [(AircraftModelKind, String)] = [
             (.a220300, "OpenSource-A220-300-white"),
             (.a319, "OpenSource-A319-generic"),
             (.a319Lufthansa, "OpenSource-A319-lufthansa"),
-            (.importedA320, "OpenSource-A320-white"),
-            (.importedA320Lufthansa, "OpenSource-A320-lufthansa"),
             (.a320neo, "OpenSource-A320neo-lufthansa"),
             (.a320neoWhite, "OpenSource-A320neo-white"),
             (.a321, "OpenSource-A321-generic"),
@@ -189,9 +214,13 @@ final class AircraftModelLibrary {
     }
 
     func makeNode(for kind: AircraftModelKind, a380Livery: A380Livery = .white) -> SCNNode {
-        var template = templates[kind] ?? templates[.genericJet]!
-        if kind == .a380 { template = a380Templates[a380Livery] ?? template }
-        let node = template.clone()
+        let template = switch kind {
+        case .importedA320: a320Airframe
+        case .importedA320Lufthansa: a320Lufthansa
+        case .a380: a380Templates[a380Livery]
+        default: templates[kind]
+        }
+        let node = (template ?? templates[.genericJet]!).clone()
         node.name = kind.nodeName(a380Livery: a380Livery)
         return node
     }
@@ -204,10 +233,31 @@ final class AircraftModelLibrary {
         return nil
     }
 
+    private static func replacingBaseColor(of materialName: String, with texture: URL, in airframe: SCNNode) throws -> SCNNode {
+        let painted = airframe.clone()
+        var matchedMaterial = false
+        painted.enumerateChildNodes { part, _ in
+            guard let geometry = part.geometry,
+                  geometry.materials.contains(where: { $0.name == materialName }) else { return }
+            // SceneKit geometry copies share vertex data and can have their own materials.
+            let copy = geometry.copy() as! SCNGeometry
+            copy.materials = geometry.materials.map { material in
+                guard material.name == materialName else { return material }
+                let paint = material.copy() as! SCNMaterial
+                paint.diffuse.contents = texture
+                return paint
+            }
+            part.geometry = copy
+            matchedMaterial = true
+        }
+        guard matchedMaterial else { throw AssetError.missingMaterial(materialName) }
+        return painted
+    }
+
     private static func load(_ name: String, bundle: Bundle) throws -> SCNNode {
         guard let url = bundle.url(forResource: name, withExtension: "usdz")
             ?? bundle.url(forResource: name, withExtension: "usdz", subdirectory: "Aircraft") else {
-            throw AssetError.missingFile(name)
+            throw AssetError.missingFile("\(name).usdz")
         }
         let scene = try SCNScene(url: url, options: nil)
         let root = SCNNode()
@@ -218,10 +268,12 @@ final class AircraftModelLibrary {
     private enum AssetError: LocalizedError {
         case missingFile(String)
         case missingGeometry
+        case missingMaterial(String)
         var errorDescription: String? {
             switch self {
-            case .missingFile(let name): "Missing \(name).usdz"
+            case .missingFile(let filename): "Missing \(filename)"
             case .missingGeometry: "The aircraft asset has no mesh geometry"
+            case .missingMaterial(let name): "The aircraft asset has no \(name) material"
             }
         }
     }
