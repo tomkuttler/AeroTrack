@@ -242,17 +242,16 @@ struct PrototypeInfo: View {
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. Alternate engine-fan states removed; original artwork retained.")
                 }
                 Section("A320 and A320neo model credits") {
-                    Text("White Airbus A320-200 by Dave Love SketchFab and Lufthansa Airbus A320neo (A320-271N) by car66254. Both are licensed under Creative Commons Attribution 4.0.")
-                    Link("White A320 source", destination: URL(string: "https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62")!)
-                    Text("The supplied Lufthansa A320 GLB has no embedded attribution or license metadata.")
+                    Text("Both A320-200 variants use the Lufthansa Airbus A320-200 by Blue Mesh. AeroTrack repainted the white variant.")
+                    Link("A320-200 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a320-200-lufthansa-d78fe1ede1f7483cb9fd7734d055b417")!)
+                    Text("Lufthansa Airbus A320neo (A320-271N) by car66254, licensed under Creative Commons Attribution 4.0.")
                     Link("Lufthansa A320neo source", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a320-271n-a58ab801a4a74ac8a7c8371832a06ba5")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
-                    Text("Converted to USDZ, aligned and rescaled for AeroTrack. The Lufthansa model’s mesh was simplified and CAD edge lines were removed.")
+                    Text("Converted to USDZ, aligned and rescaled for AeroTrack. The A320neo mesh was simplified and CAD edge lines were removed.")
                 }
                 Section("A321 model credits") {
-                    Link("Airbus A321-200 by NATS", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-200-1ab7435f44674e21ad9c0ce12bb0ea72")!)
                     Link("Airbus A321 Lufthansa by Omni Studio 3D", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa")!)
-                    Text("Converted to USDZ, aligned, rescaled and optimized for AeroTrack.")
+                    Text("Both A321 variants share this mesh. AeroTrack optimized the mesh and repainted the generic variant.")
                 }
                 Section("A319 model credits") {
                     Text("The supplied A319 texture credits Bluescreen. AeroTrack optimized the model and painted the Lufthansa variant using reference photos.")

@@ -20,6 +20,14 @@ def png(path, pixels):
     path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2 if c == 3 else 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(rows, 7)) + chunk(b'IEND', b''))
 
 
+def read_png(data, channels):
+    width, height = struct.unpack_from(">II", data, 16)
+    mode = "rgba" if channels == 4 else "rgb"
+    raw = subprocess.run(["magick", "png:-", "-depth", "8", f"{mode}:-"],
+                         input=data, stdout=subprocess.PIPE, check=True).stdout
+    return np.frombuffer(raw, dtype=np.uint8).reshape(height, width, channels)
+
+
 def load_glb(path):
     raw = path.read_bytes(); n = struct.unpack_from('<I', raw, 12)[0]
     doc = json.loads(raw[20:20+n]); binary = memoryview(raw)[28+n:]

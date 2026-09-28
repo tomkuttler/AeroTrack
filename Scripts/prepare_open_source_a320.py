@@ -13,6 +13,7 @@ import numpy as np
 
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from paint_a320 import png
+from paint_a32x_white import a320_white_atlas
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A320"
@@ -182,7 +183,7 @@ def generic_neo_paint(source, meshes, folder):
     return parts, {image_index: swatch.read_bytes()}
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, generic_neo=False,
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, white=False,
             max_texture_size=None):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
@@ -199,8 +200,10 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
     with tempfile.TemporaryDirectory(prefix="aerotrack-a320-") as folder:
         package = Path(folder) / runtime
         overrides = None
-        if generic_neo:
+        if white and filename == "A320neo_lufthansa.glb":
             visible, overrides = generic_neo_paint(source, visible, package.parent)
+        elif white:
+            overrides = a320_white_atlas(source, package.parent)
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
                       texture_overrides=overrides)
         shutil.copyfile(package, RUNTIME / runtime)
@@ -223,13 +226,14 @@ def main():
     if not args.meshoptimizer.is_file():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
-        convert("A320.glb", "OpenSource-A320-white.usdz", (0.06, 0.12), display_name="A320 · White"),
+        convert("A320_lufthansa.glb", "OpenSource-A320-white.usdz", (0.18, 0.28),
+                display_name="A320 · White", white=True, max_texture_size=2048),
         convert("A320_lufthansa.glb", "OpenSource-A320-lufthansa.usdz", (0.18, 0.28),
                 display_name="A320 · Lufthansa", max_texture_size=2048),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-lufthansa.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · Lufthansa"),
         convert("A320neo_lufthansa.glb", "OpenSource-A320neo-white.usdz", (0.18, 0.25),
-                args.meshoptimizer, display_name="A320neo · White", generic_neo=True),
+                args.meshoptimizer, display_name="A320neo · White", white=True),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:

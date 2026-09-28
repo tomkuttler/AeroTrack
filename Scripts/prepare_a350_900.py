@@ -10,8 +10,7 @@ import tempfile
 
 import numpy as np
 
-from paint_a320 import png
-from prepare_a319 import read_png
+from paint_a320 import png, read_png
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 

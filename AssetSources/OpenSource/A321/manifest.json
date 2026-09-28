@@ -1,27 +1,27 @@
 [
   {
-    "source": "A321.glb",
-    "sha256": "3529912e2aab42df165ca75e0d8debeb54f667ff0cb4b52ad078d134a43cbfe9",
-    "sourceURL": "https://sketchfab.com/3d-models/1ab7435f44674e21ad9c0ce12bb0ea72",
+    "source": "A321_lufthansa.glb",
+    "sha256": "234d639ba5401bd2f1861cc9e467ada6705c57b28994c7068f484779c5ec5bfa",
+    "sourceURL": "https://sketchfab.com/3d-models/210bc8e4dfa64bf3a7872692550aedaa",
     "runtime": "OpenSource-A321-generic.usdz",
-    "sourceTriangles": 297566,
-    "triangles": 55096,
-    "meshes": 5,
+    "sourceTriangles": 78824,
+    "triangles": 49982,
+    "meshes": 18,
     "sourceWorldPivot": [
-      -3.4140090942382812,
-      31.544538021087646,
-      0.0202789306640625
+      -7.544044494628906,
+      -30.291667938232422,
+      170.06509399414068
     ],
-    "metersPerSourceUnit": 0.10822732072905628,
+    "metersPerSourceUnit": 0.0587797314214352,
     "bounds": [
       [
-        -16.878751754760742,
-        -3.205904722213745,
+        -18.5377140045166,
+        -4.138374328613281,
         -22.2549991607666
       ],
       [
-        16.879079818725586,
-        7.989466667175293,
+        18.5377140045166,
+        7.74855375289917,
         22.2549991607666
       ]
     ]

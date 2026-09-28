@@ -1,35 +1,30 @@
 [
   {
-    "source": "A320.glb",
+    "source": "A320_lufthansa.glb",
     "displayName": "A320 \u00b7 White",
-    "sha256": "1ad764862096916405dc44e4d443c61ba57a3a60f503ba15cab8ad23d6ebcc43",
-    "attribution": {
-      "author": "Dave Love SketchFab (https://sketchfab.com/Tyler_Dave)",
-      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-      "source": "https://sketchfab.com/3d-models/white-airbus-a320-200-cf7c3f80fced48d18d6409af66579c62",
-      "title": "White Airbus A320-200"
-    },
+    "sha256": "e4b999ae632e459336debe391e2285d273b3e105ae33fc3a8b96ef881f491280",
+    "attribution": null,
     "runtime": "OpenSource-A320-white.usdz",
-    "sourceTriangles": 2147,
+    "sourceTriangles": 37078,
     "omittedLineSegments": 0,
     "omittedTransparentTriangles": 0,
-    "triangles": 2147,
-    "meshes": 6,
+    "triangles": 37078,
+    "meshes": 31,
     "sourceWorldPivot": [
-      0.0,
-      4.229925036430359,
-      0.0
+      -0.0004558563232421875,
+      0.6076972633600235,
+      -0.5308886766433716
     ],
-    "metersPerSourceUnit": 0.9987292807090681,
+    "metersPerSourceUnit": 6.426313567151693,
     "bounds": [
       [
-        -17.168655959099024,
-        -3.663675620448677,
+        -17.011198648573753,
+        -3.890229306779848,
         -18.785
       ],
       [
-        17.168655959099024,
-        8.110356107544495,
+        17.011198648573753,
+        8.011254038799184,
         18.785
       ]
     ]

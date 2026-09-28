@@ -2,7 +2,7 @@
 
 | Source GLB | In the app | ICAO type | Source triangles | Runtime triangles |
 | --- | --- | --- | ---: | ---: |
-| `A320.glb` | A320 · White | A320 | 2,147 | 2,147 |
+| `A320_lufthansa.glb` | A320 · White | A320 | 37,078 | 37,078 |
 | `A320_lufthansa.glb` | A320 · Lufthansa | A320 | 37,078 | 37,078 |
 | `A320neo_lufthansa.glb` | A320neo · Lufthansa | A20N | 283,262 | 160,724 |
 | `A320neo_lufthansa.glb` | A320neo · White | A20N | 283,262 | 160,724 |
@@ -22,9 +22,9 @@ python3 Scripts/prepare_open_source_a320.py \
 xcodegen generate
 ```
 
-The models are aligned to +Y up and −Z nose and uniformly scaled to 37.57 m. The conversion retains the supplied paint and landing gear. It re-encodes grayscale and indexed PNGs as RGBA for SceneKit on iOS. The white A320-200's optional glTF specular extension is approximated with its base metallic/roughness material in USD Preview Surface.
+The models are aligned to +Y up and −Z nose and uniformly scaled to 37.57 m. The conversion retains the landing gear and re-encodes grayscale and indexed PNGs as RGBA for SceneKit on iOS.
 
-The Lufthansa A320-200 retains its full mesh. Its bundled base color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
+Both A320-200 variants retain the full Lufthansa mesh and its original UVs. The white version repaints the blue areas and removes the crane logos, titles and registration from the base-color atlas. The base-color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
 
 The Lufthansa A320neo conversion removes CAD edge lines and fully transparent faces. It merges same-material parts and simplifies the remaining geometry with meshoptimizer, holding the fuselage and fin detail in place around the lettering and windows. The runtime mesh has 43.3% fewer triangles. [meshoptimizer documentation](https://github.com/zeux/meshoptimizer/tree/master/js#simplifier)
 

@@ -6,27 +6,17 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
-import struct
-import subprocess
 import tempfile
 
 import numpy as np
 
-from paint_a320 import png
+from paint_a320 import png, read_png
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A319"
 NAVY = np.array([10, 29, 61])
-
-
-def read_png(data, channels):
-    width, height = struct.unpack_from(">II", data, 16)
-    mode = "rgba" if channels == 4 else "rgb"
-    raw = subprocess.run(["magick", "png:-", "-depth", "8", f"{mode}:-"],
-                         input=data, stdout=subprocess.PIPE, check=True).stdout
-    return np.frombuffer(raw, dtype=np.uint8).reshape(height, width, channels)
 
 
 def sample(mask, u, v):
