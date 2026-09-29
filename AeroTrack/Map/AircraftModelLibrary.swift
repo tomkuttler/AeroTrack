@@ -140,8 +140,10 @@ final class AircraftModelLibrary {
 
     private lazy var a319Airframe = loadAirframe("A319")
     private lazy var a320Airframe = loadAirframe("A320")
+    private lazy var a320neoAirframe = loadAirframe("A320neo")
     private lazy var a321Airframe = loadAirframe("A321")
     private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
+    private lazy var a320neoLufthansa = loadLivery("A320neo-lufthansa", for: a320neoAirframe)
     private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
 
     private lazy var a320Lufthansa: SCNNode? = {
@@ -162,8 +164,6 @@ final class AircraftModelLibrary {
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
         let importedAssets: [(AircraftModelKind, String)] = [
             (.a220300, "A220-300-white"),
-            (.a320neo, "A320neo-lufthansa"),
-            (.a320neoWhite, "A320neo-white"),
             (.a330Lufthansa, "A330-lufthansa"),
             (.a330White, "A330-white"),
             (.a340Lufthansa, "A340-lufthansa"),
@@ -206,6 +206,8 @@ final class AircraftModelLibrary {
         case .a319Lufthansa: a319Lufthansa
         case .importedA320: a320Airframe
         case .importedA320Lufthansa: a320Lufthansa
+        case .a320neoWhite: a320neoAirframe
+        case .a320neo: a320neoLufthansa
         case .a321: a321Airframe
         case .a321Lufthansa: a321Lufthansa
         case .a380: a380Templates[a380Livery]
@@ -226,6 +228,7 @@ final class AircraftModelLibrary {
 
     private struct MaterialOverride: Decodable {
         let baseColor: String?
+        var baseColorLinearP3: [CGFloat]?
         var roughness: Double?
         var emissionUsesBaseColor: Bool?
     }
@@ -245,8 +248,14 @@ final class AircraftModelLibrary {
     }
 
     private func applyingLivery(_ overrides: [String: MaterialOverride], in folder: String, to airframe: SCNNode) throws -> SCNNode {
-        let textures = try overrides.compactMapValues { material in
-            try material.baseColor.map { try liveryResource($0, in: folder) }
+        let baseColors = try overrides.compactMapValues { material -> Any? in
+            if let texture = material.baseColor { return try liveryResource(texture, in: folder) }
+            guard let components = material.baseColorLinearP3 else { return nil }
+            guard components.count == 3, let space = CGColorSpace(name: CGColorSpace.linearDisplayP3),
+                  let color = CGColor(colorSpace: space, components: components + [1]) else {
+                throw AssetError.invalidBaseColor
+            }
+            return color
         }
         let painted = airframe.clone()
         var unmatched = Set(overrides.keys)
@@ -258,7 +267,7 @@ final class AircraftModelLibrary {
             copy.materials = geometry.materials.map { material in
                 guard let name = material.name, let override = overrides[name] else { return material }
                 let paint = material.copy() as! SCNMaterial
-                if let texture = textures[name] { paint.diffuse.contents = texture }
+                if let baseColor = baseColors[name] { paint.diffuse.contents = baseColor }
                 if let roughness = override.roughness { paint.roughness.contents = NSNumber(value: roughness) }
                 if override.emissionUsesBaseColor == true { Self.useBaseColorForEmission(on: paint) }
                 unmatched.remove(name)
@@ -319,11 +328,13 @@ final class AircraftModelLibrary {
         case missingFile(String)
         case missingGeometry
         case missingMaterial(String)
+        case invalidBaseColor
         var errorDescription: String? {
             switch self {
             case .missingFile(let filename): "Missing \(filename)"
             case .missingGeometry: "The aircraft asset has no mesh geometry"
             case .missingMaterial(let name): "The aircraft asset has no \(name) material"
+            case .invalidBaseColor: "The livery's solid color must contain three linear Display P3 components"
             }
         }
     }

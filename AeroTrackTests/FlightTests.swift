@@ -470,11 +470,42 @@ struct AircraftAssetTests {
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A321"] {
+        for airframe in ["A319", "A320", "A320neo", "A321"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }
             #expect(models == ["\(airframe).usdz"])
         }
+    }
+
+    @MainActor @Test func a320neoLufthansaRestoresTheNavyPaintOnTheSharedMesh() throws {
+        let library = AircraftModelLibrary()
+        func navyPanel(in airframe: SCNNode) -> SCNMaterial? {
+            var panel: SCNMaterial?
+            airframe.enumerateChildNodes { part, _ in
+                if let material = part.geometry?.materials.first(where: { $0.name == "M70" }) { panel = material }
+            }
+            return panel
+        }
+
+        let white = library.makeNode(for: .a320neoWhite)
+        let whitePanel = try #require(navyPanel(in: white))
+        let whiteTexture = try #require(whitePanel.diffuse.contents as? URL)
+        let lufthansa = library.makeNode(for: .a320neo)
+        let lufthansaPanel = try #require(navyPanel(in: lufthansa))
+        let paint = try #require(lufthansaPanel.diffuse.contents)
+        let color: CGColor
+        if let uiColor = paint as? UIColor {
+            color = uiColor.cgColor
+        } else {
+            try #require(CFGetTypeID(paint as AnyObject) == CGColor.typeID)
+            color = paint as! CGColor
+        }
+        let components = try #require(color.components)
+        try #require(components.count == 4)
+        #expect(abs(components[0] - 0.0509804) < 0.000001)
+        #expect(abs(components[1] - 0.0392157) < 0.000001)
+        #expect(abs(components[2] - 0.196078) < 0.000001)
+        #expect((navyPanel(in: white)?.diffuse.contents as? URL) == whiteTexture)
     }
 }

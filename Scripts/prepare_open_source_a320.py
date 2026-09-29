@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the A320 airframe, Lufthansa paint, and A320neo USDZs for SceneKit."""
+"""Prepare the A320 and A320neo airframes and Lufthansa liveries for SceneKit."""
 
 import argparse
 import hashlib
@@ -129,15 +129,34 @@ def is_invisible(material):
 
 
 def generic_neo_paint(source, meshes, folder):
-    """Replace the blue panels and strip airline markings from the A320neo."""
+    """Build white material slots that can restore the source's Lufthansa colors."""
     # The source models the livery as colored faces in the shell.
     paint_materials = {10, 25, 27}
-    white_material = len(source.doc["materials"])
+    doc = source.doc
+    materials = doc["materials"]
+    white_material = dict(name="White paint", pbrMetallicRoughness=dict(
+        baseColorTexture={"index": len(doc["textures"])}, metallicFactor=0, roughnessFactor=0.6,
+    ))
+    white_slots = {}
+    lufthansa = {}
+
+    def white_slot_for(original):
+        if original not in white_slots:
+            pbr = materials[original]["pbrMetallicRoughness"]
+            red, green, blue, alpha = pbr.get("baseColorFactor", [1, 1, 1, 1])
+            if "baseColorTexture" in pbr or alpha != 1:
+                raise ValueError(f"A320neo material M{original} needs more than a solid color override")
+            slot = len(materials)
+            materials.append(white_material)
+            white_slots[original] = slot
+            lufthansa[f"M{slot}"] = {"baseColorLinearP3": [red, green, blue]}
+        return white_slots[original]
+
     white_parts = []
     for mesh in meshes:
         material = mesh["material"]
         if material in paint_materials:
-            mesh["material"] = white_material
+            mesh["material"] = white_slot_for(material)
             mesh["uv"] = np.full((len(mesh["p"]), 2), 0.5, dtype=np.float32)
             # Remove the embossed shading around the title. Match the local
             # barrel normals across the letters and their surrounding panels.
@@ -160,15 +179,11 @@ def generic_neo_paint(source, meshes, folder):
                               (y > 0.42) & (y < 0.82) & (z > -13.30) & (z < -13.04))
             markings = registration | star_alliance | door_rectangle
             if markings.any():
-                white_parts.append(dict(mesh, f=mesh["f"][markings], material=white_material,
+                white_parts.append(dict(mesh, f=mesh["f"][markings], material=white_slot_for(material),
                                         uv=np.full((len(mesh["p"]), 2), 0.5, dtype=np.float32)))
                 mesh["f"] = mesh["f"][~markings]
                 used, faces = np.unique(mesh["f"], return_inverse=True)
                 mesh.update(p=mesh["p"][used], n=mesh["n"][used], f=faces.reshape(-1, 3))
-    doc = source.doc
-    doc["materials"].append(dict(name="White paint", pbrMetallicRoughness=dict(
-        baseColorTexture={"index": len(doc["textures"])}, metallicFactor=0, roughnessFactor=0.6,
-    )))
     doc["textures"].append(dict(source=len(doc["images"]), sampler=0))
     image_index = len(doc["images"])
     doc["images"].append(dict(doc["images"][0]))
@@ -180,10 +195,10 @@ def generic_neo_paint(source, meshes, folder):
         used, faces = np.unique(part["f"], return_inverse=True)
         part.update(p=part["p"][used], n=part["n"][used], uv=part["uv"][used], f=faces.reshape(-1, 3))
     parts = [mesh for mesh in [*meshes, *white_parts] if len(mesh["f"])]
-    return parts, {image_index: swatch.read_bytes()}
+    return parts, {image_index: swatch.read_bytes()}, lufthansa
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, white_neo=False,
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, neo_livery=None,
             lufthansa_texture=None, max_texture_size=None):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
@@ -200,8 +215,8 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
     with tempfile.TemporaryDirectory(prefix="aerotrack-a320-") as folder:
         package = Path(folder) / runtime
         overrides = None
-        if white_neo:
-            visible, overrides = generic_neo_paint(source, visible, package.parent)
+        if neo_livery:
+            visible, overrides, livery = generic_neo_paint(source, visible, package.parent)
         elif lufthansa_texture:
             overrides = a320_white_atlas(source, package.parent)
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
@@ -212,6 +227,10 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
             write_texture(source, 0, texture, normalize_png=True, max_texture_size=max_texture_size)
             destination.parent.mkdir(exist_ok=True)
             shutil.copyfile(texture, destination)
+        if neo_livery:
+            recipe = RUNTIME / neo_livery
+            recipe.parent.mkdir(parents=True, exist_ok=True)
+            recipe.write_text(json.dumps(livery, indent=2) + "\n")
         shutil.copyfile(package, RUNTIME / runtime)
 
     points = np.concatenate([mesh["p"] for mesh in visible])
@@ -224,6 +243,8 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
                   bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
     if lufthansa_texture:
         record["liveryTextures"] = {"lufthansa": lufthansa_texture}
+    if neo_livery:
+        record["materialOverrides"] = {"lufthansa": neo_livery}
     return record
 
 
@@ -238,10 +259,9 @@ def main():
         convert("A320_lufthansa.glb", "A320.usdz", (0.18, 0.28),
                 display_name="A320 · White", lufthansa_texture="Liveries/A320-lufthansa-basecolor.png",
                 max_texture_size=2048),
-        convert("A320neo_lufthansa.glb", "A320neo-lufthansa.usdz", (0.18, 0.25),
-                args.meshoptimizer, display_name="A320neo · Lufthansa"),
-        convert("A320neo_lufthansa.glb", "A320neo-white.usdz", (0.18, 0.25),
-                args.meshoptimizer, display_name="A320neo · White", white_neo=True),
+        convert("A320neo_lufthansa.glb", "A320neo.usdz", (0.18, 0.25),
+                args.meshoptimizer, display_name="A320neo · White",
+                neo_livery="Liveries/A320neo-lufthansa/materials.json"),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:

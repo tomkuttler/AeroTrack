@@ -13,7 +13,7 @@ The white A320-200 is the default for live A320 flights. Use **Display → A320 
 
 ## Conversion
 
-The script takes the original GLBs and writes the final USDZs and Lufthansa paint texture to `../Runtime/`. It requires Python with NumPy, Node.js, meshoptimizer 1.3.0, ImageMagick and Apple's USD command-line tools. XcodeGen includes these resources in the app.
+The script takes the original GLBs and writes the shared USDZs and Lufthansa livery assets to `../Runtime/`. It requires Python with NumPy, Node.js, meshoptimizer 1.3.0, ImageMagick and Apple's USD command-line tools. XcodeGen includes these resources in the app.
 
 ```sh
 npm install --prefix /tmp/aerotrack-model-tools meshoptimizer@1.3.0
@@ -26,8 +26,8 @@ The models are aligned to +Y up and −Z nose and uniformly scaled to 37.57 m. T
 
 `A320.usdz` contains the shared A320-200 mesh, original UVs, and white paint. The white atlas repaints the blue areas and removes the crane logos, titles and registration. AeroTrack applies `Liveries/A320-lufthansa-basecolor.png` to material `M0` when the Lufthansa livery is requested. The base-color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
 
-The Lufthansa A320neo conversion removes CAD edge lines and fully transparent faces. It merges same-material parts and simplifies the remaining geometry with meshoptimizer, holding the fuselage and fin detail in place around the lettering and windows. The runtime mesh has 43.3% fewer triangles. [meshoptimizer documentation](https://github.com/zeux/meshoptimizer/tree/master/js#simplifier)
+`A320neo.usdz` contains the shared A320neo mesh and white paint. The conversion removes CAD edge lines and fully transparent faces, then simplifies the remaining geometry with meshoptimizer. The runtime mesh has 43.3% fewer triangles and retains the windows, lights and landing gear. [meshoptimizer documentation](https://github.com/zeux/meshoptimizer/tree/master/js#simplifier)
 
-The white A320neo uses the same simplified mesh. A white base-color texture replaces the blue fuselage and tail paint and the airline markings. Smoothed fuselage normals remove the shading from the source's raised wordmark. The conversion retains the windows, lights and landing gear.
+The source uses colored faces for the fuselage paint, tail, and airline markings. The shared mesh assigns those faces separate material slots and smooths the fuselage normals around the raised wordmark. `Liveries/A320neo-lufthansa/materials.json` restores the original colors when Lufthansa paint is selected.
 
 The manifest records source hashes, attribution, transform and mesh counts. See the [model credits](../credits.md).
