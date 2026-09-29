@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the supplied A350-1000 and its texture atlas to a meter-scale USDZ."""
+"""Prepare the shared A350-1000 airframe and Lufthansa paint for AeroTrack."""
 
 import argparse
 import hashlib
@@ -17,6 +17,8 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A350"
+AIRFRAME = "A350-1000.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A350-1000-lufthansa")
 LENGTH_METERS = 73.78
 TEXTURE = "A350_1000_XWB_Texture_0.png"
 ARTWORK = ROOT / "AssetSources/OpenSource/A319/artwork"
@@ -75,17 +77,10 @@ def lufthansa_paint(atlas, meshes, path):
             covered[fill] = True
             changed[fill] = True
     png(path, painted)
-    return path.read_bytes()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
-    args = parser.parse_args()
-
+def convert(meshoptimizer):
     filename = "A350-1000.glb"
-    runtime = "A350-1000.usdz"
-    lufthansa_runtime = "A350-1000-lufthansa.usdz"
     source = GLB(SOURCE / filename)
     atlas = (SOURCE / TEXTURE).read_bytes()
     meshes = source.meshes()
@@ -111,25 +106,36 @@ def main():
         if mesh["material"] != 0:
             mesh["uv"] = None
     meshes = merge_material_parts(meshes)
-    simplify(meshes, args.meshoptimizer, preserve_livery=False, reduction=6)
+    simplify(meshes, meshoptimizer, preserve_livery=False, reduction=6)
 
     with tempfile.TemporaryDirectory(prefix="aerotrack-a350-") as folder:
         folder = Path(folder)
-        lufthansa = lufthansa_paint(atlas, original, folder / "lufthansa.png")
-        for name, paint in ((runtime, atlas), (lufthansa_runtime, lufthansa)):
-            package = folder / Path(name).stem / name
-            write_package(source, meshes, package, texture_overrides={0: paint})
-            shutil.copyfile(package, RUNTIME / name)
+        package = folder / AIRFRAME
+        write_package(source, meshes, package, texture_overrides={0: atlas})
+        livery = folder / LUFTHANSA_PAINT
+        livery.mkdir(parents=True)
+        lufthansa_paint(atlas, original, livery / "basecolor.png")
+        recipe = {"M0": {"baseColor": "basecolor.png"}}
+        (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(livery, RUNTIME / LUFTHANSA_PAINT, dirs_exist_ok=True)
 
     points = np.concatenate([mesh["p"] for mesh in meshes])
-    record = dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=runtime,
-                  texture=TEXTURE, textureSHA256=hashlib.sha256(atlas).hexdigest(),
-                  lufthansaRuntime=lufthansa_runtime,
-                  sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
-                  meshes=len(meshes), sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                  bounds=[points.min(0).tolist(), points.max(0).tolist()])
+    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=AIRFRAME,
+                texture=TEXTURE, textureSHA256=hashlib.sha256(atlas).hexdigest(),
+                materialOverrides=dict(lufthansa=str(LUFTHANSA_PAINT / "materials.json")),
+                sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
+                meshes=len(meshes), sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                bounds=[points.min(0).tolist(), points.max(0).tolist()])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
+    args = parser.parse_args()
+    record = convert(args.meshoptimizer)
     (SOURCE / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
-    print(f'{runtime} and {lufthansa_runtime}: {source_triangles:,} → {record["triangles"]:,} triangles each')
+    print(f'{AIRFRAME}: {record["sourceTriangles"]:,} → {record["triangles"]:,} triangles')
 
 
 if __name__ == "__main__":

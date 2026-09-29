@@ -468,20 +468,25 @@ struct AircraftAssetTests {
         #expect(paintTextures(in: generic) == genericTextures)
     }
 
-    @MainActor @Test func a330LufthansaUsesTheSeparatePaintAtlas() throws {
+    @MainActor @Test func lufthansaPaintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {
         let library = AircraftModelLibrary()
-        let white = library.makeNode(for: .a330White)
-        let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
-        let whitePaint = try #require(whiteGeometry.firstMaterial)
-        let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
+        func check(white whiteKind: AircraftModelKind, lufthansa lufthansaKind: AircraftModelKind, folder: String) throws {
+            let white = library.makeNode(for: whiteKind)
+            let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
+            let whitePaint = try #require(whiteGeometry.firstMaterial)
+            let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
-        let lufthansa = library.makeNode(for: .a330Lufthansa)
-        let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
-        let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
-                                                            subdirectory: "Liveries/A330-lufthansa"))
-        #expect(lufthansaPaint !== whitePaint)
-        #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
-        #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
+            let lufthansa = library.makeNode(for: lufthansaKind)
+            let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
+            let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
+                                                                subdirectory: folder))
+            #expect(lufthansaPaint !== whitePaint)
+            #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
+            #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
+        }
+
+        try check(white: .a330White, lufthansa: .a330Lufthansa, folder: "Liveries/A330-lufthansa")
+        try check(white: .a350, lufthansa: .a350Lufthansa, folder: "Liveries/A350-1000-lufthansa")
     }
 
     @MainActor @Test func a340LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {
@@ -540,7 +545,7 @@ struct AircraftAssetTests {
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900"] {
+        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900", "A350-1000"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }

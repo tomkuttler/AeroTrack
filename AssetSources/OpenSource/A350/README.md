@@ -6,9 +6,9 @@
 
 The converter aligns the model to +Y up and −Z nose, scales it to 73.78 m long and simplifies the mesh from 362,242 to 60,343 triangles. [Airbus A350-1000 dimensions](https://www.aircraft.airbus.com/en/aircraft/a350/a350-1000)
 
-The separate `A350_1000_XWB_Texture_0.png` supplies the original cabin windows, doors, cockpit glass and other surface details. The converter preserves the source UV mapping and embeds the full-resolution atlas in the USDZ.
+`../Runtime/A350-1000.usdz` contains the shared mesh and white paint. The converter preserves the original UV mapping and embeds the full-resolution `A350_1000_XWB_Texture_0.png` atlas with the cabin windows, doors, cockpit glass and other surface details.
 
-The Lufthansa variant shares the optimized mesh and uses the white atlas as its base. It adds the standard navy tail, forward-sloping rear stripe, crane and titles, using the artwork from the A319 conversion. [Lufthansa A350-1000 fleet illustration](https://www.lufthansa.com/xx/en/discover-lufthansa/lufthansa-fleet/351)
+`../Runtime/Liveries/A350-1000-lufthansa/` contains the Lufthansa atlas and the material override that applies it to the shared mesh. The atlas adds the navy tail, forward-sloping rear stripe, crane and titles using the artwork from the A319 conversion. [Lufthansa A350-1000 fleet illustration](https://www.lufthansa.com/xx/en/discover-lufthansa/lufthansa-fleet/351)
 
 Run from the repository root with Python, NumPy, Node.js and Apple's USD tools.
 
@@ -19,7 +19,7 @@ python3 Scripts/prepare_a350.py \
 xcodegen generate
 ```
 
-`manifest.json` records the source and texture hashes, mesh counts, runtime bounds and both bundled USDZs. The supplied GLB has no embedded author or license metadata.
+`manifest.json` records the source and texture hashes, mesh counts, runtime bounds and the livery path. The supplied GLB has no embedded author or license metadata.
 
 ## A350-900
 
