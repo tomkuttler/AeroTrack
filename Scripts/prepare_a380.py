@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Convert the two supplied static A380 GLBs to material-preserving USDZs.
+"""Prepare the shared static A380 airframe and Lufthansa paint.
 
 Flattens scene transforms, retains per-primitive UVs/normals/PBR textures, removes
 alternate blurred/slow fan-state meshes, and aligns these inspected assets to
 AeroTrack's meter-scale +Y-up / -Z-nose convention. Originals are never modified.
 """
-import argparse, hashlib, json, pathlib, re, shutil, struct, subprocess
+import argparse, hashlib, json, pathlib, re, shutil, struct, subprocess, tempfile
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'AssetSources/OpenSource/A380'
 OUT = SOURCE/'processed'
 RUNTIME = ROOT/'AssetSources/OpenSource/Runtime'
+AIRFRAME = 'A380.usdz'
+LUFTHANSA_PAINT = pathlib.Path('Liveries/A380-lufthansa')
 
 class GLB:
     def __init__(self, path):
@@ -187,37 +189,95 @@ def write_package(source,meshes,package,*,normalize_png=False,max_texture_size=N
     return images
 
 
-def convert(source,meshes,filename):
-    variant='lufthansa' if 'lufthansa' in filename else 'white'
-    RUNTIME.mkdir(parents=True,exist_ok=True)
-    points=np.concatenate([m['p'] for m in meshes]);bounds=[points.min(0),points.max(0)]
-    # Both inspected world scenes have the nose +Z, tail -Z, +Y up.
-    # Use the forward fuselage barrel to avoid centering vertically on the fin.
-    barrel=points[(abs(points[:,0])<.4)&(points[:,2]>1)&(points[:,2]<2.3)]
-    pivot=(bounds[0]+bounds[1])/2;pivot[1]=(barrel[:,1].min()+barrel[:,1].max())/2
-    scale=72.7/np.ptp(points[:,2]);rotation=np.diag([-1.,1.,-1.])
+def align_airframe(source, meshes, filename):
+    points = np.concatenate([mesh["p"] for mesh in meshes])
+    bounds = [points.min(0), points.max(0)]
+    # Both sources point along +Z. Center vertically on the forward barrel.
+    barrel = points[(abs(points[:, 0]) < 0.4) & (points[:, 2] > 1) & (points[:, 2] < 2.3)]
+    pivot = (bounds[0] + bounds[1]) / 2
+    pivot[1] = (barrel[:, 1].min() + barrel[:, 1].max()) / 2
+    scale = 72.7 / np.ptp(points[:, 2])
+    rotation = np.diag([-1., 1., -1.])
     for mesh in meshes:
-        mesh['p']=(mesh['p']-pivot)@rotation*scale;mesh['n']=mesh['n']@rotation
-    package=OUT/variant/f'A380-{variant}.usdz'
-    images=write_package(source,meshes,package)
-    shutil.copyfile(package,RUNTIME/package.name)
-    final=np.concatenate([m['p'] for m in meshes])
-    return dict(source=filename,sha256=hashlib.sha256(source.raw).hexdigest(),attribution=source.doc['asset'].get('extras'),
-        runtime=package.name,sourceWorldBounds=[v.tolist()for v in bounds],sourceWorldPivot=pivot.tolist(),metersPerSourceUnit=float(scale),
-        rotation='180 degrees around +Y after flattening scene transforms; nose -Z, up +Y',
-        bounds=[final.min(0).tolist(),final.max(0).tolist()],lengthMeters=float(np.ptp(final[:,2])),spanMeters=float(np.ptp(final[:,0])),
-        triangles=sum(len(m['f'])for m in meshes),meshes=len(meshes),materials=len(source.doc['materials']),
-        omittedAlternateFanMeshes=source.omitted,uvSet='TEXCOORD_0 (all referenced textures use set 0)',textures=images)
+        mesh["p"] = (mesh["p"] - pivot) @ rotation * scale
+        mesh["n"] = mesh["n"] @ rotation
+
+    final = np.concatenate([mesh["p"] for mesh in meshes])
+    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(),
+                attribution=source.doc["asset"].get("extras"), runtime=AIRFRAME,
+                sourceWorldBounds=[v.tolist() for v in bounds], sourceWorldPivot=pivot.tolist(),
+                metersPerSourceUnit=float(scale),
+                rotation="180 degrees around +Y after flattening scene transforms; nose -Z, up +Y",
+                bounds=[final.min(0).tolist(), final.max(0).tolist()], lengthMeters=float(np.ptp(final[:, 2])),
+                spanMeters=float(np.ptp(final[:, 0])), triangles=sum(len(mesh["f"]) for mesh in meshes),
+                meshes=len(meshes), materials=len(source.doc["materials"]), omittedAlternateFanMeshes=source.omitted,
+                uvSet="TEXCOORD_0 (all referenced textures use set 0)")
+
+
+def write_lufthansa_paint(source, folder):
+    folder.mkdir(parents=True)
+    recipe = {}
+    textures = {}
+    for index, material in enumerate(source.doc["materials"]):
+        pbr = material["pbrMetallicRoughness"]
+        texture = source.doc["textures"][pbr["baseColorTexture"]["index"]]
+        image = texture["source"]
+        if image not in textures:
+            extension = {"image/png": "png", "image/jpeg": "jpg"}[source.doc["images"][image]["mimeType"]]
+            textures[image] = f"texture-{image}.{extension}"
+            write_texture(source, image, folder / textures[image])
+        paint = dict(baseColor=textures[image])
+        # SceneKit reads the same packed metalness and roughness channels in
+        # both originals. Retain that texture when replacing the color atlas.
+        if "metallicRoughnessTexture" not in pbr:
+            paint["roughness"] = pbr["roughnessFactor"]
+        recipe[f"M{index}"] = paint
+    (folder / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+    return list(textures.values())
+
+
+def convert(sources):
+    records = [align_airframe(source, meshes, filename) for source, meshes, filename in sources]
+    (white, base_meshes, _), (lufthansa, branded_meshes, _) = sources
+    if len(base_meshes) != len(branded_meshes):
+        raise ValueError("A380 liveries must have matching mesh parts")
+    for base, branded in zip(base_meshes, branded_meshes):
+        if (base["material"] != branded["material"]
+                or any(not np.array_equal(base[key], branded[key]) for key in ("f", "uv"))
+                or any(not np.allclose(base[key], branded[key], rtol=0, atol=1e-6) for key in ("p", "n"))):
+            raise ValueError("A380 liveries must share positions, normals, faces, and UVs")
+
+    with tempfile.TemporaryDirectory(prefix="aerotrack-a380-") as temporary:
+        folder = pathlib.Path(temporary)
+        package = folder / AIRFRAME
+        records[0]["textures"] = write_package(white, base_meshes, package)
+        records[1]["textures"] = write_lufthansa_paint(lufthansa, folder / LUFTHANSA_PAINT)
+        records[1]["materialOverrides"] = {"lufthansa": str(LUFTHANSA_PAINT / "materials.json")}
+        RUNTIME.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(folder / LUFTHANSA_PAINT, RUNTIME / LUFTHANSA_PAINT, dirs_exist_ok=True)
+    return records
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--inspect',action='store_true');args=parser.parse_args()
-    records=[]
-    for filename in ['A380.glb','A380_lufthansa.glb']:
-        source=GLB(SOURCE/filename);meshes=source.meshes();p=np.concatenate([m['p'] for m in meshes])
-        print(filename,'bounds',p.min(0).tolist(),p.max(0).tolist(),'triangles',sum(len(m['f']) for m in meshes),'meshes',len(meshes),'omitted',len(source.omitted))
-        print('Tail/top source location',p[p[:,1]>p[:,1].max()-.1].mean(0).tolist())
-        if not args.inspect:records.append(convert(source,meshes,filename))
-    if not args.inspect:(OUT/'manifest.json').write_text(json.dumps(records,indent=2)+'\n')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inspect", action="store_true")
+    args = parser.parse_args()
+    sources = []
+    for filename in ("A380.glb", "A380_lufthansa.glb"):
+        source = GLB(SOURCE / filename)
+        meshes = source.meshes()
+        points = np.concatenate([mesh["p"] for mesh in meshes])
+        triangles = sum(len(mesh["f"]) for mesh in meshes)
+        print(filename, "bounds", points.min(0), points.max(0), "triangles", triangles,
+              "meshes", len(meshes), "omitted", len(source.omitted))
+        print("Tail/top source location", points[points[:, 1] > points[:, 1].max() - 0.1].mean(0))
+        sources.append((source, meshes, filename))
+    if not args.inspect:
+        records = convert(sources)
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
 
-if __name__=='__main__':main()
+
+if __name__ == "__main__":
+    main()

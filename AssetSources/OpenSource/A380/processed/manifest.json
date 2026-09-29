@@ -8,7 +8,7 @@
       "source": "https://sketchfab.com/3d-models/airbus-a380-800-cfd1092a207b4085a32fbb89c6b32f25",
       "title": "Airbus A380 - 800"
     },
-    "runtime": "A380-white.usdz",
+    "runtime": "A380.usdz",
     "sourceWorldBounds": [
       [
         -3.6176929918319174,
@@ -72,7 +72,7 @@
       "source": "https://sketchfab.com/3d-models/airbus-a380-841-lufthansa-edbffac71f88480c82f5690b777e7416",
       "title": "Airbus A380-841 Lufthansa"
     },
-    "runtime": "A380-lufthansa.usdz",
+    "runtime": "A380.usdz",
     "sourceWorldBounds": [
       [
         -3.6176929918319174,
@@ -123,8 +123,10 @@
     "textures": [
       "texture-0.jpg",
       "texture-1.jpg",
-      "texture-2.png",
       "texture-3.jpg"
-    ]
+    ],
+    "materialOverrides": {
+      "lufthansa": "Liveries/A380-lufthansa/materials.json"
+    }
   }
 ]

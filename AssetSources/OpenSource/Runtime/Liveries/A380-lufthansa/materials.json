@@ -1,0 +1,17 @@
+{
+  "M0": {
+    "baseColor": "texture-0.jpg",
+    "roughness": 0.221072
+  },
+  "M1": {
+    "baseColor": "texture-1.jpg"
+  },
+  "M2": {
+    "baseColor": "texture-0.jpg",
+    "roughness": 0.872364
+  },
+  "M3": {
+    "baseColor": "texture-3.jpg",
+    "roughness": 0.224553
+  }
+}

@@ -135,8 +135,6 @@ struct AircraftAppearance: Sendable {
 final class AircraftModelLibrary {
     private let bundle: Bundle
     private let templates: [AircraftModelKind: SCNNode]
-    private let a380Templates: [A380Livery: SCNNode]
-    var hasA380Assets: Bool { a380Templates.count == A380Livery.allCases.count }
 
     private lazy var a319Airframe = loadAirframe("A319")
     private lazy var a320Airframe = loadAirframe("A320")
@@ -146,6 +144,7 @@ final class AircraftModelLibrary {
     private lazy var a340Airframe = loadAirframe("A340")
     private lazy var a350900Airframe = loadAirframe("A350-900")
     private lazy var a3501000Airframe = loadAirframe("A350-1000")
+    private lazy var a380Airframe = loadAirframe("A380")
     private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
     private lazy var a320neoLufthansa = loadLivery("A320neo-lufthansa", for: a320neoAirframe)
     private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
@@ -153,6 +152,7 @@ final class AircraftModelLibrary {
     private lazy var a340Lufthansa = loadLivery("A340-lufthansa", for: a340Airframe)
     private lazy var a350900Lufthansa = loadLivery("A350-900-lufthansa", for: a350900Airframe, decals: "decals.usdz")
     private lazy var a3501000Lufthansa = loadLivery("A350-1000-lufthansa", for: a3501000Airframe)
+    private lazy var a380Lufthansa = loadLivery("A380-lufthansa", for: a380Airframe)
 
     private lazy var a320Lufthansa: SCNNode? = {
         guard let airframe = a320Airframe else { return nil }
@@ -188,16 +188,6 @@ final class AircraftModelLibrary {
             }
         }
         self.templates = templates
-        var a380Templates: [A380Livery: SCNNode] = [:]
-        for livery in A380Livery.allCases {
-            do {
-                a380Templates[livery] = try Self.load("A380-\(livery.rawValue)", bundle: bundle)
-            } catch {
-                Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                    .error("A380 asset unavailable; using generic jet: \(error.localizedDescription)")
-            }
-        }
-        self.a380Templates = a380Templates
     }
 
     func makeNode(for kind: AircraftModelKind, a380Livery: A380Livery = .white) -> SCNNode {
@@ -218,7 +208,7 @@ final class AircraftModelLibrary {
         case .a350900Lufthansa: a350900Lufthansa
         case .a350: a3501000Airframe
         case .a350Lufthansa: a3501000Lufthansa
-        case .a380: a380Templates[a380Livery]
+        case .a380: a380Livery == .lufthansa ? a380Lufthansa : a380Airframe
         default: templates[kind]
         }
         let node = (template ?? templates[.genericJet]!).clone()

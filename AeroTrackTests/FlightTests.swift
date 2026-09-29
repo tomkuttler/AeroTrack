@@ -212,8 +212,9 @@ struct MapLifecycleTests {
 struct AircraftAssetTests {
     @MainActor @Test func importedA380VariantsRetainMaterialsScaleAndSharedGeometry() throws {
         let library = AircraftModelLibrary()
-        #expect(library.hasA380Assets)
-        var variants: [SCNGeometry] = []
+        let lufthansaAtlas = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "jpg",
+                                                          subdirectory: "Liveries/A380-lufthansa"))
+        var variants: [A380Livery: SCNGeometry] = [:]
         func geometryNodes(_ node: SCNNode) -> [SCNNode] {
             (node.geometry == nil ? [] : [node]) + node.childNodes.flatMap(geometryNodes)
         }
@@ -248,10 +249,14 @@ struct AircraftAssetTests {
             }
             // The fin belongs behind the pivot, with the nose pointing -Z.
             #expect(highest.y > 15 && highest.z > 25)
-            variants.append(try #require(nodes.first?.geometry))
+            variants[livery] = try #require(nodes.first?.geometry)
         }
-        #expect(variants[0] !== variants[1])
-        #expect(variants[0].firstMaterial !== variants[1].firstMaterial)
+        let white = try #require(variants[.white])
+        let lufthansa = try #require(variants[.lufthansa])
+        #expect(white.firstMaterial !== lufthansa.firstMaterial)
+        #expect(white.sources(for: .vertex).first?.data == lufthansa.sources(for: .vertex).first?.data)
+        #expect((white.firstMaterial?.diffuse.contents as? URL)?.lastPathComponent == "A380.usdz")
+        #expect((lufthansa.firstMaterial?.diffuse.contents as? URL) == lufthansaAtlas)
     }
 
     @MainActor @Test func livePreviewFocusesTheRequestedA380WithoutChangingLivePaint() async throws {
@@ -545,7 +550,7 @@ struct AircraftAssetTests {
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900", "A350-1000"] {
+        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900", "A350-1000", "A380"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }
