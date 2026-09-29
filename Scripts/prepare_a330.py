@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the supplied A330-300 and create an unbranded paint variant."""
+"""Prepare a shared A330-300 airframe and Lufthansa paint for AeroTrack."""
 
 import hashlib
 import json
@@ -11,11 +11,13 @@ import tempfile
 import numpy as np
 
 from paint_a320 import png
-from prepare_a380 import GLB, ROOT, RUNTIME, write_package
+from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A330"
+AIRFRAME = "A330.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A330-lufthansa")
 
 
 def white_atlas(source, folder):
@@ -79,9 +81,8 @@ def white_atlas(source, folder):
     return path.read_bytes()
 
 
-def main():
+def convert():
     filename = "A330_lufthansa.glb"
-    runtime = "A330-lufthansa.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -97,23 +98,30 @@ def main():
     # so SceneKit writes depth for the fuselage, engines and wings.
     source.doc["materials"][0]["alphaMode"] = "OPAQUE"
     with tempfile.TemporaryDirectory(prefix="aerotrack-a330-") as folder:
-        package = Path(folder) / runtime
-        write_package(source, meshes, package, normalize_png=True)
-        shutil.copyfile(package, RUNTIME / runtime)
-        white_runtime = "A330-white.usdz"
-        white_package = Path(folder) / "white" / white_runtime
-        write_package(source, meshes, white_package, normalize_png=True,
-                      texture_overrides={0: white_atlas(source, Path(folder))})
-        shutil.copyfile(white_package, RUNTIME / white_runtime)
+        folder = Path(folder)
+        package = folder / AIRFRAME
+        write_package(source, meshes, package, normalize_png=True,
+                      texture_overrides={0: white_atlas(source, folder)})
+        livery = folder / LUFTHANSA_PAINT
+        livery.mkdir(parents=True)
+        write_texture(source, 0, livery / "basecolor.png", normalize_png=True)
+        recipe = {"M0": {"baseColor": "basecolor.png"}}
+        (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(livery, RUNTIME / LUFTHANSA_PAINT, dirs_exist_ok=True)
 
     points = np.concatenate([mesh["p"] for mesh in meshes])
-    record = dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=runtime,
-                  whiteRuntime=white_runtime,
-                  sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
-                  meshes=len(meshes), sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                  bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
+    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=AIRFRAME,
+                materialOverrides=dict(lufthansa=str(LUFTHANSA_PAINT / "materials.json")),
+                sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
+                meshes=len(meshes), sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
+
+
+def main():
+    record = convert()
     (SOURCE / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
-    print(f'{runtime} and {white_runtime}: {record["triangles"]:,} triangles each')
+    print(f'{AIRFRAME}: {record["triangles"]:,} triangles')
 
 
 if __name__ == "__main__":

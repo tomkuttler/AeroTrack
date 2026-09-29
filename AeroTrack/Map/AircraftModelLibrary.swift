@@ -142,9 +142,11 @@ final class AircraftModelLibrary {
     private lazy var a320Airframe = loadAirframe("A320")
     private lazy var a320neoAirframe = loadAirframe("A320neo")
     private lazy var a321Airframe = loadAirframe("A321")
+    private lazy var a330Airframe = loadAirframe("A330")
     private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
     private lazy var a320neoLufthansa = loadLivery("A320neo-lufthansa", for: a320neoAirframe)
     private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
+    private lazy var a330Lufthansa = loadLivery("A330-lufthansa", for: a330Airframe)
 
     private lazy var a320Lufthansa: SCNNode? = {
         guard let airframe = a320Airframe else { return nil }
@@ -164,8 +166,6 @@ final class AircraftModelLibrary {
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
         let importedAssets: [(AircraftModelKind, String)] = [
             (.a220300, "A220-300-white"),
-            (.a330Lufthansa, "A330-lufthansa"),
-            (.a330White, "A330-white"),
             (.a340Lufthansa, "A340-lufthansa"),
             (.a340White, "A340-white"),
             (.a350900Lufthansa, "A350-900-lufthansa"),
@@ -210,6 +210,8 @@ final class AircraftModelLibrary {
         case .a320neo: a320neoLufthansa
         case .a321: a321Airframe
         case .a321Lufthansa: a321Lufthansa
+        case .a330White: a330Airframe
+        case .a330Lufthansa: a330Lufthansa
         case .a380: a380Templates[a380Livery]
         default: templates[kind]
         }
