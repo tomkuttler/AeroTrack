@@ -144,11 +144,13 @@ final class AircraftModelLibrary {
     private lazy var a321Airframe = loadAirframe("A321")
     private lazy var a330Airframe = loadAirframe("A330")
     private lazy var a340Airframe = loadAirframe("A340")
+    private lazy var a350900Airframe = loadAirframe("A350-900")
     private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
     private lazy var a320neoLufthansa = loadLivery("A320neo-lufthansa", for: a320neoAirframe)
     private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
     private lazy var a330Lufthansa = loadLivery("A330-lufthansa", for: a330Airframe)
     private lazy var a340Lufthansa = loadLivery("A340-lufthansa", for: a340Airframe)
+    private lazy var a350900Lufthansa = loadLivery("A350-900-lufthansa", for: a350900Airframe, decals: "decals.usdz")
 
     private lazy var a320Lufthansa: SCNNode? = {
         guard let airframe = a320Airframe else { return nil }
@@ -168,8 +170,6 @@ final class AircraftModelLibrary {
         var templates: [AircraftModelKind: SCNNode] = [.genericJet: generic]
         let importedAssets: [(AircraftModelKind, String)] = [
             (.a220300, "A220-300-white"),
-            (.a350900Lufthansa, "A350-900-lufthansa"),
-            (.a350900White, "A350-900-white"),
             (.a350, "A350-1000"),
             (.a350Lufthansa, "A350-1000-lufthansa"),
             (.b7478Lufthansa, "B747-8-lufthansa"),
@@ -214,6 +214,8 @@ final class AircraftModelLibrary {
         case .a330Lufthansa: a330Lufthansa
         case .a340White: a340Airframe
         case .a340Lufthansa: a340Lufthansa
+        case .a350900White: a350900Airframe
+        case .a350900Lufthansa: a350900Lufthansa
         case .a380: a380Templates[a380Livery]
         default: templates[kind]
         }
@@ -234,16 +236,22 @@ final class AircraftModelLibrary {
         let baseColor: String?
         var baseColorLinearP3: [CGFloat]?
         var roughness: Double?
+        var metalness: Double?
         var emissionUsesBaseColor: Bool?
     }
 
-    private func loadLivery(_ name: String, for airframe: SCNNode?) -> SCNNode? {
+    private func loadLivery(_ name: String, for airframe: SCNNode?, decals: String? = nil) -> SCNNode? {
         guard let airframe else { return nil }
         do {
             let folder = "Liveries/\(name)"
             let recipe = try liveryResource("materials.json", in: folder)
             let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
-            return try applyingLivery(overrides, in: folder, to: airframe)
+            let painted = try applyingLivery(overrides, in: folder, to: airframe)
+            if let decals {
+                let url = try liveryResource(decals, in: folder)
+                painted.addChildNode(try Self.loadScene(at: url))
+            }
+            return painted
         } catch {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
                 .error("\(name) paint unavailable; using base paint: \(error.localizedDescription)")
@@ -273,6 +281,7 @@ final class AircraftModelLibrary {
                 let paint = material.copy() as! SCNMaterial
                 if let baseColor = baseColors[name] { paint.diffuse.contents = baseColor }
                 if let roughness = override.roughness { paint.roughness.contents = NSNumber(value: roughness) }
+                if let metalness = override.metalness { paint.metalness.contents = NSNumber(value: metalness) }
                 if override.emissionUsesBaseColor == true { Self.useBaseColorForEmission(on: paint) }
                 unmatched.remove(name)
                 return paint
@@ -322,6 +331,10 @@ final class AircraftModelLibrary {
             ?? bundle.url(forResource: name, withExtension: "usdz", subdirectory: "Aircraft") else {
             throw AssetError.missingFile("\(name).usdz")
         }
+        return try loadScene(at: url)
+    }
+
+    private static func loadScene(at url: URL) throws -> SCNNode {
         let scene = try SCNScene(url: url, options: nil)
         let root = SCNNode()
         for child in Array(scene.rootNode.childNodes) { root.addChildNode(child) }

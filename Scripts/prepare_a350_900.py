@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare Lufthansa and plain white A350-900 variants for AeroTrack."""
+"""Prepare the shared A350-900 airframe and Lufthansa paint and decals."""
 
 import argparse
 import hashlib
@@ -16,6 +16,8 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A350"
+AIRFRAME = "A350-900.usdz"
+LUFTHANSA_LIVERY = Path("Liveries/A350-900-lufthansa")
 FAN_MATERIAL = 15
 FUSELAGE_PAINT_MATERIAL = 0
 LUFTHANSA_PAINT_MATERIALS = {4, 23}
@@ -55,14 +57,8 @@ def restore_materials(source, folder):
     return {index: path.read_bytes()}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
-    args = parser.parse_args()
-
+def convert(meshoptimizer):
     filename = "a350-900_lufthansa.glb"
-    runtime = "A350-900-lufthansa.usdz"
-    white_runtime = "A350-900-white.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -81,34 +77,55 @@ def main():
     # The two detailed fans account for most of the source polygons. Keep
     # the shell and layered cabin detail intact to avoid coplanar artifacts.
     fans = [mesh for mesh in meshes if mesh["material"] == FAN_MATERIAL]
-    simplify(fans, args.meshoptimizer, preserve_livery=False, reduction=12)
+    simplify(fans, meshoptimizer, preserve_livery=False, reduction=12)
 
-    # Airline graphics and the yellow placards sit on separate meshes.
-    # The navy panels can share the same white material as the fuselage.
-    decals = {LUFTHANSA_TITLE_MATERIAL, YELLOW_DOOR_PLACARD_MATERIAL, TAIL_DECAL_MATERIAL}
-    white_meshes = [
-        dict(mesh, material=FUSELAGE_PAINT_MATERIAL) if mesh["material"] in LUFTHANSA_PAINT_MATERIALS else mesh
-        for mesh in meshes if mesh["material"] not in decals
-    ]
+    decal_materials = {LUFTHANSA_TITLE_MATERIAL, YELLOW_DOOR_PLACARD_MATERIAL, TAIL_DECAL_MATERIAL}
+    decals = [mesh for mesh in meshes if mesh["material"] in decal_materials]
+    airframe = [mesh for mesh in meshes if mesh["material"] not in decal_materials]
     with tempfile.TemporaryDirectory(prefix="aerotrack-a350-900-") as temporary:
         folder = Path(temporary)
-        package = folder / runtime
-        overrides = restore_materials(source, folder)
-        write_package(source, meshes, package, texture_overrides=overrides)
-        white_package = folder / "white" / white_runtime
-        write_package(source, white_meshes, white_package, texture_overrides=overrides)
-        for variant in (package, white_package):
-            shutil.copyfile(variant, RUNTIME / variant.name)
+        textures = restore_materials(source, folder)
+        livery = folder / LUFTHANSA_LIVERY
+        livery.mkdir(parents=True)
+        decal_package = folder / "decals" / "decals.usdz"
+        write_package(source, decals, decal_package, texture_overrides=textures)
+        shutil.copyfile(decal_package, livery / decal_package.name)
+
+        # Keep named paint slots on the white fuselage and tail so the livery
+        # can restore the navy color and the original finish on each panel.
+        materials = source.doc["materials"]
+        white = materials[FUSELAGE_PAINT_MATERIAL]
+        recipe = {}
+        for index in sorted(LUFTHANSA_PAINT_MATERIALS):
+            pbr = materials[index]["pbrMetallicRoughness"]
+            recipe[f"M{index}"] = dict(baseColorLinearP3=pbr["baseColorFactor"][:3],
+                                       metalness=pbr["metallicFactor"], roughness=pbr["roughnessFactor"])
+            materials[index] = white
+        (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+
+        package = folder / AIRFRAME
+        write_package(source, airframe, package, texture_overrides=textures)
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(livery, RUNTIME / LUFTHANSA_LIVERY, dirs_exist_ok=True)
 
     points = np.concatenate([mesh["p"] for mesh in meshes])
-    record = dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=runtime,
-                  whiteRuntime=white_runtime, whiteTriangles=sum(len(mesh["f"]) for mesh in white_meshes),
-                  sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
-                  meshes=len(meshes), sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                  bounds=[points.min(0).tolist(), points.max(0).tolist()])
+    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=AIRFRAME,
+                materialOverrides=dict(lufthansa=str(LUFTHANSA_LIVERY / "materials.json")),
+                liveryDecals=dict(lufthansa=str(LUFTHANSA_LIVERY / "decals.usdz")),
+                sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in airframe),
+                decalTriangles=sum(len(mesh["f"]) for mesh in decals), meshes=len(airframe),
+                sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                bounds=[points.min(0).tolist(), points.max(0).tolist()])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
+    args = parser.parse_args()
+    record = convert(args.meshoptimizer)
     (SOURCE / "manifest-a350-900.json").write_text(json.dumps(record, indent=2) + "\n")
-    print(f'{runtime}: {source_triangles:,} → {record["triangles"]:,} triangles')
-    print(f'{white_runtime}: {record["whiteTriangles"]:,} triangles')
+    print(f'{AIRFRAME}: {record["sourceTriangles"]:,} → {record["triangles"]:,} triangles, '
+          f'plus {record["decalTriangles"]:,} for the Lufthansa decals')
 
 
 if __name__ == "__main__":

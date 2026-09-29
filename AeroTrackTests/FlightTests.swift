@@ -508,9 +508,39 @@ struct AircraftAssetTests {
         #expect((materials(in: white)["M1"]?.diffuse.contents as? URL) == whiteAtlas)
     }
 
+    @MainActor @Test func a350900LufthansaAddsDecalsAndRestoresTheNavyPanelFinish() throws {
+        let library = AircraftModelLibrary()
+        func materials(in airframe: SCNNode) -> [String: SCNMaterial] {
+            var result: [String: SCNMaterial] = [:]
+            airframe.enumerateChildNodes { part, _ in
+                for material in part.geometry?.materials ?? [] {
+                    if let name = material.name { result[name] = material }
+                }
+            }
+            return result
+        }
+
+        let whiteNode = library.makeNode(for: .a350900White)
+        let lufthansa = materials(in: library.makeNode(for: .a350900Lufthansa))
+        let white = materials(in: whiteNode)
+        for decal in ["M5", "M6", "M26"] {
+            #expect(lufthansa[decal] != nil)
+            #expect(white[decal] == nil)
+        }
+
+        let metallicFuselage = try #require(lufthansa["M4"]?.metalness.contents as? NSNumber)
+        let paintedTail = try #require(lufthansa["M23"]?.metalness.contents as? NSNumber)
+        let whiteFuselage = try #require(white["M4"]?.metalness.contents as? NSNumber)
+        let roughness = try #require(lufthansa["M4"]?.roughness.contents as? NSNumber)
+        #expect(abs(metallicFuselage.doubleValue - 0.2) < 0.000001)
+        #expect(paintedTail.doubleValue == 0)
+        #expect(whiteFuselage.doubleValue == 0)
+        #expect(abs(roughness.doubleValue - 0.2) < 0.000001)
+    }
+
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340"] {
+        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }

@@ -25,9 +25,9 @@ xcodegen generate
 
 `a350-900_lufthansa.glb` supplies **A350-900 · Lufthansa** and **A350-900 · White** in the Demo and as named Xcode previews. White is the default for live `A359` flights. Choose the livery under **Display → Aircraft preview → Live A350-900 paint**. Use `--demo --a350-900-white` or `--demo --a350-900-lufthansa` to focus a Debug build on either variant.
 
-The converter scales the airframe to 66.80 m long and simplifies the engine fans, bringing the mesh from 216,576 to 60,882 triangles. It brightens the white airframe paint for the map lighting, retains the navy livery and titles, and restores the glass and white tail decal materials. [Airbus A350-900 dimensions](https://www.aircraft.airbus.com/en/aircraft/a350/a350-900)
+The converter scales the airframe to 66.80 m long and simplifies the engine fans. `../Runtime/A350-900.usdz` contains the shared mesh with white paint, windows, door outlines and engine details. The base has 58,982 triangles. [Airbus A350-900 dimensions](https://www.aircraft.airbus.com/en/aircraft/a350/a350-900)
 
-The white variant uses the same airframe and the brighter white fuselage material on the navy tail and rear fuselage panels. It omits the airline decals and yellow door placard, leaving 58,982 triangles and retaining the windows, door outlines and engine details.
+`../Runtime/Liveries/A350-900-lufthansa/` contains the navy paint overrides for the rear fuselage and tail, plus a small `decals.usdz` with the Lufthansa titles, white tail cranes, and yellow door placard. AeroTrack loads those 1,900 triangles with the Lufthansa livery.
 
 ```sh
 python3 Scripts/prepare_a350_900.py \

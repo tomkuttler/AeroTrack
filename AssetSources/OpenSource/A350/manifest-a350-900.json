@@ -1,12 +1,17 @@
 {
   "source": "a350-900_lufthansa.glb",
   "sha256": "9bd7740b57db05fadd06b751d7b75cfda63f9452677601e58bdaa5f939157421",
-  "runtime": "A350-900-lufthansa.usdz",
-  "whiteRuntime": "A350-900-white.usdz",
-  "whiteTriangles": 58982,
+  "runtime": "A350-900.usdz",
+  "materialOverrides": {
+    "lufthansa": "Liveries/A350-900-lufthansa/materials.json"
+  },
+  "liveryDecals": {
+    "lufthansa": "Liveries/A350-900-lufthansa/decals.usdz"
+  },
   "sourceTriangles": 216576,
-  "triangles": 60882,
-  "meshes": 27,
+  "triangles": 58982,
+  "decalTriangles": 1900,
+  "meshes": 24,
   "sourceWorldPivot": [
     -7.17115647770828,
     4.9129121969622,
