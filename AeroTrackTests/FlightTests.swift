@@ -484,9 +484,33 @@ struct AircraftAssetTests {
         #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
     }
 
+    @MainActor @Test func a340LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {
+        let library = AircraftModelLibrary()
+        func materials(in airframe: SCNNode) -> [String: SCNMaterial] {
+            var result: [String: SCNMaterial] = [:]
+            airframe.enumerateChildNodes { part, _ in
+                for material in part.geometry?.materials ?? [] {
+                    if let name = material.name { result[name] = material }
+                }
+            }
+            return result
+        }
+
+        let white = library.makeNode(for: .a340White)
+        let whiteMaterials = materials(in: white)
+        let wing = try #require(whiteMaterials["M0"])
+        let whiteAtlas = try #require(wing.diffuse.contents as? URL)
+        let lufthansaAtlas = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "jpg",
+                                                          subdirectory: "Liveries/A340-lufthansa"))
+        let lufthansa = materials(in: library.makeNode(for: .a340Lufthansa))
+        #expect(lufthansa["M0"] === wing)
+        #expect((lufthansa["M1"]?.diffuse.contents as? URL) == lufthansaAtlas)
+        #expect((materials(in: white)["M1"]?.diffuse.contents as? URL) == whiteAtlas)
+    }
+
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A320neo", "A321", "A330"] {
+        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }

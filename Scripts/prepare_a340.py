@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the supplied A340-600 and its unbranded paint to meter-scale USDZs."""
+"""Prepare a shared A340-600 airframe and Lufthansa paint for AeroTrack."""
 
 import argparse
 import hashlib
@@ -16,6 +16,8 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A340"
+AIRFRAME = "A340.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A340-lufthansa")
 TEXTURE_SIZE = 2048
 
 
@@ -35,14 +37,8 @@ def compress_paint(source):
     return textures
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
-    args = parser.parse_args()
-
+def convert(meshoptimizer):
     filename = "A340_lufthansa.glb"
-    runtime = "A340-lufthansa.usdz"
-    white_runtime = "A340-white.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -50,31 +46,42 @@ def main():
     rotation = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]])
     pivot, scale = align(meshes, (0.10, 0.22), 75.27, rotation)
     meshes = merge_material_parts(meshes)
-    simplify(meshes, args.meshoptimizer, preserve_livery=False, reduction=3)
+    simplify(meshes, meshoptimizer, preserve_livery=False, reduction=3)
 
     # The blended material uses an opaque RGB atlas. Enable depth writes.
     source.doc["materials"][3]["alphaMode"] = "OPAQUE"
     textures = compress_paint(source)
+    paint_slot = source.doc["materials"][1]["pbrMetallicRoughness"]["baseColorTexture"]
+    branded_image = source.doc["textures"][paint_slot["index"]]["source"]
+    # The wing atlas also contains blank fuselage and fin islands at the same UVs.
+    paint_slot["index"] = 0
     with tempfile.TemporaryDirectory(prefix="aerotrack-a340-") as folder:
-        package = Path(folder) / runtime
+        folder = Path(folder)
+        package = folder / AIRFRAME
         write_package(source, meshes, package, texture_overrides=textures)
-        shutil.copyfile(package, RUNTIME / runtime)
-
-        # The wing atlas also includes blank fuselage and fin islands laid
-        # out identically to those on the Lufthansa atlas. Reuse that paint.
-        white_package = Path(folder) / "white" / white_runtime
-        source.doc["materials"][1]["pbrMetallicRoughness"]["baseColorTexture"]["index"] = 0
-        write_package(source, meshes, white_package, texture_overrides=textures)
-        shutil.copyfile(white_package, RUNTIME / white_runtime)
+        livery = folder / LUFTHANSA_PAINT
+        livery.mkdir(parents=True)
+        (livery / "basecolor.jpg").write_bytes(textures[branded_image])
+        recipe = {"M1": {"baseColor": "basecolor.jpg"}}
+        (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(livery, RUNTIME / LUFTHANSA_PAINT, dirs_exist_ok=True)
 
     points = np.concatenate([mesh["p"] for mesh in meshes])
-    record = dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=runtime,
-                  whiteRuntime=white_runtime,
-                  sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
-                  meshes=len(meshes), maxTextureSize=TEXTURE_SIZE, sourceWorldPivot=pivot.tolist(),
-                  metersPerSourceUnit=scale, bounds=[points.min(0).tolist(), points.max(0).tolist()])
+    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=AIRFRAME,
+                materialOverrides=dict(lufthansa=str(LUFTHANSA_PAINT / "materials.json")),
+                sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
+                meshes=len(meshes), maxTextureSize=TEXTURE_SIZE, sourceWorldPivot=pivot.tolist(),
+                metersPerSourceUnit=scale, bounds=[points.min(0).tolist(), points.max(0).tolist()])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
+    args = parser.parse_args()
+    record = convert(args.meshoptimizer)
     (SOURCE / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
-    print(f'{runtime} and {white_runtime}: {source_triangles:,} → {record["triangles"]:,} triangles each')
+    print(f'{AIRFRAME}: {record["sourceTriangles"]:,} → {record["triangles"]:,} triangles')
 
 
 if __name__ == "__main__":

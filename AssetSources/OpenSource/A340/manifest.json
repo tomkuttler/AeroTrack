@@ -1,8 +1,10 @@
 {
   "source": "A340_lufthansa.glb",
   "sha256": "55a7271f57dbc39fba79749cd015e0d5689ea5f1723f912920c29bae08150220",
-  "runtime": "A340-lufthansa.usdz",
-  "whiteRuntime": "A340-white.usdz",
+  "runtime": "A340.usdz",
+  "materialOverrides": {
+    "lufthansa": "Liveries/A340-lufthansa/materials.json"
+  },
   "sourceTriangles": 43827,
   "triangles": 26369,
   "meshes": 6,
