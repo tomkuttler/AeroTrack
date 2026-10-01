@@ -552,7 +552,9 @@ struct AircraftAssetTests {
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900", "A350-1000", "A380", "B747-8"] {
+        let airframes = ["A319", "A320", "A320neo", "A321", "A330", "A340",
+                         "A350-900", "A350-1000", "A380", "B747-8", "B787-9"]
+        for airframe in airframes {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }
@@ -560,34 +562,42 @@ struct AircraftAssetTests {
         }
     }
 
-    @MainActor @Test func a320neoLufthansaRestoresTheNavyPaintOnTheSharedMesh() throws {
+    @MainActor @Test func lufthansaRestoresTheNavyPaintOnSharedMeshes() throws {
         let library = AircraftModelLibrary()
-        func navyPanel(in airframe: SCNNode) -> SCNMaterial? {
+        func navyPanel(in airframe: SCNNode, named slot: String) -> SCNMaterial? {
             var panel: SCNMaterial?
             airframe.enumerateChildNodes { part, _ in
-                if let material = part.geometry?.materials.first(where: { $0.name == "M70" }) { panel = material }
+                if let material = part.geometry?.materials.first(where: { $0.name == slot }) { panel = material }
             }
             return panel
         }
 
-        let white = library.makeNode(for: .a320neoWhite)
-        let whitePanel = try #require(navyPanel(in: white))
-        let whiteTexture = try #require(whitePanel.diffuse.contents as? URL)
-        let lufthansa = library.makeNode(for: .a320neo)
-        let lufthansaPanel = try #require(navyPanel(in: lufthansa))
-        let paint = try #require(lufthansaPanel.diffuse.contents)
-        let color: CGColor
-        if let uiColor = paint as? UIColor {
-            color = uiColor.cgColor
-        } else {
-            try #require(CFGetTypeID(paint as AnyObject) == CGColor.typeID)
-            color = paint as! CGColor
+        func colorComponents(of paint: Any?) throws -> [CGFloat] {
+            let paint = try #require(paint)
+            let color: CGColor
+            if let uiColor = paint as? UIColor {
+                color = uiColor.cgColor
+            } else {
+                try #require(CFGetTypeID(paint as AnyObject) == CGColor.typeID)
+                color = paint as! CGColor
+            }
+            let components = try #require(color.components)
+            try #require(components.count == 4)
+            return Array(components.prefix(3))
         }
-        let components = try #require(color.components)
-        try #require(components.count == 4)
-        #expect(abs(components[0] - 0.0509804) < 0.000001)
-        #expect(abs(components[1] - 0.0392157) < 0.000001)
-        #expect(abs(components[2] - 0.196078) < 0.000001)
-        #expect((navyPanel(in: white)?.diffuse.contents as? URL) == whiteTexture)
+
+        let neoWhite = library.makeNode(for: .a320neoWhite)
+        let neoWhiteTexture = try #require(navyPanel(in: neoWhite, named: "M70")?.diffuse.contents as? URL)
+        let neoLufthansa = library.makeNode(for: .a320neo)
+        let neoColor = try colorComponents(of: navyPanel(in: neoLufthansa, named: "M70")?.diffuse.contents)
+        #expect(zip(neoColor, [0.0509804, 0.0392157, 0.196078]).allSatisfy { abs($0 - $1) < 0.000001 })
+        #expect((navyPanel(in: neoWhite, named: "M70")?.diffuse.contents as? URL) == neoWhiteTexture)
+
+        let dreamlinerWhite = library.makeNode(for: .b7879White)
+        let dreamlinerLufthansa = library.makeNode(for: .b7879Lufthansa)
+        let dreamlinerColor = try colorComponents(of: navyPanel(in: dreamlinerLufthansa, named: "M90")?.diffuse.contents)
+        let whiteColor = try colorComponents(of: navyPanel(in: dreamlinerWhite, named: "M90")?.diffuse.contents)
+        #expect(zip(dreamlinerColor, [0, 0.0784314, 0.196078]).allSatisfy { abs($0 - $1) < 0.000001 })
+        #expect(whiteColor == [1, 1, 1])
     }
 }

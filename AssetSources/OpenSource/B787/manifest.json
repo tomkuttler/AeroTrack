@@ -1,13 +1,18 @@
 {
   "source": "lufthansa_boeing_787-9_dreamliner.glb",
   "sha256": "ddd02d29969b3d55b4a6a8584c4a8abe1a0674b1650a2c3ae321fadd3252196e",
-  "runtime": "B787-9-lufthansa.usdz",
-  "whiteRuntime": "B787-9-white.usdz",
-  "whiteTriangles": 164153,
+  "runtime": "B787-9.usdz",
+  "materialOverrides": {
+    "lufthansa": "Liveries/B787-9-lufthansa/materials.json"
+  },
+  "liveryDecals": {
+    "lufthansa": "Liveries/B787-9-lufthansa/decals.usdz"
+  },
   "sourceTriangles": 211743,
   "omittedLineSegments": 111381,
-  "triangles": 164170,
-  "meshes": 55,
+  "triangles": 164153,
+  "decalTriangles": 17,
+  "meshes": 57,
   "sourceWorldPivot": [
     1271.302791595459,
     208.5194168090822,

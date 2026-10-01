@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the Lufthansa and plain white 787-9 Dreamliner variants."""
+"""Prepare the shared 787-9 Dreamliner airframe and Lufthansa livery."""
 
 import argparse
 import hashlib
@@ -15,18 +15,41 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/B787"
+AIRFRAME = "B787-9.usdz"
+LUFTHANSA_LIVERY = Path("Liveries/B787-9-lufthansa")
 LENGTH_METERS = 62.80
+WHITE_PAINT_MATERIAL = 25
+WELCOME_DECAL_MATERIAL = 49
 
 
-def white_variant(meshes):
-    """Repaint colored shell faces and remove the separate welcome decal."""
-    result = []
+def split_livery(source, meshes):
+    """Assign liveried shell faces white slots and separate the welcome decal."""
+    materials = source.doc["materials"]
+    white = materials[WHITE_PAINT_MATERIAL]
+    white_slots = {}
+    recipe = {}
+
+    def white_slot_for(original):
+        if original not in white_slots:
+            pbr = materials[original]["pbrMetallicRoughness"]
+            red, green, blue, alpha = pbr.get("baseColorFactor", [1, 1, 1, 1])
+            if "baseColorTexture" in pbr or alpha != 1:
+                raise ValueError(f"787-9 material M{original} needs more than a solid color override")
+            slot = len(materials)
+            materials.append(white)
+            white_slots[original] = slot
+            recipe[f"M{slot}"] = {"baseColorLinearP3": [red, green, blue]}
+        return white_slots[original]
+
+    airframe = []
+    decals = []
     for mesh in meshes:
         material = mesh["material"]
-        if material == 49:  # Lufthansa welcome placards
+        if material == WELCOME_DECAL_MATERIAL:
+            decals.append(mesh)
             continue
         if material in {34, 46, 47, 50, 53}:  # Navy paint, titles, crane, flags and emblems
-            result.append(dict(mesh, material=25))
+            airframe.append(dict(mesh, material=white_slot_for(material)))
             continue
         if material in {14, 23, 29, 37, 54, 57}:
             x, y, z = mesh["p"][mesh["f"]].mean(axis=1).T
@@ -37,26 +60,21 @@ def white_variant(meshes):
                 flag = (np.abs(x) > 2.7) & (y > -0.4) & (y < 0.1) & (z > 14) & (z < 15.2)
                 markings = placard | flag
             if not markings.any():
-                result.append(mesh)
+                airframe.append(mesh)
                 continue
-            for faces, paint in ((mesh["f"][~markings], material), (mesh["f"][markings], 25)):
+            for faces, paint in ((mesh["f"][~markings], material), (mesh["f"][markings], white_slot_for(material))):
                 if len(faces):
                     used, indices = np.unique(faces, return_inverse=True)
-                    result.append(dict(mesh, material=paint, p=mesh["p"][used], n=mesh["n"][used],
-                                       f=indices.reshape(-1, 3)))
+                    airframe.append(dict(mesh, material=paint, p=mesh["p"][used], n=mesh["n"][used],
+                                         uv=mesh["uv"][used] if mesh["uv"] is not None else None,
+                                         f=indices.reshape(-1, 3)))
             continue
-        result.append(mesh)
-    return result
+        airframe.append(mesh)
+    return airframe, decals, recipe
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
-    args = parser.parse_args()
-
+def convert(meshoptimizer):
     filename = "lufthansa_boeing_787-9_dreamliner.glb"
-    runtime = "B787-9-lufthansa.usdz"
-    white_runtime = "B787-9-white.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -67,29 +85,43 @@ def main():
     # Reduce the CAD parts below and away from the cabin, where geometry
     # carries the titles, windows, doors and paint seams.
     details = [mesh for mesh in meshes if mesh["material"] in {1, 7, 14, 17, 18, 22}]
-    simplify(details, args.meshoptimizer, preserve_livery=False, reduction=5)
+    simplify(details, meshoptimizer, preserve_livery=False, reduction=5)
     meshes = [mesh for mesh in meshes if len(mesh["f"])]
-    white_meshes = white_variant(meshes)
+    airframe, decals, recipe = split_livery(source, meshes)
 
     with tempfile.TemporaryDirectory(prefix="aerotrack-b787-") as temporary:
         folder = Path(temporary)
-        package = folder / runtime
-        write_package(source, meshes, package, normalize_png=True)
-        white_package = folder / "white" / white_runtime
-        write_package(source, white_meshes, white_package, normalize_png=True)
-        for variant in (package, white_package):
-            shutil.copyfile(variant, RUNTIME / variant.name)
+        package = folder / AIRFRAME
+        write_package(source, airframe, package, normalize_png=True)
+        decal_package = folder / "decals" / "decals.usdz"
+        write_package(source, decals, decal_package, normalize_png=True)
+
+        livery = folder / LUFTHANSA_LIVERY
+        livery.mkdir(parents=True)
+        shutil.copyfile(decal_package, livery / decal_package.name)
+        (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
+        shutil.copyfile(package, RUNTIME / AIRFRAME)
+        shutil.copytree(livery, RUNTIME / LUFTHANSA_LIVERY, dirs_exist_ok=True)
 
     points = np.concatenate([mesh["p"] for mesh in meshes])
-    record = dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=runtime,
-                  whiteRuntime=white_runtime, whiteTriangles=sum(len(mesh["f"]) for mesh in white_meshes),
-                  sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
-                  triangles=sum(len(mesh["f"]) for mesh in meshes), meshes=len(meshes),
-                  sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                  bounds=[points.min(0).tolist(), points.max(0).tolist()])
+    return dict(source=filename, sha256=hashlib.sha256(source.raw).hexdigest(), runtime=AIRFRAME,
+                materialOverrides=dict(lufthansa=str(LUFTHANSA_LIVERY / "materials.json")),
+                liveryDecals=dict(lufthansa=str(LUFTHANSA_LIVERY / "decals.usdz")),
+                sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
+                triangles=sum(len(mesh["f"]) for mesh in airframe),
+                decalTriangles=sum(len(mesh["f"]) for mesh in decals), meshes=len(airframe),
+                sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                bounds=[points.min(0).tolist(), points.max(0).tolist()])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--meshoptimizer", required=True, type=Path, help="Path to meshoptimizer/index.js")
+    args = parser.parse_args()
+    record = convert(args.meshoptimizer)
     (SOURCE / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
-    print(f'{runtime}: {source_triangles:,} → {record["triangles"]:,} triangles')
-    print(f'{white_runtime}: {record["whiteTriangles"]:,} triangles')
+    print(f'{AIRFRAME}: {record["sourceTriangles"]:,} → {record["triangles"]:,} triangles, '
+          f'plus {record["decalTriangles"]:,} for the Lufthansa decals')
 
 
 if __name__ == "__main__":
