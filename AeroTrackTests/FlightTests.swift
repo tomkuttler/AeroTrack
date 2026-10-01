@@ -214,18 +214,18 @@ struct AircraftAssetTests {
         let library = AircraftModelLibrary()
         let lufthansaAtlas = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "jpg",
                                                           subdirectory: "Liveries/A380-lufthansa"))
-        var variants: [A380Livery: SCNGeometry] = [:]
+        var variants: [AircraftModelKind: SCNGeometry] = [:]
         func geometryNodes(_ node: SCNNode) -> [SCNNode] {
             (node.geometry == nil ? [] : [node]) + node.childNodes.flatMap(geometryNodes)
         }
-        for livery in A380Livery.allCases {
-            let first = library.makeNode(for: .a380, a380Livery: livery)
-            let second = library.makeNode(for: .a380, a380Livery: livery)
+        for kind in [AircraftModelKind.a380White, .a380Lufthansa] {
+            let first = library.makeNode(for: kind)
+            let second = library.makeNode(for: kind)
             let nodes = geometryNodes(first)
             let shared = geometryNodes(second)
             #expect(nodes.count == 8)
             #expect(nodes.compactMap(\.geometry).flatMap(\.elements).reduce(0) { $0 + $1.primitiveCount } == 6_658)
-            #expect(first.name == AircraftModelKind.a380.nodeName(a380Livery: livery))
+            #expect(first.name == kind.rawValue)
             #expect(abs(first.boundingBox.max.z - first.boundingBox.min.z - 72.7) < 0.02)
             #expect(abs(first.boundingBox.max.x - first.boundingBox.min.x - 79.027) < 0.02)
             var highest = SCNVector3(0, -Float.infinity, 0)
@@ -249,10 +249,10 @@ struct AircraftAssetTests {
             }
             // The fin belongs behind the pivot, with the nose pointing -Z.
             #expect(highest.y > 15 && highest.z > 25)
-            variants[livery] = try #require(nodes.first?.geometry)
+            variants[kind] = try #require(nodes.first?.geometry)
         }
-        let white = try #require(variants[.white])
-        let lufthansa = try #require(variants[.lufthansa])
+        let white = try #require(variants[.a380White])
+        let lufthansa = try #require(variants[.a380Lufthansa])
         #expect(white.firstMaterial !== lufthansa.firstMaterial)
         #expect(white.sources(for: .vertex).first?.data == lufthansa.sources(for: .vertex).first?.data)
         #expect((white.firstMaterial?.diffuse.contents as? URL)?.lastPathComponent == "A380.usdz")
@@ -261,21 +261,44 @@ struct AircraftAssetTests {
 
     @MainActor @Test func livePreviewFocusesTheRequestedA380WithoutChangingLivePaint() async throws {
         let savedPaint = UserDefaults.standard.string(forKey: "a380LiveryPreview")
-        for livery in A380Livery.allCases {
-            let store = TrackerStore(previewAircraft: .a380, previewA380Livery: livery)
+        for kind in [AircraftModelKind.a380White, .a380Lufthansa] {
+            let store = TrackerStore(previewAircraft: kind)
             #expect(store.isPreview && store.isDemo && store.isFollowing)
             let flight = try #require(store.selected?.flight)
             #expect(flight.aircraftType == "A388")
-            #expect(store.appearance(for: flight).a380Livery == livery)
+            #expect(store.model(for: flight) == kind)
             #expect(store.modelScale == 10)
             // A preview's run method returns without entering live API polling.
             await store.run()
             #expect(store.lastUpdate == nil && !store.isLoading)
             store.overview()
             #expect(store.selected == nil && !store.isFollowing)
-            #expect(store.renderTracks(at: .now).count == DemoFlights.appearancesByID.count)
+            #expect(store.renderTracks(at: .now).count == DemoFlights.modelsByID.count)
         }
         #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
+    }
+
+    @MainActor @Test func liveA380PaintUsesTheExistingSavedPreference() throws {
+        let defaults = UserDefaults.standard
+        let key = "a380LiveryPreview"
+        let saved = defaults.object(forKey: key)
+        defer {
+            if let saved { defaults.set(saved, forKey: key) }
+            else { defaults.removeObject(forKey: key) }
+        }
+        let preview = TrackerStore(previewAircraft: .a380White)
+        let flight = try #require(preview.selected?.flight)
+
+        defaults.removeObject(forKey: key)
+        #expect(TrackerStore().model(for: flight) == .a380Lufthansa)
+        defaults.set("white", forKey: key)
+        let live = TrackerStore()
+        #expect(live.model(for: flight) == .a380White)
+        live.useLufthansaA380 = true
+        #expect(live.model(for: flight) == .a380Lufthansa)
+        #expect(defaults.string(forKey: key) == "lufthansa")
+        live.useLufthansaA380 = false
+        #expect(defaults.string(forKey: key) == "white")
     }
 
     @MainActor @Test func demoStartsWithOneAircraftPerModelAndLivery() throws {
@@ -284,17 +307,17 @@ struct AircraftAssetTests {
         #expect(store.isDemo && !store.isFollowing && store.selectedID == nil)
 
         let tracks = store.renderTracks(at: .now)
-        let appearances = tracks.map { store.appearance(for: $0.flight) }
+        let models = tracks.map { store.model(for: $0.flight) }
         let expected = Set(["importedA320", "importedA320Lufthansa", "a320neo", "a320neoWhite",
                             "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
-                            "genericJet", "a380:white", "a380:lufthansa", "a340White", "a340Lufthansa",
+                            "genericJet", "a380White", "a380Lufthansa", "a340White", "a340Lufthansa",
                             "a350", "a350Lufthansa", "a350900Lufthansa", "a350900White", "a220300",
                             "b7478Lufthansa", "b7478White", "b7879Lufthansa", "b7879White"])
-        #expect(appearances.count == expected.count)
-        #expect(Set(appearances.map(\.nodeName)) == expected)
-        #expect(zip(tracks, appearances).allSatisfy { $0.flight.aircraftType == $1.kind.icaoType })
+        #expect(models.count == expected.count)
+        #expect(Set(models.map(\.rawValue)) == expected)
+        #expect(zip(tracks, models).allSatisfy { $0.flight.aircraftType == $1.icaoType })
 
-        let whiteA320 = try #require(tracks.first { store.appearance(for: $0.flight).kind == .importedA320 })
+        let whiteA320 = try #require(tracks.first { store.model(for: $0.flight) == .importedA320 })
         store.select(whiteA320.id)
         #expect(store.isFollowing && store.selected?.id == whiteA320.id)
         #expect(store.renderTracks(at: .now).map(\.id) == tracks.map(\.id))
@@ -321,7 +344,8 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: "A35K", useLufthansaA350: true) == .a350Lufthansa)
         #expect(AircraftModelKind(icaoType: " a359\n") == .a350900White)
         #expect(AircraftModelKind(icaoType: "A359", useLufthansaA350900: true) == .a350900Lufthansa)
-        #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
+        #expect(AircraftModelKind(icaoType: " a388\n") == .a380White)
+        #expect(AircraftModelKind(icaoType: "A388", useLufthansaA380: true) == .a380Lufthansa)
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478White)
         #expect(AircraftModelKind(icaoType: "B748", useLufthansaB7478: true) == .b7478Lufthansa)
@@ -365,11 +389,11 @@ struct AircraftAssetTests {
             let flight = try #require(store.selected?.flight)
             #expect(store.isPreview && store.isDemo && store.isFollowing)
             #expect(flight.aircraftType == icao)
-            #expect(store.appearance(for: flight).kind == kind)
+            #expect(store.model(for: flight) == kind)
             await store.run()
             #expect(store.lastUpdate == nil)
 
-            let node = library.makeNode(for: store.appearance(for: flight).kind)
+            let node = library.makeNode(for: store.model(for: flight))
             let bounds = node.boundingBox
             #expect(abs(bounds.max.z - bounds.min.z - length) < 0.05)
             #expect(abs(bounds.max.z + bounds.min.z) < 0.05)

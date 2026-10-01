@@ -20,7 +20,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case a350900White
     case a350
     case a350Lufthansa
-    case a380
+    case a380White
+    case a380Lufthansa
     case b7478Lufthansa
     case b7478White
     case b7879Lufthansa
@@ -31,7 +32,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
          useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
          useLufthansaA320: Bool = false, useLufthansaA330: Bool = false,
          useLufthansaA340: Bool = false, useLufthansaA350: Bool = false,
-         useLufthansaA350900: Bool = false, useLufthansaB7478: Bool = false,
+         useLufthansaA350900: Bool = false, useLufthansaA380: Bool = false, useLufthansaB7478: Bool = false,
          useLufthansaB7879: Bool = false) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "BCS3": self = .a220300
@@ -43,7 +44,7 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case "A346": self = useLufthansaA340 ? .a340Lufthansa : .a340White
         case "A359": self = useLufthansaA350900 ? .a350900Lufthansa : .a350900White
         case "A35K": self = useLufthansaA350 ? .a350Lufthansa : .a350
-        case "A388": self = .a380
+        case "A388": self = useLufthansaA380 ? .a380Lufthansa : .a380White
         case "B748": self = useLufthansaB7478 ? .b7478Lufthansa : .b7478White
         case "B789": self = useLufthansaB7879 ? .b7879Lufthansa : .b7879White
         default: self = .genericJet
@@ -69,7 +70,8 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a350900White: "A350-900 · White"
         case .a350: "A350-1000 · White"
         case .a350Lufthansa: "A350-1000 · Lufthansa"
-        case .a380: "Open-source A380"
+        case .a380White: "A380 · White"
+        case .a380Lufthansa: "A380 · Lufthansa"
         case .b7478Lufthansa: "747-8 · Lufthansa"
         case .b7478White: "747-8 · White"
         case .b7879Lufthansa: "787-9 · Lufthansa"
@@ -89,43 +91,19 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
         case .a340Lufthansa, .a340White: "A346"
         case .a350900Lufthansa, .a350900White: "A359"
         case .a350, .a350Lufthansa: "A35K"
-        case .a380: "A388"
+        case .a380White, .a380Lufthansa: "A388"
         case .b7478Lufthansa, .b7478White: "B748"
         case .b7879Lufthansa, .b7879White: "B789"
         case .genericJet: "B738"
         }
     }
 
-    func nodeName(a380Livery: A380Livery) -> String {
-        self == .a380 ? "\(rawValue):\(a380Livery.rawValue)" : rawValue
-    }
-
     var isWidebody: Bool {
         switch self {
         case .a330Lufthansa, .a330White, .a340Lufthansa, .a340White,
-             .a350900Lufthansa, .a350900White, .a350, .a350Lufthansa, .a380,
+             .a350900Lufthansa, .a350900White, .a350, .a350Lufthansa, .a380White, .a380Lufthansa,
              .b7478Lufthansa, .b7478White, .b7879Lufthansa, .b7879White: true
         default: false
-        }
-    }
-}
-
-enum A380Livery: String, CaseIterable, Identifiable, Sendable {
-    case white, lufthansa
-    var id: String { rawValue }
-    var displayName: String { self == .white ? "White" : "Lufthansa" }
-}
-
-struct AircraftAppearance: Sendable {
-    let kind: AircraftModelKind
-    var a380Livery: A380Livery = .white
-
-    var nodeName: String { kind.nodeName(a380Livery: a380Livery) }
-
-    var displayName: String {
-        switch kind {
-        case .a380: "A380 · \(a380Livery.displayName)"
-        default: kind.displayName
         }
     }
 }
@@ -175,7 +153,7 @@ final class AircraftModelLibrary {
         self.bundle = bundle
     }
 
-    func makeNode(for kind: AircraftModelKind, a380Livery: A380Livery = .white) -> SCNNode {
+    func makeNode(for kind: AircraftModelKind) -> SCNNode {
         let template = switch kind {
         case .a220300: a220300Airframe
         case .a319: a319Airframe
@@ -194,7 +172,8 @@ final class AircraftModelLibrary {
         case .a350900Lufthansa: a350900Lufthansa
         case .a350: a3501000Airframe
         case .a350Lufthansa: a3501000Lufthansa
-        case .a380: a380Livery == .lufthansa ? a380Lufthansa : a380Airframe
+        case .a380White: a380Airframe
+        case .a380Lufthansa: a380Lufthansa
         case .b7478White: b7478Airframe
         case .b7478Lufthansa: b7478Lufthansa
         case .b7879White: b7879Airframe
@@ -202,7 +181,7 @@ final class AircraftModelLibrary {
         case .genericJet: genericJet
         }
         let node = (template ?? genericJet).clone()
-        node.name = kind.nodeName(a380Livery: a380Livery)
+        node.name = kind.rawValue
         return node
     }
 

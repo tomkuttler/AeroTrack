@@ -4,10 +4,8 @@ struct ContentView: View {
     @State private var store: TrackerStore
     @Environment(\.scenePhase) private var scenePhase
 
-    init(previewAircraft: AircraftModelKind? = nil, previewA380Livery: A380Livery = .lufthansa,
-         previewDemo: Bool = false) {
-        _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft,
-                                                 previewA380Livery: previewA380Livery, previewDemo: previewDemo))
+    init(previewAircraft: AircraftModelKind? = nil, previewDemo: Bool = false) {
+        _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft, previewDemo: previewDemo))
     }
 
     var body: some View {
@@ -184,11 +182,11 @@ enum TrackerTheme {
 }
 
 #Preview("A380 · Lufthansa") {
-    ContentView(previewAircraft: .a380, previewA380Livery: .lufthansa)
+    ContentView(previewAircraft: .a380Lufthansa)
 }
 
 #Preview("A380 · White") {
-    ContentView(previewAircraft: .a380, previewA380Livery: .white)
+    ContentView(previewAircraft: .a380White)
 }
 
 #Preview("747-8 · Lufthansa") {

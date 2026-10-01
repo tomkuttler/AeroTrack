@@ -11,7 +11,7 @@ struct FlightList: View {
                 let flights = store.renderTracks(at: context.date).filter {
                     search.isEmpty || $0.flight.callsign.localizedStandardContains(search)
                         || $0.flight.registration.localizedStandardContains(search)
-                        || (store.isDemo && store.appearance(for: $0.flight).displayName.localizedStandardContains(search))
+                        || (store.isDemo && store.model(for: $0.flight).displayName.localizedStandardContains(search))
                 }
                 List {
                     Section {
@@ -24,7 +24,7 @@ struct FlightList: View {
                                     Image(systemName: "airplane").foregroundStyle(TrackerTheme.accent)
                                         .frame(width: 36, height: 36).background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text(store.isDemo ? store.appearance(for: track.flight).displayName : track.flight.callsign)
+                                        Text(store.isDemo ? store.model(for: track.flight).displayName : track.flight.callsign)
                                             .font(.headline).foregroundStyle(.white)
                                         Text("\(store.isDemo ? track.flight.callsign : track.flight.registration) · \(track.flight.aircraftType)")
                                             .font(.caption).foregroundStyle(.secondary)
@@ -136,10 +136,9 @@ struct DisplaySettings: View {
                         Text("White").tag(false)
                         Text("Lufthansa").tag(true)
                     }
-                    Picker("Live A380 paint", selection: $store.a380Livery) {
-                        ForEach(A380Livery.allCases) { livery in
-                            Text(livery.displayName).tag(livery)
-                        }
+                    Picker("Live A380 paint", selection: $store.useLufthansaA380) {
+                        Text("White").tag(false)
+                        Text("Lufthansa").tag(true)
                     }
                     Picker("Live 747-8 paint", selection: $store.useLufthansaB7478) {
                         Text("White").tag(false)

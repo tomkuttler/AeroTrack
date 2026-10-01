@@ -203,17 +203,17 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let ground = map.convert(pose.position.coordinate, toPointTo: map)
             var screen = ground
             var inFront = true
-            let appearance = useModels || showDemoLabels ? store.appearance(for: track.flight) : nil
-            if useModels, let projection, let appearance {
+            let model = useModels || showDemoLabels ? store.model(for: track.flight) : nil
+            if useModels, let projection, let model {
                 let p = projection.project(east: x, north: north, altitude: pose.altitude)
                 screen = CGPoint(x: p.x, y: p.y)
                 inFront = p.z > 0.001
                 let node: SCNNode
-                if let existing = nodes[track.id], existing.name == appearance.nodeName {
+                if let existing = nodes[track.id], existing.name == model.rawValue {
                     node = existing
                 } else {
                     nodes[track.id]?.removeFromParentNode()
-                    node = models.makeNode(for: appearance.kind, a380Livery: appearance.a380Livery)
+                    node = models.makeNode(for: model)
                     scene.rootNode.addChildNode(node)
                     nodes[track.id] = node
                 }
@@ -227,9 +227,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
             if inFront, screen.x.isFinite, screen.y.isFinite, bounds.insetBy(dx: -60, dy: -60).contains(screen) {
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
-                                     label: showDemoLabels ? (appearance?.displayName ?? track.flight.callsign) : track.flight.callsign,
+                                     label: showDemoLabels ? (model?.displayName ?? track.flight.callsign) : track.flight.callsign,
                                      selected: selected, isModel: useModels, showLabel: showDemoLabels,
-                                     labelOffset: showDemoLabels ? (appearance?.kind.isWidebody == true ? 47 : 24) : 35))
+                                     labelOffset: showDemoLabels ? (model?.isWidebody == true ? 47 : 24) : 35))
             }
         }
         SCNTransaction.commit()
