@@ -4,11 +4,11 @@
 
 The converter aligns the passenger 747-8 to +Y up and −Z nose at 76.30 m long. It merges compatible mesh parts, retains all 9,527 triangles and preserves the original livery textures. The interior surfaces use the app's lighting. [Lufthansa 747-8 dimensions](https://www.lufthansa.com/be/en/74q)
 
-The white variant uses the same mesh and UVs. Its exterior atlas repaints the navy tail and removes the airline titles, emblems and registration while preserving both rows of windows, doors, panel lines and engine artwork. Texture preparation uses ImageMagick.
+`../Runtime/B747-8.usdz` contains the shared mesh, UVs and white paint. The white exterior atlas preserves both rows of windows, doors, panel lines and engine artwork. `../Runtime/Liveries/B747-8-lufthansa/` contains the original exterior atlas and the override that applies it to the shared mesh. Both liveries share the interior atlas. Texture preparation uses ImageMagick.
 
 ```sh
 python3 Scripts/prepare_b747.py
 xcodegen generate
 ```
 
-`manifest.json` records the source hash, runtime bounds and mesh counts. [Model credits](../credits.md)
+`manifest.json` records the source hash, runtime bounds, mesh counts and the livery path. [Model credits](../credits.md)

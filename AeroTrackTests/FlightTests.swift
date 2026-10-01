@@ -475,7 +475,8 @@ struct AircraftAssetTests {
 
     @MainActor @Test func lufthansaPaintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {
         let library = AircraftModelLibrary()
-        func check(white whiteKind: AircraftModelKind, lufthansa lufthansaKind: AircraftModelKind, folder: String) throws {
+        func check(white whiteKind: AircraftModelKind, lufthansa lufthansaKind: AircraftModelKind, folder: String,
+                   fileExtension: String = "png") throws {
             let white = library.makeNode(for: whiteKind)
             let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
             let whitePaint = try #require(whiteGeometry.firstMaterial)
@@ -483,7 +484,7 @@ struct AircraftAssetTests {
 
             let lufthansa = library.makeNode(for: lufthansaKind)
             let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
-            let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
+            let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: fileExtension,
                                                                 subdirectory: folder))
             #expect(lufthansaPaint !== whitePaint)
             #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
@@ -492,6 +493,7 @@ struct AircraftAssetTests {
 
         try check(white: .a330White, lufthansa: .a330Lufthansa, folder: "Liveries/A330-lufthansa")
         try check(white: .a350, lufthansa: .a350Lufthansa, folder: "Liveries/A350-1000-lufthansa")
+        try check(white: .b7478White, lufthansa: .b7478Lufthansa, folder: "Liveries/B747-8-lufthansa", fileExtension: "jpg")
     }
 
     @MainActor @Test func a340LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {
@@ -550,7 +552,7 @@ struct AircraftAssetTests {
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900", "A350-1000", "A380"] {
+        for airframe in ["A319", "A320", "A320neo", "A321", "A330", "A340", "A350-900", "A350-1000", "A380", "B747-8"] {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")
             }
