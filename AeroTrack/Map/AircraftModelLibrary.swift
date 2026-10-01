@@ -127,6 +127,7 @@ final class AircraftModelLibrary {
     private lazy var b7478Airframe = loadAirframe("B747-8")
     private lazy var b7879Airframe = loadAirframe("B787-9")
     private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
+    private lazy var a320Lufthansa = loadLivery("A320-lufthansa", for: a320Airframe)
     private lazy var a320neoLufthansa = loadLivery("A320neo-lufthansa", for: a320neoAirframe)
     private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
     private lazy var a330Lufthansa = loadLivery("A330-lufthansa", for: a330Airframe)
@@ -136,18 +137,6 @@ final class AircraftModelLibrary {
     private lazy var a380Lufthansa = loadLivery("A380-lufthansa", for: a380Airframe)
     private lazy var b7478Lufthansa = loadLivery("B747-8-lufthansa", for: b7478Airframe)
     private lazy var b7879Lufthansa = loadLivery("B787-9-lufthansa", for: b7879Airframe, decals: "decals.usdz")
-
-    private lazy var a320Lufthansa: SCNNode? = {
-        guard let airframe = a320Airframe else { return nil }
-        do {
-            let paint = MaterialOverride(baseColor: "A320-lufthansa-basecolor.png")
-            return try applyingLivery(["M0": paint], in: "Liveries", to: airframe)
-        } catch {
-            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("A320 Lufthansa paint unavailable; using white: \(error.localizedDescription)")
-            return airframe
-        }
-    }()
 
     init(bundle: Bundle = .main) {
         self.bundle = bundle

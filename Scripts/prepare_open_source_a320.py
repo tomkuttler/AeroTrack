@@ -198,8 +198,8 @@ def generic_neo_paint(source, meshes, folder):
     return parts, {image_index: swatch.read_bytes()}, lufthansa
 
 
-def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, neo_livery=None,
-            lufthansa_texture=None, max_texture_size=None):
+def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name, livery_folder, neo=False,
+            max_texture_size=None):
     source = GLB(SOURCE / filename)
     meshes = source.meshes(skip_lines=True)
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
@@ -214,38 +214,30 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
 
     with tempfile.TemporaryDirectory(prefix="aerotrack-a320-") as folder:
         package = Path(folder) / runtime
-        overrides = None
-        if neo_livery:
-            visible, overrides, livery = generic_neo_paint(source, visible, package.parent)
-        elif lufthansa_texture:
+        livery = package.parent / livery_folder
+        livery.mkdir(parents=True)
+        if neo:
+            visible, overrides, recipe = generic_neo_paint(source, visible, package.parent)
+        else:
             overrides = a320_white_atlas(source, package.parent)
+            write_texture(source, 0, livery / "basecolor.png", normalize_png=True,
+                          max_texture_size=max_texture_size)
+            recipe = {"M0": {"baseColor": "basecolor.png"}}
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
                       texture_overrides=overrides)
-        if lufthansa_texture:
-            destination = RUNTIME / lufthansa_texture
-            texture = package.parent / destination.name
-            write_texture(source, 0, texture, normalize_png=True, max_texture_size=max_texture_size)
-            destination.parent.mkdir(exist_ok=True)
-            shutil.copyfile(texture, destination)
-        if neo_livery:
-            recipe = RUNTIME / neo_livery
-            recipe.parent.mkdir(parents=True, exist_ok=True)
-            recipe.write_text(json.dumps(livery, indent=2) + "\n")
+        (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
         shutil.copyfile(package, RUNTIME / runtime)
+        shutil.copytree(livery, RUNTIME / livery_folder, dirs_exist_ok=True)
 
     points = np.concatenate([mesh["p"] for mesh in visible])
-    record = dict(source=filename, displayName=display_name, sha256=hashlib.sha256(source.raw).hexdigest(),
-                  attribution=source.doc["asset"].get("extras"), runtime=runtime,
-                  sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
-                  omittedTransparentTriangles=omitted_triangles,
-                  triangles=sum(len(mesh["f"]) for mesh in visible), meshes=len(visible),
-                  sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
-                  bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()])
-    if lufthansa_texture:
-        record["liveryTextures"] = {"lufthansa": lufthansa_texture}
-    if neo_livery:
-        record["materialOverrides"] = {"lufthansa": neo_livery}
-    return record
+    return dict(source=filename, displayName=display_name, sha256=hashlib.sha256(source.raw).hexdigest(),
+                attribution=source.doc["asset"].get("extras"), runtime=runtime,
+                sourceTriangles=source_triangles, omittedLineSegments=source.omitted_lines,
+                omittedTransparentTriangles=omitted_triangles,
+                triangles=sum(len(mesh["f"]) for mesh in visible), meshes=len(visible),
+                sourceWorldPivot=pivot.tolist(), metersPerSourceUnit=scale,
+                bounds=[points.min(axis=0).tolist(), points.max(axis=0).tolist()],
+                materialOverrides={"lufthansa": str(Path(livery_folder) / "materials.json")})
 
 
 def main():
@@ -257,11 +249,11 @@ def main():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
         convert("A320_lufthansa.glb", "A320.usdz", (0.18, 0.28),
-                display_name="A320 · White", lufthansa_texture="Liveries/A320-lufthansa-basecolor.png",
+                display_name="A320 · White", livery_folder="Liveries/A320-lufthansa",
                 max_texture_size=2048),
         convert("A320neo_lufthansa.glb", "A320neo.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · White",
-                neo_livery="Liveries/A320neo-lufthansa/materials.json"),
+                livery_folder="Liveries/A320neo-lufthansa", neo=True),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:

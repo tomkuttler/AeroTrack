@@ -431,8 +431,8 @@ struct AircraftAssetTests {
         let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
         let lufthansa = library.makeNode(for: .importedA320Lufthansa)
-        let lufthansaTexture = try #require(Bundle.main.url(forResource: "A320-lufthansa-basecolor",
-                                                             withExtension: "png", subdirectory: "Liveries"))
+        let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
+                                                            subdirectory: "Liveries/A320-lufthansa"))
         var paintedParts = 0
         lufthansa.enumerateChildNodes { part, _ in
             guard let geometry = part.geometry else { return }

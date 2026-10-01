@@ -28,8 +28,8 @@
         18.785
       ]
     ],
-    "liveryTextures": {
-      "lufthansa": "Liveries/A320-lufthansa-basecolor.png"
+    "materialOverrides": {
+      "lufthansa": "Liveries/A320-lufthansa/materials.json"
     }
   },
   {

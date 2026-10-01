@@ -24,7 +24,7 @@ xcodegen generate
 
 The models are aligned to +Y up and −Z nose and uniformly scaled to 37.57 m. The conversion retains the landing gear and re-encodes grayscale and indexed PNGs as RGBA for SceneKit on iOS.
 
-`A320.usdz` contains the shared A320-200 mesh, original UVs, and white paint. The white atlas repaints the blue areas and removes the crane logos, titles and registration. AeroTrack applies `Liveries/A320-lufthansa-basecolor.png` to material `M0` when the Lufthansa livery is requested. The base-color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
+`A320.usdz` contains the shared A320-200 mesh, original UVs, and white paint. The white atlas repaints the blue areas and removes the crane logos, titles and registration. `Liveries/A320-lufthansa/` contains `basecolor.png` and a `materials.json` file that applies it to material `M0` when the Lufthansa livery is selected. The base-color, metallic/roughness and normal maps are downsampled to 2,048 pixels per side. The glTF ambient-occlusion map is omitted in the USDZ conversion.
 
 `A320neo.usdz` contains the shared A320neo mesh and white paint. The conversion removes CAD edge lines and fully transparent faces, then simplifies the remaining geometry with meshoptimizer. The runtime mesh has 43.3% fewer triangles and retains the windows, lights and landing gear. [meshoptimizer documentation](https://github.com/zeux/meshoptimizer/tree/master/js#simplifier)
 
