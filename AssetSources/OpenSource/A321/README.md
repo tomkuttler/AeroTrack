@@ -5,7 +5,7 @@
 | `A321_lufthansa.glb` | A321 · Generic | 78,824 | 49,982 |
 | `A321_lufthansa.glb` | A321 · Lufthansa | 78,824 | 49,982 |
 
-Both variants appear in **Try demo** and have named Xcode previews. Live `A321` flights default to Generic. **Display → Aircraft preview → Live A321 paint** applies the selected paint to all live A321 flights. Debug launch arguments `--demo --a321-generic` and `--demo --a321-lufthansa` focus the demo on the selected variant.
+Both variants appear in **Try demo** and have named Xcode previews. Live `A321` flights use Generic. Debug launch arguments `--demo --a321-generic` and `--demo --a321-lufthansa` focus the demo on the selected variant.
 
 ## Conversion
 

@@ -13,7 +13,7 @@ Start with [the asset folder guide](AssetSources/README.md) and the model-specif
 3. Open **Display** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
 5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
-6. Set independent liveries for live flights in **Display**. The Demo shows each bundled livery.
+6. Use **Try demo** to see each bundled livery. Live flights use White or Generic paint.
 7. Choose **Use live flight data** in Display to return to adsb.lol. The initial area is Frankfurt. Panning changes the center for the next scheduled 100 NM scan.
 
 The Debug launch argument `--demo` opens the full lineup. Model-specific launch arguments are documented in the asset folders. `ContentView.swift` also provides named Xcode previews.

@@ -102,57 +102,11 @@ struct DisplaySettings: View {
                 } header: { Text("Spatial orientation test") }
                 footer: { Text("Magnification changes the aircraft geometry only. Position, altitude and attitude retain their original values. Large models may intersect the ground or overlap nearby aircraft.") }
                 Section {
-                    Picker("Live A320 paint", selection: $store.useLufthansaA320) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A320neo paint", selection: $store.useLufthansaA320neo) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                } header: { Text("A320 models") }
-                Section {
-                    Picker("Live A319 paint", selection: $store.useLufthansaA319) {
-                        Text("Generic").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A321 paint", selection: $store.useLufthansaA321) {
-                        Text("Generic").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A330-300 paint", selection: $store.useLufthansaA330) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A340-600 paint", selection: $store.useLufthansaA340) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A350-900 paint", selection: $store.useLufthansaA350900) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A350-1000 paint", selection: $store.useLufthansaA350) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live A380 paint", selection: $store.useLufthansaA380) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live 747-8 paint", selection: $store.useLufthansaB7478) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
-                    Picker("Live 787-9 paint", selection: $store.useLufthansaB7879) {
-                        Text("White").tag(false)
-                        Text("Lufthansa").tag(true)
-                    }
                     Button("Show all demo aircraft", systemImage: "play.circle") {
                         store.showDemo()
                         dismiss()
                     }
-                } header: { Text("Aircraft preview") }
+                } header: { Text("Demo") }
                 footer: { Text("The demo shows one aircraft of each model and livery. Tap an aircraft to follow it.") }
                 Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")

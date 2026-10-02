@@ -28,25 +28,20 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     case b7879White
     case genericJet
 
-    init(icaoType: String, useLufthansaA321: Bool = false,
-         useLufthansaA319: Bool = false, useLufthansaA320neo: Bool = false,
-         useLufthansaA320: Bool = false, useLufthansaA330: Bool = false,
-         useLufthansaA340: Bool = false, useLufthansaA350: Bool = false,
-         useLufthansaA350900: Bool = false, useLufthansaA380: Bool = false, useLufthansaB7478: Bool = false,
-         useLufthansaB7879: Bool = false) {
+    init(icaoType: String) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "BCS3": self = .a220300
-        case "A319": self = useLufthansaA319 ? .a319Lufthansa : .a319
-        case "A320": self = useLufthansaA320 ? .importedA320Lufthansa : .importedA320
-        case "A20N": self = useLufthansaA320neo ? .a320neo : .a320neoWhite
-        case "A321": self = useLufthansaA321 ? .a321Lufthansa : .a321
-        case "A333": self = useLufthansaA330 ? .a330Lufthansa : .a330White
-        case "A346": self = useLufthansaA340 ? .a340Lufthansa : .a340White
-        case "A359": self = useLufthansaA350900 ? .a350900Lufthansa : .a350900White
-        case "A35K": self = useLufthansaA350 ? .a350Lufthansa : .a350
-        case "A388": self = useLufthansaA380 ? .a380Lufthansa : .a380White
-        case "B748": self = useLufthansaB7478 ? .b7478Lufthansa : .b7478White
-        case "B789": self = useLufthansaB7879 ? .b7879Lufthansa : .b7879White
+        case "A319": self = .a319
+        case "A320": self = .importedA320
+        case "A20N": self = .a320neoWhite
+        case "A321": self = .a321
+        case "A333": self = .a330White
+        case "A346": self = .a340White
+        case "A359": self = .a350900White
+        case "A35K": self = .a350
+        case "A388": self = .a380White
+        case "B748": self = .b7478White
+        case "B789": self = .b7879White
         default: self = .genericJet
         }
     }

@@ -259,8 +259,7 @@ struct AircraftAssetTests {
         #expect((lufthansa.firstMaterial?.diffuse.contents as? URL) == lufthansaAtlas)
     }
 
-    @MainActor @Test func livePreviewFocusesTheRequestedA380WithoutChangingLivePaint() async throws {
-        let savedPaint = UserDefaults.standard.string(forKey: "a380LiveryPreview")
+    @MainActor @Test func previewFocusesTheRequestedA380Livery() async throws {
         for kind in [AircraftModelKind.a380White, .a380Lufthansa] {
             let store = TrackerStore(previewAircraft: kind)
             #expect(store.isPreview && store.isDemo && store.isFollowing)
@@ -275,30 +274,22 @@ struct AircraftAssetTests {
             #expect(store.selected == nil && !store.isFollowing)
             #expect(store.renderTracks(at: .now).count == DemoFlights.modelsByID.count)
         }
-        #expect(UserDefaults.standard.string(forKey: "a380LiveryPreview") == savedPaint)
     }
 
-    @MainActor @Test func liveA380PaintUsesTheExistingSavedPreference() throws {
-        let defaults = UserDefaults.standard
-        let key = "a380LiveryPreview"
-        let saved = defaults.object(forKey: key)
-        defer {
-            if let saved { defaults.set(saved, forKey: key) }
-            else { defaults.removeObject(forKey: key) }
-        }
-        let preview = TrackerStore(previewAircraft: .a380White)
-        let flight = try #require(preview.selected?.flight)
-
-        defaults.removeObject(forKey: key)
-        #expect(TrackerStore().model(for: flight) == .a380Lufthansa)
-        defaults.set("white", forKey: key)
+    @MainActor @Test func liveFlightsUseOnlyWhiteOrGenericModels() {
         let live = TrackerStore()
-        #expect(live.model(for: flight) == .a380White)
-        live.useLufthansaA380 = true
-        #expect(live.model(for: flight) == .a380Lufthansa)
-        #expect(defaults.string(forKey: key) == "lufthansa")
-        live.useLufthansaA380 = false
-        #expect(defaults.string(forKey: key) == "white")
+        let expected: [String: AircraftModelKind] = [
+            "BCS3": .a220300, "A319": .a319, "A320": .importedA320, "A20N": .a320neoWhite,
+            "A321": .a321, "A333": .a330White, "A346": .a340White, "A359": .a350900White,
+            "A35K": .a350, "A388": .a380White, "B748": .b7478White, "B789": .b7879White, "B738": .genericJet
+        ]
+        let now = Date.now
+        let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
+        #expect(!live.isDemo)
+        #expect(Set(flights.map(\.aircraftType)) == Set(expected.keys))
+        for flight in flights {
+            #expect(live.model(for: flight) == expected[flight.aircraftType])
+        }
     }
 
     @MainActor @Test func demoStartsWithOneAircraftPerModelAndLivery() throws {
@@ -329,28 +320,17 @@ struct AircraftAssetTests {
 
     @Test func aircraftTypesSelectOnlyTheMatchingAirframe() {
         #expect(AircraftModelKind(icaoType: " a320\n") == .importedA320)
-        #expect(AircraftModelKind(icaoType: "A320", useLufthansaA320: true) == .importedA320Lufthansa)
         #expect(AircraftModelKind(icaoType: " a20n\n") == .a320neoWhite)
-        #expect(AircraftModelKind(icaoType: "A20N", useLufthansaA320neo: true) == .a320neo)
         #expect(AircraftModelKind(icaoType: " a319\n") == .a319)
-        #expect(AircraftModelKind(icaoType: "A319", useLufthansaA319: true) == .a319Lufthansa)
         #expect(AircraftModelKind(icaoType: " a321\n") == .a321)
-        #expect(AircraftModelKind(icaoType: "A321", useLufthansaA321: true) == .a321Lufthansa)
         #expect(AircraftModelKind(icaoType: " a333\n") == .a330White)
-        #expect(AircraftModelKind(icaoType: "A333", useLufthansaA330: true) == .a330Lufthansa)
         #expect(AircraftModelKind(icaoType: " a346\n") == .a340White)
-        #expect(AircraftModelKind(icaoType: "A346", useLufthansaA340: true) == .a340Lufthansa)
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a350)
-        #expect(AircraftModelKind(icaoType: "A35K", useLufthansaA350: true) == .a350Lufthansa)
         #expect(AircraftModelKind(icaoType: " a359\n") == .a350900White)
-        #expect(AircraftModelKind(icaoType: "A359", useLufthansaA350900: true) == .a350900Lufthansa)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380White)
-        #expect(AircraftModelKind(icaoType: "A388", useLufthansaA380: true) == .a380Lufthansa)
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478White)
-        #expect(AircraftModelKind(icaoType: "B748", useLufthansaB7478: true) == .b7478Lufthansa)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879White)
-        #expect(AircraftModelKind(icaoType: "B789", useLufthansaB7879: true) == .b7879Lufthansa)
         for type in ["BCS1", "A19N", "A21N", "A332", "A339", "A342", "A343", "A345",
                      "B738", "B744", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)

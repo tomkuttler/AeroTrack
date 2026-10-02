@@ -7,9 +7,9 @@
 | `A320neo_lufthansa.glb` | A320neo · Lufthansa | A20N | 283,262 | 160,724 |
 | `A320neo_lufthansa.glb` | A320neo · White | A20N | 283,262 | 160,724 |
 
-Tap **Try demo** or **Display → Aircraft preview → Show all demo aircraft** to see the variants alongside the other models and liveries. Select an aircraft on the map or in **Flights** to follow it. Each variant also has a named Xcode preview in `ContentView.swift`. In a Debug build, use `--demo` with `--a320-white`, `--a320-lufthansa`, `--a320neo-white`, or `--a320neo-lufthansa` to focus on that model.
+Tap **Try demo** or **Display → Demo → Show all demo aircraft** to see the variants alongside the other models and liveries. Select an aircraft on the map or in **Flights** to follow it. Each variant also has a named Xcode preview in `ContentView.swift`. In a Debug build, use `--demo` with `--a320-white`, `--a320-lufthansa`, `--a320neo-white`, or `--a320neo-lufthansa` to focus on that model.
 
-The white A320-200 is the default for live A320 flights. Use **Display → A320 models → Live A320 paint** to choose white or Lufthansa. Live A20N flights default to the white A320neo and use the paint selected under **Live A320neo paint**.
+Live `A320` and `A20N` flights use the white A320-200 and A320neo models, respectively.
 
 ## Conversion
 

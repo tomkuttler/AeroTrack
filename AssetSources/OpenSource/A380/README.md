@@ -4,9 +4,8 @@ The untouched downloads are `A380.glb` (white) and `A380_lufthansa.glb`, both cr
 
 ## In the app and previews
 
-- Live flights with ICAO type **A388** use the imported A380.
-- **Display → Aircraft preview → Live A380 paint** switches between White and Lufthansa for all live A388 flights.
-- Tap **Try demo** or **Display → Aircraft preview → Show all demo aircraft** to see both A380 liveries alongside the other models. Select either A380 on the map or in **Flights** to follow it. The demo makes no flight API requests.
+- Live `A388` flights use the white A380 model.
+- Tap **Try demo** or **Display → Demo → Show all demo aircraft** to see both A380 liveries alongside the other models. Select either A380 on the map or in **Flights** to follow it. The demo makes no flight API requests.
 - `ContentView.swift` has interactive Xcode previews named **A380 · Lufthansa** and **A380 · White**. They start in synthetic follow mode with rendering enabled and live flight polling disabled.
 - The debug launch argument `--demo` opens the full lineup. Add `--a380-white` or `--a380-lufthansa` to start focused on that aircraft.
 

@@ -17,65 +17,6 @@ final class TrackerStore {
     var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
     let isPreview: Bool
-    var useLufthansaA319 = UserDefaults.standard.bool(forKey: "useLufthansaA319") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA319, forKey: "useLufthansaA319") }
-        }
-    }
-    var useLufthansaA320 = UserDefaults.standard.bool(forKey: "useLufthansaA320") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA320, forKey: "useLufthansaA320") }
-        }
-    }
-    var useLufthansaA321 = UserDefaults.standard.bool(forKey: "useLufthansaA321") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA321, forKey: "useLufthansaA321") }
-        }
-    }
-    var useLufthansaA320neo = UserDefaults.standard.bool(forKey: "useLufthansaA320neo") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA320neo, forKey: "useLufthansaA320neo") }
-        }
-    }
-    var useLufthansaA330 = UserDefaults.standard.bool(forKey: "useLufthansaA330") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA330, forKey: "useLufthansaA330") }
-        }
-    }
-    var useLufthansaA340 = UserDefaults.standard.bool(forKey: "useLufthansaA340") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA340, forKey: "useLufthansaA340") }
-        }
-    }
-    var useLufthansaA350 = UserDefaults.standard.bool(forKey: "useLufthansaA350") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA350, forKey: "useLufthansaA350") }
-        }
-    }
-    var useLufthansaA350900 = UserDefaults.standard.bool(forKey: "useLufthansaA350900") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaA350900, forKey: "useLufthansaA350900") }
-        }
-    }
-    // Keep the saved string values and the Lufthansa default from earlier versions.
-    private static let a380PaintKey = "a380LiveryPreview"
-    var useLufthansaA380 = UserDefaults.standard.string(forKey: TrackerStore.a380PaintKey) != "white" {
-        didSet {
-            if !isPreview {
-                UserDefaults.standard.set(useLufthansaA380 ? "lufthansa" : "white", forKey: Self.a380PaintKey)
-            }
-        }
-    }
-    var useLufthansaB7478 = UserDefaults.standard.bool(forKey: "useLufthansaB7478") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaB7478, forKey: "useLufthansaB7478") }
-        }
-    }
-    var useLufthansaB7879 = UserDefaults.standard.bool(forKey: "useLufthansaB7879") {
-        didSet {
-            if !isPreview { UserDefaults.standard.set(useLufthansaB7879, forKey: "useLufthansaB7879") }
-        }
-    }
     var cameraDistance: Double = 180_000
     var cameraRevision = 0
     var queryCenter = GeoPoint.frankfurt
@@ -216,18 +157,7 @@ final class TrackerStore {
 
     func model(for flight: Flight) -> AircraftModelKind {
         if isDemo, let model = DemoFlights.modelsByID[flight.id] { return model }
-        return AircraftModelKind(icaoType: flight.aircraftType,
-                                 useLufthansaA321: useLufthansaA321,
-                                 useLufthansaA319: useLufthansaA319,
-                                 useLufthansaA320neo: useLufthansaA320neo,
-                                 useLufthansaA320: useLufthansaA320,
-                                 useLufthansaA330: useLufthansaA330,
-                                 useLufthansaA340: useLufthansaA340,
-                                 useLufthansaA350: useLufthansaA350,
-                                 useLufthansaA350900: useLufthansaA350900,
-                                 useLufthansaA380: useLufthansaA380,
-                                 useLufthansaB7478: useLufthansaB7478,
-                                 useLufthansaB7879: useLufthansaB7879)
+        return AircraftModelKind(icaoType: flight.aircraftType)
     }
 }
 

@@ -1,6 +1,6 @@
 # Imported A319
 
-The supplied `A319.glb` provides the geometry for **A319 · Generic** and **A319 · Lufthansa**. Both models appear in **Try demo**, in **Flights** while the demo is active, and as named Xcode previews. Live `A319` flights default to Generic. **Display → Aircraft preview → Live A319 paint** applies the selected variant to all live A319 flights.
+The supplied `A319.glb` provides the geometry for **A319 · Generic** and **A319 · Lufthansa**. Both models appear in **Try demo**, in **Flights** while the demo is active, and as named Xcode previews. Live `A319` flights use Generic.
 
 ## Conversion
 
