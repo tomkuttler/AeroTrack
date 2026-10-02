@@ -2,10 +2,10 @@
 
 | Source | Runtime model | Source triangles | Runtime triangles |
 | --- | --- | ---: | ---: |
-| `A321_lufthansa.glb` | A321 · Generic | 78,824 | 49,982 |
+| `A321_lufthansa.glb` | A321 · White | 78,824 | 49,982 |
 | `A321_lufthansa.glb` | A321 · Lufthansa | 78,824 | 49,982 |
 
-Both variants appear in **Try demo** and have named Xcode previews. Live `A321` flights use Generic. Debug launch arguments `--demo --a321-generic` and `--demo --a321-lufthansa` focus the demo on the selected variant.
+Both variants appear in **Try demo** and have named Xcode previews. Live `A321` flights use White. Debug launch arguments `--demo --a321-white` and `--demo --a321-lufthansa` focus the demo on the selected variant.
 
 ## Conversion
 
@@ -18,7 +18,7 @@ python3 Scripts/prepare_a321.py \
 xcodegen generate
 ```
 
-The converter aligns the source to +Y up and −Z nose, then scales it uniformly to 44.51 m. `../Runtime/A321.usdz` contains the shared mesh, UVs, and Generic paint. The Generic livery removes airline markings, sets paint roughness to `0.48`, and turns off emission on the painted surfaces. Textures are capped at 1,024 pixels per side. [Airbus A321ceo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321ceo)
+The converter aligns the source to +Y up and −Z nose, then scales it uniformly to 44.51 m. `../Runtime/A321.usdz` contains the shared mesh, UVs, and White paint. The White livery removes airline markings, sets paint roughness to `0.48`, and turns off emission on the painted surfaces. Textures are capped at 1,024 pixels per side. [Airbus A321ceo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321ceo)
 
 `../Runtime/Liveries/A321-lufthansa/` contains seven original paint textures and a `materials.json` file that restores the original roughness and emission on the named materials. The emissive materials reuse their base-color texture. Both liveries share the normal maps and mechanical details. Use `--reference-directory` to export full-detail reference USDZs for visual comparison.
 

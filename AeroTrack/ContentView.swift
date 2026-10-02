@@ -173,8 +173,8 @@ enum TrackerTheme {
     ContentView(previewAircraft: .a220300)
 }
 
-#Preview("A319 · Generic") {
-    ContentView(previewAircraft: .a319)
+#Preview("A319 · White") {
+    ContentView(previewAircraft: .a319White)
 }
 
 #Preview("A319 · Lufthansa") {
@@ -206,11 +206,11 @@ enum TrackerTheme {
 }
 
 #Preview("A320 · White") {
-    ContentView(previewAircraft: .importedA320)
+    ContentView(previewAircraft: .a320)
 }
 
 #Preview("A320 · Lufthansa") {
-    ContentView(previewAircraft: .importedA320Lufthansa)
+    ContentView(previewAircraft: .a320Lufthansa)
 }
 
 #Preview("A320neo · Lufthansa") {
@@ -221,8 +221,8 @@ enum TrackerTheme {
     ContentView(previewAircraft: .a320neoWhite)
 }
 
-#Preview("A321 · Generic") {
-    ContentView(previewAircraft: .a321)
+#Preview("A321 · White") {
+    ContentView(previewAircraft: .a321White)
 }
 
 #Preview("A321 · Lufthansa") {

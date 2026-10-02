@@ -4,13 +4,13 @@ import os
 
 enum AircraftModelKind: String, CaseIterable, Sendable {
     case a220300
-    case a319
+    case a319White
     case a319Lufthansa
-    case importedA320
-    case importedA320Lufthansa
+    case a320
+    case a320Lufthansa
     case a320neo
     case a320neoWhite
-    case a321
+    case a321White
     case a321Lufthansa
     case a330Lufthansa
     case a330White
@@ -31,10 +31,10 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     init(icaoType: String) {
         switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
         case "BCS3": self = .a220300
-        case "A319": self = .a319
-        case "A320": self = .importedA320
+        case "A319": self = .a319White
+        case "A320": self = .a320
         case "A20N": self = .a320neoWhite
-        case "A321": self = .a321
+        case "A321": self = .a321White
         case "A333": self = .a330White
         case "A346": self = .a340White
         case "A359": self = .a350900White
@@ -49,13 +49,13 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     var displayName: String {
         switch self {
         case .a220300: "A220-300 · White"
-        case .a319: "A319 · Generic"
+        case .a319White: "A319 · White"
         case .a319Lufthansa: "A319 · Lufthansa"
-        case .importedA320: "A320 · White"
-        case .importedA320Lufthansa: "A320 · Lufthansa"
+        case .a320: "A320 · White"
+        case .a320Lufthansa: "A320 · Lufthansa"
         case .a320neo: "A320neo · Lufthansa"
         case .a320neoWhite: "A320neo · White"
-        case .a321: "A321 · Generic"
+        case .a321White: "A321 · White"
         case .a321Lufthansa: "A321 · Lufthansa"
         case .a330Lufthansa: "A330-300 · Lufthansa"
         case .a330White: "A330-300 · White"
@@ -78,10 +78,10 @@ enum AircraftModelKind: String, CaseIterable, Sendable {
     var icaoType: String {
         switch self {
         case .a220300: "BCS3"
-        case .a319, .a319Lufthansa: "A319"
-        case .importedA320, .importedA320Lufthansa: "A320"
+        case .a319White, .a319Lufthansa: "A319"
+        case .a320, .a320Lufthansa: "A320"
         case .a320neo, .a320neoWhite: "A20N"
-        case .a321, .a321Lufthansa: "A321"
+        case .a321White, .a321Lufthansa: "A321"
         case .a330Lufthansa, .a330White: "A333"
         case .a340Lufthansa, .a340White: "A346"
         case .a350900Lufthansa, .a350900White: "A359"
@@ -140,13 +140,13 @@ final class AircraftModelLibrary {
     func makeNode(for kind: AircraftModelKind) -> SCNNode {
         let template = switch kind {
         case .a220300: a220300Airframe
-        case .a319: a319Airframe
+        case .a319White: a319Airframe
         case .a319Lufthansa: a319Lufthansa
-        case .importedA320: a320Airframe
-        case .importedA320Lufthansa: a320Lufthansa
+        case .a320: a320Airframe
+        case .a320Lufthansa: a320Lufthansa
         case .a320neoWhite: a320neoAirframe
         case .a320neo: a320neoLufthansa
-        case .a321: a321Airframe
+        case .a321White: a321Airframe
         case .a321Lufthansa: a321Lufthansa
         case .a330White: a330Airframe
         case .a330Lufthansa: a330Lufthansa

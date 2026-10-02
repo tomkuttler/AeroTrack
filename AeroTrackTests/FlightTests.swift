@@ -276,11 +276,11 @@ struct AircraftAssetTests {
         }
     }
 
-    @MainActor @Test func liveFlightsUseOnlyWhiteOrGenericModels() {
+    @MainActor @Test func liveFlightsUseWhiteModelsForSupportedAircraft() {
         let live = TrackerStore()
         let expected: [String: AircraftModelKind] = [
-            "BCS3": .a220300, "A319": .a319, "A320": .importedA320, "A20N": .a320neoWhite,
-            "A321": .a321, "A333": .a330White, "A346": .a340White, "A359": .a350900White,
+            "BCS3": .a220300, "A319": .a319White, "A320": .a320, "A20N": .a320neoWhite,
+            "A321": .a321White, "A333": .a330White, "A346": .a340White, "A359": .a350900White,
             "A35K": .a350, "A388": .a380White, "B748": .b7478White, "B789": .b7879White, "B738": .genericJet
         ]
         let now = Date.now
@@ -299,8 +299,8 @@ struct AircraftAssetTests {
 
         let tracks = store.renderTracks(at: .now)
         let models = tracks.map { store.model(for: $0.flight) }
-        let expected = Set(["importedA320", "importedA320Lufthansa", "a320neo", "a320neoWhite",
-                            "a319", "a319Lufthansa", "a321", "a321Lufthansa", "a330Lufthansa", "a330White",
+        let expected = Set(["a320", "a320Lufthansa", "a320neo", "a320neoWhite",
+                            "a319White", "a319Lufthansa", "a321White", "a321Lufthansa", "a330Lufthansa", "a330White",
                             "genericJet", "a380White", "a380Lufthansa", "a340White", "a340Lufthansa",
                             "a350", "a350Lufthansa", "a350900Lufthansa", "a350900White", "a220300",
                             "b7478Lufthansa", "b7478White", "b7879Lufthansa", "b7879White"])
@@ -308,7 +308,7 @@ struct AircraftAssetTests {
         #expect(Set(models.map(\.rawValue)) == expected)
         #expect(zip(tracks, models).allSatisfy { $0.flight.aircraftType == $1.icaoType })
 
-        let whiteA320 = try #require(tracks.first { store.model(for: $0.flight) == .importedA320 })
+        let whiteA320 = try #require(tracks.first { store.model(for: $0.flight) == .a320 })
         store.select(whiteA320.id)
         #expect(store.isFollowing && store.selected?.id == whiteA320.id)
         #expect(store.renderTracks(at: .now).map(\.id) == tracks.map(\.id))
@@ -319,10 +319,10 @@ struct AircraftAssetTests {
     }
 
     @Test func aircraftTypesSelectOnlyTheMatchingAirframe() {
-        #expect(AircraftModelKind(icaoType: " a320\n") == .importedA320)
+        #expect(AircraftModelKind(icaoType: " a320\n") == .a320)
         #expect(AircraftModelKind(icaoType: " a20n\n") == .a320neoWhite)
-        #expect(AircraftModelKind(icaoType: " a319\n") == .a319)
-        #expect(AircraftModelKind(icaoType: " a321\n") == .a321)
+        #expect(AircraftModelKind(icaoType: " a319\n") == .a319White)
+        #expect(AircraftModelKind(icaoType: " a321\n") == .a321White)
         #expect(AircraftModelKind(icaoType: " a333\n") == .a330White)
         #expect(AircraftModelKind(icaoType: " a346\n") == .a340White)
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a350)
@@ -343,13 +343,13 @@ struct AircraftAssetTests {
         renderer.autoenablesDefaultLighting = true
         let variants: [(AircraftModelKind, String, Float, Int)] = [
             (.a220300, "BCS3", 38.70, 27_526),
-            (.a319, "A319", 33.84, 55_554),
+            (.a319White, "A319", 33.84, 55_554),
             (.a319Lufthansa, "A319", 33.84, 55_554),
-            (.importedA320, "A320", 37.57, 37_078),
-            (.importedA320Lufthansa, "A320", 37.57, 37_078),
+            (.a320, "A320", 37.57, 37_078),
+            (.a320Lufthansa, "A320", 37.57, 37_078),
             (.a320neo, "A20N", 37.57, 160_724),
             (.a320neoWhite, "A20N", 37.57, 160_724),
-            (.a321, "A321", 44.51, 49_982),
+            (.a321White, "A321", 44.51, 49_982),
             (.a321Lufthansa, "A321", 44.51, 49_982),
             (.a330Lufthansa, "A333", 63.66, 2_040),
             (.a330White, "A333", 63.66, 2_040),
@@ -405,12 +405,12 @@ struct AircraftAssetTests {
 
     @MainActor @Test func a320LiveryDoesNotChangeTheWhiteAirframe() throws {
         let library = AircraftModelLibrary()
-        let white = library.makeNode(for: .importedA320)
+        let white = library.makeNode(for: .a320)
         let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
         let whitePaint = try #require(whiteGeometry.firstMaterial)
         let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
-        let lufthansa = library.makeNode(for: .importedA320Lufthansa)
+        let lufthansa = library.makeNode(for: .a320Lufthansa)
         let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
                                                             subdirectory: "Liveries/A320-lufthansa"))
         var paintedParts = 0
@@ -423,31 +423,31 @@ struct AircraftAssetTests {
         #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
         #expect(whiteTexture != lufthansaTexture)
 
-        let repeatLufthansa = library.makeNode(for: .importedA320Lufthansa)
+        let repeatLufthansa = library.makeNode(for: .a320Lufthansa)
         #expect(AircraftModelLibrary.airframeGeometry(in: lufthansa) === AircraftModelLibrary.airframeGeometry(in: repeatLufthansa))
     }
 
-    @MainActor @Test func a321LufthansaPaintPreservesTheGenericMaterials() throws {
+    @MainActor @Test func a321LufthansaPaintPreservesTheWhiteMaterials() throws {
         let library = AircraftModelLibrary()
-        let generic = library.makeNode(for: .a321)
-        let genericPaint = try #require(AircraftModelLibrary.airframeGeometry(in: generic)?.firstMaterial)
-        let genericTexture = try #require(genericPaint.diffuse.contents as? URL)
-        let genericRoughness = try #require(genericPaint.roughness.contents as? NSNumber)
+        let white = library.makeNode(for: .a321White)
+        let whitePaint = try #require(AircraftModelLibrary.airframeGeometry(in: white)?.firstMaterial)
+        let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
+        let whiteRoughness = try #require(whitePaint.roughness.contents as? NSNumber)
 
         let lufthansa = library.makeNode(for: .a321Lufthansa)
         let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
         let lufthansaTexture = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "png",
                                                             subdirectory: "Liveries/A321-lufthansa"))
         let lufthansaRoughness = try #require(lufthansaPaint.roughness.contents as? NSNumber)
-        #expect(lufthansaPaint !== genericPaint)
+        #expect(lufthansaPaint !== whitePaint)
         #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
         #expect((lufthansaPaint.emission.contents as? URL) == lufthansaTexture)
         #expect(abs(lufthansaRoughness.doubleValue - 0.11374088) < 0.000001)
-        #expect((lufthansaPaint.normal.contents as? URL) == (genericPaint.normal.contents as? URL))
+        #expect((lufthansaPaint.normal.contents as? URL) == (whitePaint.normal.contents as? URL))
 
-        let retained = try #require(AircraftModelLibrary.airframeGeometry(in: generic)?.firstMaterial)
-        #expect((retained.diffuse.contents as? URL) == genericTexture)
-        #expect((retained.roughness.contents as? NSNumber) == genericRoughness)
+        let retained = try #require(AircraftModelLibrary.airframeGeometry(in: white)?.firstMaterial)
+        #expect((retained.diffuse.contents as? URL) == whiteTexture)
+        #expect((retained.roughness.contents as? NSNumber) == whiteRoughness)
         #expect((retained.emission.contents as? URL) == nil)
     }
 
@@ -464,17 +464,17 @@ struct AircraftAssetTests {
             return textures
         }
 
-        let generic = library.makeNode(for: .a319)
-        let genericTextures = paintTextures(in: generic)
-        #expect(Set(genericTextures.keys) == Set(["M0", "M1"]))
-        #expect(Set(genericTextures.values).count == 1)
+        let white = library.makeNode(for: .a319White)
+        let whiteTextures = paintTextures(in: white)
+        #expect(Set(whiteTextures.keys) == Set(["M0", "M1"]))
+        #expect(Set(whiteTextures.values).count == 1)
 
         let folder = "Liveries/A319-lufthansa"
         let body = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png", subdirectory: folder))
         let doors = try #require(Bundle.main.url(forResource: "rear-doors-basecolor", withExtension: "png", subdirectory: folder))
         let lufthansa = library.makeNode(for: .a319Lufthansa)
         #expect(paintTextures(in: lufthansa) == ["M0": body, "M1": doors])
-        #expect(paintTextures(in: generic) == genericTextures)
+        #expect(paintTextures(in: white) == whiteTextures)
     }
 
     @MainActor @Test func lufthansaPaintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {

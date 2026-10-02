@@ -49,7 +49,7 @@ def write_lufthansa_paint(source, folder, repainted_images):
     (folder / "materials.json").write_text(json.dumps(overrides, indent=2) + "\n")
 
 
-def write_generic_airframe(source, meshes, package, atlases, *, max_texture_size=None):
+def write_white_airframe(source, meshes, package, atlases, *, max_texture_size=None):
     original_materials = source.doc["materials"]
     source.doc["materials"] = deepcopy(original_materials)
     try:
@@ -77,12 +77,11 @@ def convert(meshoptimizer, reference_directory):
         if reference_directory is not None:
             write_package(source, meshes, reference_directory / "lufthansa/A321-lufthansa.usdz",
                           normalize_png=True)
-            write_generic_airframe(source, meshes, reference_directory / "generic/A321-generic.usdz",
-                                   atlases)
+            write_white_airframe(source, meshes, reference_directory / "white/A321-white.usdz", atlases)
         meshes = merge_material_parts(meshes)
         simplify(meshes, meshoptimizer, preserve_livery=False, reduction=2)
         meshes = [mesh for mesh in meshes if len(mesh["f"])]
-        write_generic_airframe(source, meshes, package, atlases, max_texture_size=1024)
+        write_white_airframe(source, meshes, package, atlases, max_texture_size=1024)
         write_lufthansa_paint(source, Path(folder) / LUFTHANSA_PAINT, atlases)
         shutil.copyfile(package, RUNTIME / AIRFRAME)
         shutil.copytree(Path(folder) / LUFTHANSA_PAINT, RUNTIME / LUFTHANSA_PAINT, dirs_exist_ok=True)

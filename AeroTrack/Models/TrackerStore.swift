@@ -43,13 +43,13 @@ final class TrackerStore {
         if !isPreview, arguments.contains("--demo") {
             showDemo()
             if arguments.contains("--a220") { focusDemoAircraft(.a220300) }
-            if arguments.contains("--a319-generic") { focusDemoAircraft(.a319) }
+            if arguments.contains("--a319-white") || arguments.contains("--a319-generic") { focusDemoAircraft(.a319White) }
             if arguments.contains("--a319-lufthansa") { focusDemoAircraft(.a319Lufthansa) }
-            if arguments.contains("--a320-white") { focusDemoAircraft(.importedA320) }
-            if arguments.contains("--a320-lufthansa") { focusDemoAircraft(.importedA320Lufthansa) }
+            if arguments.contains("--a320-white") { focusDemoAircraft(.a320) }
+            if arguments.contains("--a320-lufthansa") { focusDemoAircraft(.a320Lufthansa) }
             if arguments.contains("--a320neo-white") { focusDemoAircraft(.a320neoWhite) }
             if arguments.contains("--a320neo-lufthansa") { focusDemoAircraft(.a320neo) }
-            if arguments.contains("--a321-generic") { focusDemoAircraft(.a321) }
+            if arguments.contains("--a321-white") || arguments.contains("--a321-generic") { focusDemoAircraft(.a321White) }
             if arguments.contains("--a321-lufthansa") { focusDemoAircraft(.a321Lufthansa) }
             if arguments.contains("--a330-lufthansa") { focusDemoAircraft(.a330Lufthansa) }
             if arguments.contains("--a330-white") { focusDemoAircraft(.a330White) }
@@ -165,8 +165,8 @@ enum DemoFlights {
     static let referenceAltitude = 1_500.0
 
     private static let models: [AircraftModelKind] = [
-        .a319, .a319Lufthansa, .a320neoWhite, .a320neo, .a321, .a321Lufthansa,
-        .importedA320, .importedA320Lufthansa, .a380White, .a380Lufthansa,
+        .a319White, .a319Lufthansa, .a320neoWhite, .a320neo, .a321White, .a321Lufthansa,
+        .a320, .a320Lufthansa, .a380White, .a380Lufthansa,
         .a330White, .a330Lufthansa, .a340White, .a340Lufthansa, .a350, .a350Lufthansa,
         .a350900White, .a350900Lufthansa, .b7478White, .b7478Lufthansa,
         .b7879White, .b7879Lufthansa, .a220300, .genericJet
