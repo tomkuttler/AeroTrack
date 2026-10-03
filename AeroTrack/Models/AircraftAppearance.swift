@@ -1,0 +1,149 @@
+import Foundation
+import os
+
+enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
+    // Declaration order is the order of airframes in the demo lineup.
+    case genericJet = "generic-jet"
+    case a220300 = "A220-300"
+    case a319 = "A319"
+    case a320 = "A320"
+    case a320neo = "A320neo"
+    case a321 = "A321"
+    case a330 = "A330"
+    case a340 = "A340"
+    case a3501000 = "A350-1000"
+    case a350900 = "A350-900"
+    case a380 = "A380"
+    case b7478 = "B747-8"
+    case b7879 = "B787-9"
+
+    private static let airframesByICAOType = Dictionary(uniqueKeysWithValues: allCases.map { ($0.icaoType, $0) })
+
+    init(icaoType: String) {
+        let type = icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        self = Self.airframesByICAOType[type] ?? .genericJet
+    }
+
+    var displayName: String {
+        switch self {
+        case .a330: "A330-300"
+        case .a340: "A340-600"
+        case .b7478: "747-8"
+        case .b7879: "787-9"
+        case .genericJet: "Generic jet model"
+        default: rawValue
+        }
+    }
+
+    var icaoType: String {
+        switch self {
+        case .a220300: "BCS3"
+        case .a319: "A319"
+        case .a320: "A320"
+        case .a320neo: "A20N"
+        case .a321: "A321"
+        case .a330: "A333"
+        case .a340: "A346"
+        case .a350900: "A359"
+        case .a3501000: "A35K"
+        case .a380: "A388"
+        case .b7478: "B748"
+        case .b7879: "B789"
+        case .genericJet: "B738"
+        }
+    }
+
+    var isWidebody: Bool {
+        switch self {
+        case .a330, .a340, .a350900, .a3501000, .a380, .b7478, .b7879: true
+        default: false
+        }
+    }
+}
+
+struct AircraftAppearance: Hashable, Sendable {
+    let airframe: AircraftModelKind
+    // The airframe USDZ supplies the default white paint.
+    let liveryID: String?
+
+    init(airframe: AircraftModelKind, liveryID: String? = nil) {
+        self.airframe = airframe
+        self.liveryID = liveryID
+    }
+
+    var id: String {
+        let name = airframe.rawValue.lowercased()
+        return airframe == .genericJet ? name : "\(name)-\(liveryID ?? "white")"
+    }
+
+    func displayName(in catalog: LiveryCatalog = .bundled) -> String {
+        guard airframe != .genericJet else { return airframe.displayName }
+        return "\(airframe.displayName) · \(catalog.entry(for: self)?.displayName ?? "White")"
+    }
+}
+
+struct LiveryCatalog: Sendable {
+    struct Entry: Decodable, Sendable {
+        let airframe: AircraftModelKind
+        let id: String
+        let displayName: String
+        // Relative to Liveries. Textures and decals are relative to this file.
+        let materials: String
+        let decals: String?
+
+        var appearance: AircraftAppearance { .init(airframe: airframe, liveryID: id) }
+    }
+
+    static let bundled = LiveryCatalog(bundle: .main)
+    let entries: [Entry]
+    private let entriesByAppearance: [AircraftAppearance: Entry]
+
+    init(bundle: Bundle) {
+        do {
+            guard let url = bundle.url(forResource: "catalog", withExtension: "json", subdirectory: "Liveries") else {
+                throw CatalogError.missingCatalog
+            }
+            try self.init(data: Data(contentsOf: url))
+        } catch {
+            Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
+                .error("Livery catalog unavailable; using base paint: \(error.localizedDescription)")
+            self.init(entries: [], entriesByAppearance: [:])
+        }
+    }
+
+    init(data: Data) throws {
+        let entries = try JSONDecoder().decode([Entry].self, from: data)
+        var entriesByAppearance: [AircraftAppearance: Entry] = [:]
+        for entry in entries {
+            guard entry.airframe != .genericJet, entry.id != "white",
+                  entry.id.range(of: "^[a-z0-9]+(-[a-z0-9]+)*$", options: .regularExpression) != nil else {
+                throw CatalogError.invalidLivery(entry.appearance.id)
+            }
+            if entriesByAppearance.updateValue(entry, forKey: entry.appearance) != nil {
+                throw CatalogError.duplicateLivery(entry.appearance.id)
+            }
+        }
+        self.init(entries: entries, entriesByAppearance: entriesByAppearance)
+    }
+
+    private init(entries: [Entry], entriesByAppearance: [AircraftAppearance: Entry]) {
+        self.entries = entries
+        self.entriesByAppearance = entriesByAppearance
+    }
+
+    func entry(for appearance: AircraftAppearance) -> Entry? { entriesByAppearance[appearance] }
+
+    private enum CatalogError: LocalizedError {
+        case missingCatalog
+        case invalidLivery(String)
+        case duplicateLivery(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .missingCatalog: "Missing Liveries/catalog.json"
+            case .invalidLivery(let id): "Invalid livery ID: \(id)"
+            case .duplicateLivery(let id): "Duplicate livery: \(id)"
+            }
+        }
+    }
+}

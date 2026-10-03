@@ -18,7 +18,15 @@ The app uses imported aircraft models and their liveries from the OpenSource fol
 
 The app uses dedicated models for `BCS3`, `A319`, `A320`, `A20N`, `A321`, `A333`, `A346`, `A359`, `A35K`, `A388`, `B748` and `B789`. Unsupported types use the procedural generic jet. Live flights use the White model for their aircraft type. **Try demo** shows one aircraft of each model and livery on the map. Select an aircraft on the map or in **Flights** to follow it. `ContentView.swift` provides named Xcode previews for the lineup and individual models.
 
-For another model, create a folder under `OpenSource/` for its aircraft type and retain the original download. Prefer a self-contained GLB; keep any companion textures, source page, author and supplied license/credits with it. New files still require inspection, conversion and type/paint selection code before appearing in the app. Do not feed an unrelated source into the A320 or A380 converters without adapting their input assumptions and output names.
+## Adding a livery
+
+Put the material recipe and textures in a folder under [OpenSource/Runtime/Liveries/](OpenSource/Runtime/Liveries/). The recipe uses the existing airframe’s UV layout and material slot names. Add an entry to [catalog.json](OpenSource/Runtime/Liveries/catalog.json) with the airframe ID, a lowercase livery ID, its display name, and the path to the material recipe relative to `Liveries/`. The optional `decals` filename and any texture filenames are relative to the recipe’s folder.
+
+The demo picks up the new entry automatically. In debug builds, use `--demo --a320-<livery-id>` to focus on the new paint for an A320. Live flights continue to use White.
+
+## Adding an airframe
+
+For another model, create a folder under `OpenSource/` for its aircraft type and retain the original download. Prefer a self-contained GLB; keep any companion textures, source page, author and supplied license/credits with it. A new airframe requires inspection, conversion and an entry in `AircraftModelKind`. Do not feed an unrelated source into the A320 or A380 converters without adapting their input assumptions and output names.
 
 `project.yml` bundles the final USDZ files from `OpenSource/Runtime/`. Source GLBs, references, documentation and the archived AI assets are outside the app bundle. [Model attribution](OpenSource/credits.md) is also displayed in the app's About sheet.
 

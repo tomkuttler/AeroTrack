@@ -94,7 +94,7 @@ def split_cockpit(mesh, atlas_size):
 
 def main():
     filename = "A220.glb"
-    runtime = "A220-300-white.usdz"
+    runtime = "A220-300.usdz"
     source = GLB(SOURCE / filename)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)

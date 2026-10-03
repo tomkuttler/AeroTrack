@@ -4,7 +4,7 @@ struct ContentView: View {
     @State private var store: TrackerStore
     @Environment(\.scenePhase) private var scenePhase
 
-    init(previewAircraft: AircraftModelKind? = nil, previewDemo: Bool = false) {
+    init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
         _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft, previewDemo: previewDemo))
     }
 
@@ -138,93 +138,93 @@ enum TrackerTheme {
 }
 
 #Preview("A330-300 · Lufthansa") {
-    ContentView(previewAircraft: .a330Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a330, liveryID: "lufthansa"))
 }
 
 #Preview("A330-300 · White") {
-    ContentView(previewAircraft: .a330White)
+    ContentView(previewAircraft: .init(airframe: .a330))
 }
 
 #Preview("A340-600 · Lufthansa") {
-    ContentView(previewAircraft: .a340Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a340, liveryID: "lufthansa"))
 }
 
 #Preview("A340-600 · White") {
-    ContentView(previewAircraft: .a340White)
+    ContentView(previewAircraft: .init(airframe: .a340))
 }
 
 #Preview("A350-900 · Lufthansa") {
-    ContentView(previewAircraft: .a350900Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a350900, liveryID: "lufthansa"))
 }
 
 #Preview("A350-900 · White") {
-    ContentView(previewAircraft: .a350900White)
+    ContentView(previewAircraft: .init(airframe: .a350900))
 }
 
 #Preview("A350-1000 · White") {
-    ContentView(previewAircraft: .a350)
+    ContentView(previewAircraft: .init(airframe: .a3501000))
 }
 
 #Preview("A350-1000 · Lufthansa") {
-    ContentView(previewAircraft: .a350Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a3501000, liveryID: "lufthansa"))
 }
 
 #Preview("A220-300 · White") {
-    ContentView(previewAircraft: .a220300)
+    ContentView(previewAircraft: .init(airframe: .a220300))
 }
 
 #Preview("A319 · White") {
-    ContentView(previewAircraft: .a319White)
+    ContentView(previewAircraft: .init(airframe: .a319))
 }
 
 #Preview("A319 · Lufthansa") {
-    ContentView(previewAircraft: .a319Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a319, liveryID: "lufthansa"))
 }
 
 #Preview("A380 · Lufthansa") {
-    ContentView(previewAircraft: .a380Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a380, liveryID: "lufthansa"))
 }
 
 #Preview("A380 · White") {
-    ContentView(previewAircraft: .a380White)
+    ContentView(previewAircraft: .init(airframe: .a380))
 }
 
 #Preview("747-8 · Lufthansa") {
-    ContentView(previewAircraft: .b7478Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .b7478, liveryID: "lufthansa"))
 }
 
 #Preview("747-8 · White") {
-    ContentView(previewAircraft: .b7478White)
+    ContentView(previewAircraft: .init(airframe: .b7478))
 }
 
 #Preview("787-9 · Lufthansa") {
-    ContentView(previewAircraft: .b7879Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .b7879, liveryID: "lufthansa"))
 }
 
 #Preview("787-9 · White") {
-    ContentView(previewAircraft: .b7879White)
+    ContentView(previewAircraft: .init(airframe: .b7879))
 }
 
 #Preview("A320 · White") {
-    ContentView(previewAircraft: .a320)
+    ContentView(previewAircraft: .init(airframe: .a320))
 }
 
 #Preview("A320 · Lufthansa") {
-    ContentView(previewAircraft: .a320Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a320, liveryID: "lufthansa"))
 }
 
 #Preview("A320neo · Lufthansa") {
-    ContentView(previewAircraft: .a320neo)
+    ContentView(previewAircraft: .init(airframe: .a320neo, liveryID: "lufthansa"))
 }
 
 #Preview("A320neo · White") {
-    ContentView(previewAircraft: .a320neoWhite)
+    ContentView(previewAircraft: .init(airframe: .a320neo))
 }
 
 #Preview("A321 · White") {
-    ContentView(previewAircraft: .a321White)
+    ContentView(previewAircraft: .init(airframe: .a321))
 }
 
 #Preview("A321 · Lufthansa") {
-    ContentView(previewAircraft: .a321Lufthansa)
+    ContentView(previewAircraft: .init(airframe: .a321, liveryID: "lufthansa"))
 }

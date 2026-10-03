@@ -26,7 +26,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private let scene = SCNScene()
     private let camera = SCNNode()
     private let models = AircraftModelLibrary()
-    private var nodes: [String: SCNNode] = [:]
+    private var nodes: [String: (appearance: AircraftAppearance, node: SCNNode)] = [:]
     private var displayLink: CADisplayLink?
     private var displayTarget: DisplayTarget?
     private var userMovedMap = false
@@ -191,7 +191,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
 
         let ids = Set(tracks.map(\.id))
-        for id in Array(nodes.keys) where !ids.contains(id) { nodes.removeValue(forKey: id)?.removeFromParentNode() }
+        for id in Array(nodes.keys) where !ids.contains(id) { nodes.removeValue(forKey: id)?.node.removeFromParentNode() }
         var markers: [AircraftHUDView.Marker] = []
         let showDemoLabels = store.isDemoOverview
         for track in tracks {
@@ -203,19 +203,19 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let ground = map.convert(pose.position.coordinate, toPointTo: map)
             var screen = ground
             var inFront = true
-            let model = useModels || showDemoLabels ? store.model(for: track.flight) : nil
-            if useModels, let projection, let model {
+            let appearance = useModels || showDemoLabels ? store.appearance(for: track.flight) : nil
+            if useModels, let projection, let appearance {
                 let p = projection.project(east: x, north: north, altitude: pose.altitude)
                 screen = CGPoint(x: p.x, y: p.y)
                 inFront = p.z > 0.001
                 let node: SCNNode
-                if let existing = nodes[track.id], existing.name == model.rawValue {
-                    node = existing
+                if let existing = nodes[track.id], existing.appearance == appearance {
+                    node = existing.node
                 } else {
-                    nodes[track.id]?.removeFromParentNode()
-                    node = models.makeNode(for: model)
+                    nodes[track.id]?.node.removeFromParentNode()
+                    node = models.makeNode(for: appearance)
                     scene.rootNode.addChildNode(node)
-                    nodes[track.id] = node
+                    nodes[track.id] = (appearance, node)
                 }
                 node.simdPosition = SIMD3(Float(x), Float(pose.altitude), Float(-north))
                 node.simdOrientation = simd_quatf(angle: Float(-pose.heading.radians), axis: SIMD3(0, 1, 0))
@@ -227,9 +227,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
             if inFront, screen.x.isFinite, screen.y.isFinite, bounds.insetBy(dx: -60, dy: -60).contains(screen) {
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
-                                     label: showDemoLabels ? (model?.displayName ?? track.flight.callsign) : track.flight.callsign,
+                                     label: showDemoLabels ? (appearance?.displayName() ?? track.flight.callsign) : track.flight.callsign,
                                      selected: selected, isModel: useModels, showLabel: showDemoLabels,
-                                     labelOffset: showDemoLabels ? (model?.isWidebody == true ? 47 : 24) : 35))
+                                     labelOffset: showDemoLabels ? (appearance?.airframe.isWidebody == true ? 47 : 24) : 35))
             }
         }
         SCNTransaction.commit()

@@ -2,171 +2,42 @@ import Foundation
 import SceneKit
 import os
 
-enum AircraftModelKind: String, CaseIterable, Sendable {
-    case a220300
-    case a319White
-    case a319Lufthansa
-    case a320
-    case a320Lufthansa
-    case a320neo
-    case a320neoWhite
-    case a321White
-    case a321Lufthansa
-    case a330Lufthansa
-    case a330White
-    case a340Lufthansa
-    case a340White
-    case a350900Lufthansa
-    case a350900White
-    case a350
-    case a350Lufthansa
-    case a380White
-    case a380Lufthansa
-    case b7478Lufthansa
-    case b7478White
-    case b7879Lufthansa
-    case b7879White
-    case genericJet
-
-    init(icaoType: String) {
-        switch icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() {
-        case "BCS3": self = .a220300
-        case "A319": self = .a319White
-        case "A320": self = .a320
-        case "A20N": self = .a320neoWhite
-        case "A321": self = .a321White
-        case "A333": self = .a330White
-        case "A346": self = .a340White
-        case "A359": self = .a350900White
-        case "A35K": self = .a350
-        case "A388": self = .a380White
-        case "B748": self = .b7478White
-        case "B789": self = .b7879White
-        default: self = .genericJet
-        }
-    }
-
-    var displayName: String {
-        switch self {
-        case .a220300: "A220-300 · White"
-        case .a319White: "A319 · White"
-        case .a319Lufthansa: "A319 · Lufthansa"
-        case .a320: "A320 · White"
-        case .a320Lufthansa: "A320 · Lufthansa"
-        case .a320neo: "A320neo · Lufthansa"
-        case .a320neoWhite: "A320neo · White"
-        case .a321White: "A321 · White"
-        case .a321Lufthansa: "A321 · Lufthansa"
-        case .a330Lufthansa: "A330-300 · Lufthansa"
-        case .a330White: "A330-300 · White"
-        case .a340Lufthansa: "A340-600 · Lufthansa"
-        case .a340White: "A340-600 · White"
-        case .a350900Lufthansa: "A350-900 · Lufthansa"
-        case .a350900White: "A350-900 · White"
-        case .a350: "A350-1000 · White"
-        case .a350Lufthansa: "A350-1000 · Lufthansa"
-        case .a380White: "A380 · White"
-        case .a380Lufthansa: "A380 · Lufthansa"
-        case .b7478Lufthansa: "747-8 · Lufthansa"
-        case .b7478White: "747-8 · White"
-        case .b7879Lufthansa: "787-9 · Lufthansa"
-        case .b7879White: "787-9 · White"
-        case .genericJet: "Generic jet model"
-        }
-    }
-
-    var icaoType: String {
-        switch self {
-        case .a220300: "BCS3"
-        case .a319White, .a319Lufthansa: "A319"
-        case .a320, .a320Lufthansa: "A320"
-        case .a320neo, .a320neoWhite: "A20N"
-        case .a321White, .a321Lufthansa: "A321"
-        case .a330Lufthansa, .a330White: "A333"
-        case .a340Lufthansa, .a340White: "A346"
-        case .a350900Lufthansa, .a350900White: "A359"
-        case .a350, .a350Lufthansa: "A35K"
-        case .a380White, .a380Lufthansa: "A388"
-        case .b7478Lufthansa, .b7478White: "B748"
-        case .b7879Lufthansa, .b7879White: "B789"
-        case .genericJet: "B738"
-        }
-    }
-
-    var isWidebody: Bool {
-        switch self {
-        case .a330Lufthansa, .a330White, .a340Lufthansa, .a340White,
-             .a350900Lufthansa, .a350900White, .a350, .a350Lufthansa, .a380White, .a380Lufthansa,
-             .b7478Lufthansa, .b7478White, .b7879Lufthansa, .b7879White: true
-        default: false
-        }
-    }
-}
-
 /// Flight nodes clone cached templates and share their geometry and materials.
 @MainActor
 final class AircraftModelLibrary {
     private let bundle: Bundle
+    private let catalog: LiveryCatalog
     private let genericJet = AircraftModel.make()
+    private var airframeTemplates: [AircraftModelKind: SCNNode] = [:]
+    private var liveryTemplates: [AircraftAppearance: SCNNode] = [:]
 
-    private lazy var a220300Airframe = loadAirframe("A220-300-white")
-    private lazy var a319Airframe = loadAirframe("A319")
-    private lazy var a320Airframe = loadAirframe("A320")
-    private lazy var a320neoAirframe = loadAirframe("A320neo")
-    private lazy var a321Airframe = loadAirframe("A321")
-    private lazy var a330Airframe = loadAirframe("A330")
-    private lazy var a340Airframe = loadAirframe("A340")
-    private lazy var a350900Airframe = loadAirframe("A350-900")
-    private lazy var a3501000Airframe = loadAirframe("A350-1000")
-    private lazy var a380Airframe = loadAirframe("A380")
-    private lazy var b7478Airframe = loadAirframe("B747-8")
-    private lazy var b7879Airframe = loadAirframe("B787-9")
-    private lazy var a319Lufthansa = loadLivery("A319-lufthansa", for: a319Airframe)
-    private lazy var a320Lufthansa = loadLivery("A320-lufthansa", for: a320Airframe)
-    private lazy var a320neoLufthansa = loadLivery("A320neo-lufthansa", for: a320neoAirframe)
-    private lazy var a321Lufthansa = loadLivery("A321-lufthansa", for: a321Airframe)
-    private lazy var a330Lufthansa = loadLivery("A330-lufthansa", for: a330Airframe)
-    private lazy var a340Lufthansa = loadLivery("A340-lufthansa", for: a340Airframe)
-    private lazy var a350900Lufthansa = loadLivery("A350-900-lufthansa", for: a350900Airframe, decals: "decals.usdz")
-    private lazy var a3501000Lufthansa = loadLivery("A350-1000-lufthansa", for: a3501000Airframe)
-    private lazy var a380Lufthansa = loadLivery("A380-lufthansa", for: a380Airframe)
-    private lazy var b7478Lufthansa = loadLivery("B747-8-lufthansa", for: b7478Airframe)
-    private lazy var b7879Lufthansa = loadLivery("B787-9-lufthansa", for: b7879Airframe, decals: "decals.usdz")
-
-    init(bundle: Bundle = .main) {
+    init(bundle: Bundle = .main, catalog: LiveryCatalog? = nil) {
         self.bundle = bundle
+        self.catalog = catalog ?? (bundle.bundleURL == Bundle.main.bundleURL ? .bundled : LiveryCatalog(bundle: bundle))
     }
 
-    func makeNode(for kind: AircraftModelKind) -> SCNNode {
-        let template = switch kind {
-        case .a220300: a220300Airframe
-        case .a319White: a319Airframe
-        case .a319Lufthansa: a319Lufthansa
-        case .a320: a320Airframe
-        case .a320Lufthansa: a320Lufthansa
-        case .a320neoWhite: a320neoAirframe
-        case .a320neo: a320neoLufthansa
-        case .a321White: a321Airframe
-        case .a321Lufthansa: a321Lufthansa
-        case .a330White: a330Airframe
-        case .a330Lufthansa: a330Lufthansa
-        case .a340White: a340Airframe
-        case .a340Lufthansa: a340Lufthansa
-        case .a350900White: a350900Airframe
-        case .a350900Lufthansa: a350900Lufthansa
-        case .a350: a3501000Airframe
-        case .a350Lufthansa: a3501000Lufthansa
-        case .a380White: a380Airframe
-        case .a380Lufthansa: a380Lufthansa
-        case .b7478White: b7478Airframe
-        case .b7478Lufthansa: b7478Lufthansa
-        case .b7879White: b7879Airframe
-        case .b7879Lufthansa: b7879Lufthansa
-        case .genericJet: genericJet
-        }
-        let node = (template ?? genericJet).clone()
-        node.name = kind.rawValue
+    func makeNode(for appearance: AircraftAppearance) -> SCNNode {
+        let template = template(for: appearance)
+        let node = template.clone()
+        node.name = appearance.id
         return node
+    }
+
+    private func template(for appearance: AircraftAppearance) -> SCNNode {
+        let airframe = airframeTemplate(for: appearance.airframe)
+        guard airframe !== genericJet, let entry = catalog.entry(for: appearance) else { return airframe }
+        if let cached = liveryTemplates[appearance] { return cached }
+        let painted = loadLivery(entry, for: airframe)
+        liveryTemplates[appearance] = painted
+        return painted
+    }
+
+    private func airframeTemplate(for kind: AircraftModelKind) -> SCNNode {
+        guard kind != .genericJet else { return genericJet }
+        if let cached = airframeTemplates[kind] { return cached }
+        let airframe = loadAirframe(kind.rawValue) ?? genericJet
+        airframeTemplates[kind] = airframe
+        return airframe
     }
 
     static func airframeGeometry(in node: SCNNode) -> SCNGeometry? {
@@ -185,21 +56,22 @@ final class AircraftModelLibrary {
         var emissionUsesBaseColor: Bool?
     }
 
-    private func loadLivery(_ name: String, for airframe: SCNNode?, decals: String? = nil) -> SCNNode? {
-        guard let airframe else { return nil }
+    private func loadLivery(_ entry: LiveryCatalog.Entry, for airframe: SCNNode) -> SCNNode {
         do {
-            let folder = "Liveries/\(name)"
-            let recipe = try liveryResource("materials.json", in: folder)
+            let path = entry.materials as NSString
+            let subdirectory = path.deletingLastPathComponent
+            let folder = subdirectory.isEmpty ? "Liveries" : "Liveries/\(subdirectory)"
+            let recipe = try liveryResource(path.lastPathComponent, in: folder)
             let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
             let painted = try applyingLivery(overrides, in: folder, to: airframe)
-            if let decals {
+            if let decals = entry.decals {
                 let url = try liveryResource(decals, in: folder)
                 painted.addChildNode(try Self.loadScene(at: url))
             }
             return painted
         } catch {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("\(name) paint unavailable; using base paint: \(error.localizedDescription)")
+                .error("\(entry.appearance.id) paint unavailable; using base paint: \(error.localizedDescription)")
             return airframe
         }
     }

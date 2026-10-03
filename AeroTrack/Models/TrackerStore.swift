@@ -32,7 +32,7 @@ final class TrackerStore {
     private let service = ADSBService.shared
     static let modelThreshold: Double = 70_000
 
-    init(previewAircraft: AircraftModelKind? = nil, previewDemo: Bool = false) {
+    init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
         isPreview = previewDemo || previewAircraft != nil
         if isPreview {
             showDemo()
@@ -42,29 +42,9 @@ final class TrackerStore {
         let arguments = ProcessInfo.processInfo.arguments
         if !isPreview, arguments.contains("--demo") {
             showDemo()
-            if arguments.contains("--a220") { focusDemoAircraft(.a220300) }
-            if arguments.contains("--a319-white") || arguments.contains("--a319-generic") { focusDemoAircraft(.a319White) }
-            if arguments.contains("--a319-lufthansa") { focusDemoAircraft(.a319Lufthansa) }
-            if arguments.contains("--a320-white") { focusDemoAircraft(.a320) }
-            if arguments.contains("--a320-lufthansa") { focusDemoAircraft(.a320Lufthansa) }
-            if arguments.contains("--a320neo-white") { focusDemoAircraft(.a320neoWhite) }
-            if arguments.contains("--a320neo-lufthansa") { focusDemoAircraft(.a320neo) }
-            if arguments.contains("--a321-white") || arguments.contains("--a321-generic") { focusDemoAircraft(.a321White) }
-            if arguments.contains("--a321-lufthansa") { focusDemoAircraft(.a321Lufthansa) }
-            if arguments.contains("--a330-lufthansa") { focusDemoAircraft(.a330Lufthansa) }
-            if arguments.contains("--a330-white") { focusDemoAircraft(.a330White) }
-            if arguments.contains("--a340-lufthansa") { focusDemoAircraft(.a340Lufthansa) }
-            if arguments.contains("--a340-white") { focusDemoAircraft(.a340White) }
-            if arguments.contains("--a350") { focusDemoAircraft(.a350) }
-            if arguments.contains("--a350-lufthansa") { focusDemoAircraft(.a350Lufthansa) }
-            if arguments.contains("--a350-900-lufthansa") { focusDemoAircraft(.a350900Lufthansa) }
-            if arguments.contains("--a350-900-white") { focusDemoAircraft(.a350900White) }
-            if arguments.contains("--a380-white") { focusDemoAircraft(.a380White) }
-            if arguments.contains("--a380-lufthansa") { focusDemoAircraft(.a380Lufthansa) }
-            if arguments.contains("--b747-8-lufthansa") { focusDemoAircraft(.b7478Lufthansa) }
-            if arguments.contains("--b747-8-white") { focusDemoAircraft(.b7478White) }
-            if arguments.contains("--b787-9-lufthansa") { focusDemoAircraft(.b7879Lufthansa) }
-            if arguments.contains("--b787-9-white") { focusDemoAircraft(.b7879White) }
+            if let appearance = DemoFlights.appearance(forLaunchArguments: arguments) {
+                focusDemoAircraft(appearance)
+            }
         }
         #endif
     }
@@ -144,9 +124,9 @@ final class TrackerStore {
         overview()
     }
 
-    private func focusDemoAircraft(_ kind: AircraftModelKind) {
-        modelScale = kind.isWidebody ? 10 : 20
-        select(DemoFlights.id(for: kind))
+    private func focusDemoAircraft(_ appearance: AircraftAppearance) {
+        modelScale = appearance.airframe.isWidebody ? 10 : 20
+        select(DemoFlights.id(for: appearance))
     }
 
     func overview() {
@@ -155,37 +135,49 @@ final class TrackerStore {
         cameraRevision += 1
     }
 
-    func model(for flight: Flight) -> AircraftModelKind {
-        if isDemo, let model = DemoFlights.modelsByID[flight.id] { return model }
-        return AircraftModelKind(icaoType: flight.aircraftType)
+    func appearance(for flight: Flight) -> AircraftAppearance {
+        if isDemo, let appearance = DemoFlights.appearancesByID[flight.id] { return appearance }
+        return AircraftAppearance(airframe: AircraftModelKind(icaoType: flight.aircraftType))
     }
 }
 
 enum DemoFlights {
     static let referenceAltitude = 1_500.0
 
-    private static let models: [AircraftModelKind] = [
-        .a319White, .a319Lufthansa, .a320neoWhite, .a320neo, .a321White, .a321Lufthansa,
-        .a320, .a320Lufthansa, .a380White, .a380Lufthansa,
-        .a330White, .a330Lufthansa, .a340White, .a340Lufthansa, .a350, .a350Lufthansa,
-        .a350900White, .a350900Lufthansa, .b7478White, .b7478Lufthansa,
-        .b7879White, .b7879Lufthansa, .a220300, .genericJet
-    ]
+    static func appearances(in catalog: LiveryCatalog) -> [AircraftAppearance] {
+        let byAirframe = Dictionary(grouping: catalog.entries, by: \.airframe)
+        return AircraftModelKind.allCases.flatMap { airframe in
+            [AircraftAppearance(airframe: airframe)] + (byAirframe[airframe] ?? []).map(\.appearance)
+        }
+    }
 
-    static let modelsByID = Dictionary(uniqueKeysWithValues: models.map { (id(for: $0), $0) })
+    private static let appearances = appearances(in: .bundled)
+    static let appearancesByID = Dictionary(uniqueKeysWithValues: appearances.map { (id(for: $0), $0) })
 
-    static func id(for model: AircraftModelKind) -> String { "demo-\(model.rawValue)" }
+    static func id(for appearance: AircraftAppearance) -> String { "demo-\(appearance.id)" }
+
+    static func appearance(forLaunchArguments arguments: [String], catalog: LiveryCatalog = .bundled) -> AircraftAppearance? {
+        let aliases = [
+            "--a220": "--a220-300-white",
+            "--a319-generic": "--a319-white",
+            "--a321-generic": "--a321-white",
+            "--a350": "--a350-1000-white",
+            "--a350-lufthansa": "--a350-1000-lufthansa"
+        ]
+        let byFlag = Dictionary(uniqueKeysWithValues: appearances(in: catalog).map { ("--\($0.id)", $0) })
+        return arguments.reversed().lazy.compactMap { byFlag[aliases[$0] ?? $0] }.first
+    }
 
     // Two columns keep all models in the portrait map. Each aircraft flies the
     // same small orbit around its own center so the formation stays in frame.
-    private static let lineup = models.enumerated().map { index, model in
-        let middleRow = Double((models.count - 1) / 2) / 2
+    private static let lineup = appearances.enumerated().map { index, appearance in
+        let middleRow = Double((appearances.count - 1) / 2) / 2
         let north = (middleRow - Double(index / 2)) * 685
-        let lastRowHasOneAircraft = models.count % 2 == 1 && index == models.count - 1
+        let lastRowHasOneAircraft = appearances.count % 2 == 1 && index == appearances.count - 1
         let east = lastRowHasOneAircraft ? 0 : (index.isMultiple(of: 2) ? -820.0 : 820.0)
         let center = GeoPoint.frankfurt.destination(meters: north, bearing: 0)
             .destination(meters: east, bearing: 90)
-        return (id: id(for: model), callsign: "DEMO \(index + 1)", type: model.icaoType, center: center)
+        return (id: id(for: appearance), callsign: "DEMO \(index + 1)", type: appearance.airframe.icaoType, center: center)
     }
 
     /// Local synthetic telemetry for a repeatable attitude test; never calls the API.
