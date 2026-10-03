@@ -8,7 +8,7 @@ The converter aligns the model to +Y up and −Z nose, scales it to 73.78 m long
 
 `../Runtime/A350-1000.usdz` contains the shared mesh and white paint. The converter preserves the original UV mapping and embeds the full-resolution `A350_1000_XWB_Texture_0.png` atlas with the cabin windows, doors, cockpit glass and other surface details.
 
-`../Runtime/Liveries/A350-1000-lufthansa/` contains the Lufthansa atlas and the material override that applies it to the shared mesh. The atlas adds the navy tail, forward-sloping rear stripe, crane and titles using the artwork from the A319 conversion. [Lufthansa A350-1000 fleet illustration](https://www.lufthansa.com/xx/en/discover-lufthansa/lufthansa-fleet/351)
+`../Runtime/Liveries/A350-1000/lufthansa/` contains the Lufthansa atlas and the material override that applies it to the shared mesh. The atlas adds the navy tail, forward-sloping rear stripe, crane and titles using the artwork from the A319 conversion. [Lufthansa A350-1000 fleet illustration](https://www.lufthansa.com/xx/en/discover-lufthansa/lufthansa-fleet/351)
 
 Run from the repository root with Python, NumPy, Node.js and Apple's USD tools.
 
@@ -27,7 +27,7 @@ xcodegen generate
 
 The converter scales the airframe to 66.80 m long and simplifies the engine fans. `../Runtime/A350-900.usdz` contains the shared mesh with white paint, windows, door outlines and engine details. The base has 58,982 triangles. [Airbus A350-900 dimensions](https://www.aircraft.airbus.com/en/aircraft/a350/a350-900)
 
-`../Runtime/Liveries/A350-900-lufthansa/` contains the navy paint overrides for the rear fuselage and tail, plus a small `decals.usdz` with the Lufthansa titles, white tail cranes, and yellow door placard. AeroTrack loads those 1,900 triangles with the Lufthansa livery.
+`../Runtime/Liveries/A350-900/lufthansa/` contains the navy paint overrides for the rear fuselage and tail, plus a small `decals.usdz` with the Lufthansa titles, white tail cranes, and yellow door placard. AeroTrack loads those 1,900 triangles with the Lufthansa livery.
 
 ```sh
 python3 Scripts/prepare_a350_900.py \

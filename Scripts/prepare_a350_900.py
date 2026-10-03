@@ -17,7 +17,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 SOURCE = ROOT / "AssetSources/OpenSource/A350"
 AIRFRAME = "A350-900.usdz"
-LUFTHANSA_LIVERY = Path("Liveries/A350-900-lufthansa")
+LUFTHANSA_LIVERY = Path("Liveries/A350-900/lufthansa")
 FAN_MATERIAL = 15
 FUSELAGE_PAINT_MATERIAL = 0
 LUFTHANSA_PAINT_MATERIALS = {4, 23}

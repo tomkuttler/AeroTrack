@@ -28,7 +28,7 @@ The conversion:
 4. Uniformly scales to **72.7 m length**. The preserved model proportions give **79.027 m span**, slightly smaller than Airbus's published 79.8 m. No nonuniform geometry correction is applied. Dimensions reference: [Airbus A380 facts and figures](https://www.airbus.com/sites/g/files/jlcbta136/files/2022-02/Airbus-A380-Facts-and-Figures-February-2022.pdf).
 5. Retains four materials, referenced UV0 coordinates, source PNG/JPEG base-color textures, metallic/roughness texture channels and factors, sampler wrapping and double-sided surfaces. Unused extra UV sets are not needed by these materials. glTF/USD V-origin differences are handled during conversion.
 6. Checks that both sources share the same positions, faces and UVs, then writes `../Runtime/A380.usdz` with the White paint and validates it with `usdchecker`.
-7. Writes the three Lufthansa color atlases and `materials.json` to `../Runtime/Liveries/A380-lufthansa/`. The paint overrides preserve the scalar roughness settings and reuse the base model's packed metalness and roughness texture.
+7. Writes the three Lufthansa color atlases and `materials.json` to `../Runtime/Liveries/A380/lufthansa/`. The paint overrides preserve the scalar roughness settings and reuse the base model's packed metalness and roughness texture.
 
 `processed/manifest.json` records the original hashes, attribution, transforms, bounds, mesh counts, omitted fan meshes and livery path. The original GLBs contain the source textures.
 

@@ -5,7 +5,7 @@
     "sourceURL": "https://sketchfab.com/3d-models/210bc8e4dfa64bf3a7872692550aedaa",
     "runtime": "A321.usdz",
     "materialOverrides": {
-      "lufthansa": "Liveries/A321-lufthansa/materials.json"
+      "lufthansa": "Liveries/A321/lufthansa/materials.json"
     },
     "sourceTriangles": 78824,
     "triangles": 49982,

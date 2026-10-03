@@ -4,7 +4,7 @@
 
 The conversion aligns the airframe to +Y up and −Z nose at 75.27 m long. It simplifies the mesh from 43,827 to 26,369 triangles and downsamples the three opaque livery atlases from 4,096 to 2,048 pixels per side. It keeps the original UV mapping and paint. [Lufthansa A340-600 dimensions](https://www.lufthansa.com/de/en/346)
 
-`../Runtime/A340.usdz` contains the shared mesh and white paint. Its fuselage and tail use the blank paint embedded in the source's wing atlas. `../Runtime/Liveries/A340-lufthansa/` contains the original Lufthansa atlas and the material override that applies it to the fuselage and tail. Both liveries share the wing and detail textures.
+`../Runtime/A340.usdz` contains the shared mesh and white paint. Its fuselage and tail use the blank paint embedded in the source's wing atlas. `../Runtime/Liveries/A340/lufthansa/` contains the original Lufthansa atlas and the material override that applies it to the fuselage and tail. Both liveries share the wing and detail textures.
 
 Run from the repository root with Python, NumPy, Node.js, ImageMagick and Apple's USD tools.
 

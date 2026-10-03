@@ -249,11 +249,11 @@ def main():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
         convert("A320_lufthansa.glb", "A320.usdz", (0.18, 0.28),
-                display_name="A320 · White", livery_folder="Liveries/A320-lufthansa",
+                display_name="A320 · White", livery_folder="Liveries/A320/lufthansa",
                 max_texture_size=2048),
         convert("A320neo_lufthansa.glb", "A320neo.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · White",
-                livery_folder="Liveries/A320neo-lufthansa", neo=True),
+                livery_folder="Liveries/A320neo/lufthansa", neo=True),
     ]
     (SOURCE / "manifest.json").write_text(json.dumps(records, indent=2) + "\n")
     for record in records:

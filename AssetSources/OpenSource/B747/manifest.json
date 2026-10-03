@@ -3,7 +3,7 @@
   "sha256": "5c8b83cd3727bec110cd94a8570407d5ecfb078eb51b43790e877ad85c297111",
   "runtime": "B747-8.usdz",
   "materialOverrides": {
-    "lufthansa": "Liveries/B747-8-lufthansa/materials.json"
+    "lufthansa": "Liveries/B747-8/lufthansa/materials.json"
   },
   "sourceTriangles": 9527,
   "triangles": 9527,

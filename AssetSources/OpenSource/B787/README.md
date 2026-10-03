@@ -4,7 +4,7 @@
 
 The converter aligns the 787-9 to +Y up and −Z nose at 62.8 m long, removes 111,381 CAD edge lines and simplifies selected meshes. `../Runtime/B787-9.usdz` contains the white airframe with 164,153 triangles and retains the original glazing, door outlines and engine texture. [Lufthansa 787-9 dimensions](https://www.lufthansa.com/by/en/boeing787)
 
-`../Runtime/Liveries/B787-9-lufthansa/` contains the color overrides for the fuselage, tail and airline markings. Its `decals.usdz` contains the original welcome placards and adds 17 triangles when the Lufthansa livery is selected.
+`../Runtime/Liveries/B787-9/lufthansa/` contains the color overrides for the fuselage, tail and airline markings. Its `decals.usdz` contains the original welcome placards and adds 17 triangles when the Lufthansa livery is selected.
 
 Run from the repository root with Python, NumPy, Node.js and Apple's USD tools.
 

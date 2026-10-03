@@ -17,7 +17,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 SOURCE = ROOT / "AssetSources/OpenSource/A319"
 AIRFRAME = "A319.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A319-lufthansa")
+LUFTHANSA_PAINT = Path("Liveries/A319/lufthansa")
 NAVY = np.array([10, 29, 61])
 
 

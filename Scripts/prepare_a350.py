@@ -18,7 +18,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 SOURCE = ROOT / "AssetSources/OpenSource/A350"
 AIRFRAME = "A350-1000.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A350-1000-lufthansa")
+LUFTHANSA_PAINT = Path("Liveries/A350-1000/lufthansa")
 LENGTH_METERS = 73.78
 TEXTURE = "A350_1000_XWB_Texture_0.png"
 ARTWORK = ROOT / "AssetSources/OpenSource/A319/artwork"

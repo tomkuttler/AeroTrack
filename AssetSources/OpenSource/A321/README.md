@@ -20,6 +20,6 @@ xcodegen generate
 
 The converter aligns the source to +Y up and −Z nose, then scales it uniformly to 44.51 m. `../Runtime/A321.usdz` contains the shared mesh, UVs, and White paint. The White livery removes airline markings, sets paint roughness to `0.48`, and turns off emission on the painted surfaces. Textures are capped at 1,024 pixels per side. [Airbus A321ceo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321ceo)
 
-`../Runtime/Liveries/A321-lufthansa/` contains seven original paint textures and a `materials.json` file that restores the original roughness and emission on the named materials. The emissive materials reuse their base-color texture. Both liveries share the normal maps and mechanical details. Use `--reference-directory` to export full-detail reference USDZs for visual comparison.
+`../Runtime/Liveries/A321/lufthansa/` contains seven original paint textures and a `materials.json` file that restores the original roughness and emission on the named materials. The emissive materials reuse their base-color texture. Both liveries share the normal maps and mechanical details. Use `--reference-directory` to export full-detail reference USDZs for visual comparison.
 
 `manifest.json` records the source hash, mesh counts, transforms, runtime bounds and material override path. [Model credits and listing terms](../credits.md)

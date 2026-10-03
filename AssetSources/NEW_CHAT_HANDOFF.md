@@ -1,6 +1,6 @@
 # Aircraft model handoff
 
-See [the asset folder guide](README.md) for the current fleet and the conversion instructions in each model's folder. The app bundles only the USDZ packages in `OpenSource/Runtime/`.
+See [the asset folder guide](README.md) for the current fleet and the conversion instructions in each model's folder. The app bundles the base airframe USDZs and the `Liveries/` folder in `OpenSource/Runtime/`. Each paint goes in `Liveries/<airframe>/<livery-id>/` and is registered in the root `Liveries/catalog.json`. See [Adding a livery](README.md#adding-a-livery).
 
 When adding an aircraft, inspect the source and companion textures, identify its ICAO type, and document its source and license. Prepare a meter-scale USDZ, register the model for live flights and the Demo, and add a named Xcode preview. Run `xcodegen generate` and verify the final asset in the app.
 

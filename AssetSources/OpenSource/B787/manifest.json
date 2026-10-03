@@ -3,10 +3,10 @@
   "sha256": "ddd02d29969b3d55b4a6a8584c4a8abe1a0674b1650a2c3ae321fadd3252196e",
   "runtime": "B787-9.usdz",
   "materialOverrides": {
-    "lufthansa": "Liveries/B787-9-lufthansa/materials.json"
+    "lufthansa": "Liveries/B787-9/lufthansa/materials.json"
   },
   "liveryDecals": {
-    "lufthansa": "Liveries/B787-9-lufthansa/decals.usdz"
+    "lufthansa": "Liveries/B787-9/lufthansa/decals.usdz"
   },
   "sourceTriangles": 211743,
   "omittedLineSegments": 111381,

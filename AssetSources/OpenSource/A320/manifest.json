@@ -29,7 +29,7 @@
       ]
     ],
     "materialOverrides": {
-      "lufthansa": "Liveries/A320-lufthansa/materials.json"
+      "lufthansa": "Liveries/A320/lufthansa/materials.json"
     }
   },
   {
@@ -67,7 +67,7 @@
       ]
     ],
     "materialOverrides": {
-      "lufthansa": "Liveries/A320neo-lufthansa/materials.json"
+      "lufthansa": "Liveries/A320neo/lufthansa/materials.json"
     }
   }
 ]

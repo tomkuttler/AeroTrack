@@ -3,10 +3,10 @@
   "sha256": "9bd7740b57db05fadd06b751d7b75cfda63f9452677601e58bdaa5f939157421",
   "runtime": "A350-900.usdz",
   "materialOverrides": {
-    "lufthansa": "Liveries/A350-900-lufthansa/materials.json"
+    "lufthansa": "Liveries/A350-900/lufthansa/materials.json"
   },
   "liveryDecals": {
-    "lufthansa": "Liveries/A350-900-lufthansa/decals.usdz"
+    "lufthansa": "Liveries/A350-900/lufthansa/decals.usdz"
   },
   "sourceTriangles": 216576,
   "triangles": 58982,

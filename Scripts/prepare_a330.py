@@ -17,7 +17,7 @@ from prepare_open_source_a320 import align, merge_material_parts
 
 SOURCE = ROOT / "AssetSources/OpenSource/A330"
 AIRFRAME = "A330.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A330-lufthansa")
+LUFTHANSA_PAINT = Path("Liveries/A330/lufthansa")
 
 
 def white_atlas(source, folder):

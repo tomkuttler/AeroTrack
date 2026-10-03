@@ -21,7 +21,7 @@ LENGTH_METERS = 44.51
 FILENAME = "A321_lufthansa.glb"
 SOURCE_URL = "https://sketchfab.com/3d-models/210bc8e4dfa64bf3a7872692550aedaa"
 AIRFRAME = "A321.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A321-lufthansa")
+LUFTHANSA_PAINT = Path("Liveries/A321/lufthansa")
 
 
 def write_lufthansa_paint(source, folder, repainted_images):

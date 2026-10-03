@@ -5,7 +5,7 @@
   "texture": "A350_1000_XWB_Texture_0.png",
   "textureSHA256": "ab49e87b4c83a3acbe1b86400ee42547171edae80559333b54029eb4abc9eaee",
   "materialOverrides": {
-    "lufthansa": "Liveries/A350-1000-lufthansa/materials.json"
+    "lufthansa": "Liveries/A350-1000/lufthansa/materials.json"
   },
   "sourceTriangles": 362242,
   "triangles": 60343,

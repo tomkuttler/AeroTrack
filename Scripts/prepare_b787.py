@@ -16,7 +16,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 SOURCE = ROOT / "AssetSources/OpenSource/B787"
 AIRFRAME = "B787-9.usdz"
-LUFTHANSA_LIVERY = Path("Liveries/B787-9-lufthansa")
+LUFTHANSA_LIVERY = Path("Liveries/B787-9/lufthansa")
 LENGTH_METERS = 62.80
 WHITE_PAINT_MATERIAL = 25
 WELCOME_DECAL_MATERIAL = 49

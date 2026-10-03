@@ -4,7 +4,7 @@ An iOS 26+ proof of concept for spatial aircraft visualization over Apple Maps. 
 
 ## Creating or continuing aircraft assets
 
-Start with [the asset folder guide](AssetSources/README.md) and the model-specific conversion notes. The app bundles the imported aircraft and their liveries from `AssetSources/OpenSource/Runtime/`.
+Start with [the asset folder guide](AssetSources/README.md) and the model-specific conversion notes. The app bundles the base aircraft from `AssetSources/OpenSource/Runtime/` and organizes paints under `Liveries/<airframe>/<livery-id>/`. [Adding a livery](AssetSources/README.md#adding-a-livery)
 
 ## Try the orientation test
 

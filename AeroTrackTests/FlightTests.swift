@@ -213,7 +213,7 @@ struct AircraftAssetTests {
     @MainActor @Test func importedA380VariantsRetainMaterialsScaleAndSharedGeometry() throws {
         let library = AircraftModelLibrary()
         let lufthansaAtlas = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "jpg",
-                                                          subdirectory: "Liveries/A380-lufthansa"))
+                                                          subdirectory: "Liveries/A380/lufthansa"))
         let whiteAppearance = AircraftAppearance(airframe: .a380)
         let lufthansaAppearance = AircraftAppearance(airframe: .a380, liveryID: "lufthansa")
         var variants: [AircraftAppearance: SCNGeometry] = [:]
@@ -322,9 +322,9 @@ struct AircraftAssetTests {
     @MainActor @Test func catalogSupportsMultipleLiveriesOnOneAirframe() throws {
         let json = """
         [
-          {"airframe":"A320","id":"lufthansa","displayName":"Lufthansa","materials":"A320-lufthansa/materials.json"},
-          {"airframe":"A320","id":"test-paint","displayName":"Test Paint","materials":"A330-lufthansa/materials.json"},
-          {"airframe":"A320","id":"broken","displayName":"Broken","materials":"missing/materials.json"}
+          {"airframe":"A320","id":"lufthansa","displayName":"Lufthansa","materials":"A320/lufthansa/materials.json"},
+          {"airframe":"A320","id":"test-paint","displayName":"Test Paint","materials":"A330/lufthansa/materials.json"},
+          {"airframe":"A320","id":"broken","displayName":"Broken","materials":"A320/broken/materials.json"}
         ]
         """
         let catalog = try LiveryCatalog(data: Data(json.utf8))
@@ -346,8 +346,12 @@ struct AircraftAssetTests {
         let second = try geometry(for: testPaint)
         #expect(first.sources(for: .vertex).first?.data == base.sources(for: .vertex).first?.data)
         #expect(second.sources(for: .vertex).first?.data == base.sources(for: .vertex).first?.data)
-        #expect((first.firstMaterial?.diffuse.contents as? URL)?.deletingLastPathComponent().lastPathComponent == "A320-lufthansa")
-        #expect((second.firstMaterial?.diffuse.contents as? URL)?.deletingLastPathComponent().lastPathComponent == "A330-lufthansa")
+        let firstTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
+                                                         subdirectory: "Liveries/A320/lufthansa"))
+        let secondTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
+                                                          subdirectory: "Liveries/A330/lufthansa"))
+        #expect((first.firstMaterial?.diffuse.contents as? URL) == firstTexture)
+        #expect((second.firstMaterial?.diffuse.contents as? URL) == secondTexture)
         #expect(try geometry(for: testPaint) === second)
         #expect(try geometry(for: .init(airframe: .a320, liveryID: "unavailable")) === base)
         #expect(try geometry(for: .init(airframe: .a320, liveryID: "broken")) === base)
@@ -447,7 +451,7 @@ struct AircraftAssetTests {
 
         let lufthansa = library.makeNode(for: .init(airframe: .a320, liveryID: "lufthansa"))
         let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png",
-                                                            subdirectory: "Liveries/A320-lufthansa"))
+                                                            subdirectory: "Liveries/A320/lufthansa"))
         var paintedParts = 0
         lufthansa.enumerateChildNodes { part, _ in
             guard let geometry = part.geometry else { return }
@@ -472,7 +476,7 @@ struct AircraftAssetTests {
         let lufthansa = library.makeNode(for: .init(airframe: .a321, liveryID: "lufthansa"))
         let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
         let lufthansaTexture = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "png",
-                                                            subdirectory: "Liveries/A321-lufthansa"))
+                                                            subdirectory: "Liveries/A321/lufthansa"))
         let lufthansaRoughness = try #require(lufthansaPaint.roughness.contents as? NSNumber)
         #expect(lufthansaPaint !== whitePaint)
         #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
@@ -504,7 +508,7 @@ struct AircraftAssetTests {
         #expect(Set(whiteTextures.keys) == Set(["M0", "M1"]))
         #expect(Set(whiteTextures.values).count == 1)
 
-        let folder = "Liveries/A319-lufthansa"
+        let folder = "Liveries/A319/lufthansa"
         let body = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "png", subdirectory: folder))
         let doors = try #require(Bundle.main.url(forResource: "rear-doors-basecolor", withExtension: "png", subdirectory: folder))
         let lufthansa = library.makeNode(for: .init(airframe: .a319, liveryID: "lufthansa"))
@@ -530,9 +534,9 @@ struct AircraftAssetTests {
             #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
         }
 
-        try check(airframe: .a330, folder: "Liveries/A330-lufthansa")
-        try check(airframe: .a3501000, folder: "Liveries/A350-1000-lufthansa")
-        try check(airframe: .b7478, folder: "Liveries/B747-8-lufthansa", fileExtension: "jpg")
+        try check(airframe: .a330, folder: "Liveries/A330/lufthansa")
+        try check(airframe: .a3501000, folder: "Liveries/A350-1000/lufthansa")
+        try check(airframe: .b7478, folder: "Liveries/B747-8/lufthansa", fileExtension: "jpg")
     }
 
     @MainActor @Test func a340LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {
@@ -552,7 +556,7 @@ struct AircraftAssetTests {
         let wing = try #require(whiteMaterials["M0"])
         let whiteAtlas = try #require(wing.diffuse.contents as? URL)
         let lufthansaAtlas = try #require(Bundle.main.url(forResource: "basecolor", withExtension: "jpg",
-                                                          subdirectory: "Liveries/A340-lufthansa"))
+                                                          subdirectory: "Liveries/A340/lufthansa"))
         let lufthansa = materials(in: library.makeNode(for: .init(airframe: .a340, liveryID: "lufthansa")))
         #expect(lufthansa["M0"] === wing)
         #expect((lufthansa["M1"]?.diffuse.contents as? URL) == lufthansaAtlas)

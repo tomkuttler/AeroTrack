@@ -4,7 +4,7 @@
 
 The conversion flattens the scene, compacts unused vertices, merges the 57 parts into one mesh and retains all 2,040 triangles and the original 1K livery. It scales the model to 63.66 m long and 60.39 m wide using the source proportions. The original texture is fully opaque. USD Preview Surface uses the source's core metallic and roughness values for specular shading. [Lufthansa A330-300 specifications](https://www.lufthansa.com/de/en/333)
 
-`../Runtime/A330.usdz` contains the shared mesh, original UVs, and white paint. The white texture replaces the blue tail and aft stripe and removes the airline branding and registration. It keeps the cockpit, windows, wing details and engine artwork. `../Runtime/Liveries/A330-lufthansa/` contains the original texture and the material override that applies it to the shared airframe. The conversion uses Python with NumPy, ImageMagick and Apple USD tools.
+`../Runtime/A330.usdz` contains the shared mesh, original UVs, and white paint. The white texture replaces the blue tail and aft stripe and removes the airline branding and registration. It keeps the cockpit, windows, wing details and engine artwork. `../Runtime/Liveries/A330/lufthansa/` contains the original texture and the material override that applies it to the shared airframe. The conversion uses Python with NumPy, ImageMagick and Apple USD tools.
 
 ```sh
 python3 Scripts/prepare_a330.py

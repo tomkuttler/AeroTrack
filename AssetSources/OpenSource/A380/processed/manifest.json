@@ -126,7 +126,7 @@
       "texture-3.jpg"
     ],
     "materialOverrides": {
-      "lufthansa": "Liveries/A380-lufthansa/materials.json"
+      "lufthansa": "Liveries/A380/lufthansa/materials.json"
     }
   }
 ]

@@ -3,7 +3,7 @@
   "sha256": "1e985d2a2fd272883849b961ee527f6b8c357d14d08db6cadec7db3feadddf0e",
   "runtime": "A330.usdz",
   "materialOverrides": {
-    "lufthansa": "Liveries/A330-lufthansa/materials.json"
+    "lufthansa": "Liveries/A330/lufthansa/materials.json"
   },
   "sourceTriangles": 2040,
   "triangles": 2040,

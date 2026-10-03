@@ -17,7 +17,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 SOURCE = ROOT / "AssetSources/OpenSource/A340"
 AIRFRAME = "A340.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A340-lufthansa")
+LUFTHANSA_PAINT = Path("Liveries/A340/lufthansa")
 TEXTURE_SIZE = 2048
 
 

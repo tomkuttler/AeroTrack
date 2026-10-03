@@ -12,7 +12,7 @@ SOURCE = ROOT/'AssetSources/OpenSource/A380'
 OUT = SOURCE/'processed'
 RUNTIME = ROOT/'AssetSources/OpenSource/Runtime'
 AIRFRAME = 'A380.usdz'
-LUFTHANSA_PAINT = pathlib.Path('Liveries/A380-lufthansa')
+LUFTHANSA_PAINT = pathlib.Path('Liveries/A380/lufthansa')
 
 class GLB:
     def __init__(self, path):
