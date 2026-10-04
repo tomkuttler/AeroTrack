@@ -5,7 +5,7 @@
   { "airframe": "A321", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A321/lufthansa/materials.json" },
   { "airframe": "A321neo", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A321neo/lufthansa/materials.json" },
   { "airframe": "A330", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A330/lufthansa/materials.json" },
-  { "airframe": "A340", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A340/lufthansa/materials.json" },
+  { "airframe": "A340-300", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A340-300/lufthansa/materials.json" },
   {
     "airframe": "A350-900",
     "id": "lufthansa",

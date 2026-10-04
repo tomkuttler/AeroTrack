@@ -161,6 +161,8 @@ enum DemoFlights {
             "--a220": "--a220-300-white",
             "--a319-generic": "--a319-white",
             "--a321-generic": "--a321-white",
+            "--a340-white": "--a340-300-white",
+            "--a340-lufthansa": "--a340-300-lufthansa",
             "--a350": "--a350-1000-white",
             "--a350-lufthansa": "--a350-1000-lufthansa"
         ]

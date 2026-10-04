@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare a shared A340-600 airframe and Lufthansa paint for AeroTrack."""
+"""Prepare the shared A340-300 app asset and its Lufthansa paint."""
 
 import argparse
 import hashlib
@@ -16,8 +16,10 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A340"
-AIRFRAME = "A340.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A340/lufthansa")
+AIRFRAME = "A340-300.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A340-300/lufthansa")
+IMPORT_LENGTH_METERS = 75.27
+LENGTH_METERS = 63.69
 TEXTURE_SIZE = 2048
 
 
@@ -44,9 +46,18 @@ def convert(meshoptimizer):
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
     # The source nose points along +X. Rotate it to -Z while keeping +Y up.
     rotation = np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]])
-    pivot, scale = align(meshes, (0.10, 0.22), 75.27, rotation)
+    pivot, scale = align(meshes, (0.10, 0.22), IMPORT_LENGTH_METERS, rotation)
     meshes = merge_material_parts(meshes)
     simplify(meshes, meshoptimizer, preserve_livery=False, reduction=3)
+
+    # Keep the imported span and height. Apply the length correction after
+    # simplification so the solver retains its original meter-scale tolerance.
+    length_scale = LENGTH_METERS / np.ptp(np.concatenate([mesh["p"][:, 2] for mesh in meshes]))
+    for mesh in meshes:
+        mesh["p"][:, 2] *= length_scale
+        normals = mesh["n"]
+        normals[:, 2] /= length_scale
+        normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-12)
 
     # The blended material uses an opaque RGB atlas. Enable depth writes.
     source.doc["materials"][3]["alphaMode"] = "OPAQUE"
@@ -72,7 +83,8 @@ def convert(meshoptimizer):
                 materialOverrides=dict(lufthansa=str(LUFTHANSA_PAINT / "materials.json")),
                 sourceTriangles=source_triangles, triangles=sum(len(mesh["f"]) for mesh in meshes),
                 meshes=len(meshes), maxTextureSize=TEXTURE_SIZE, sourceWorldPivot=pivot.tolist(),
-                metersPerSourceUnit=scale, bounds=[points.min(0).tolist(), points.max(0).tolist()])
+                metersPerSourceUnit=scale, longitudinalMetersPerSourceUnit=float(scale * length_scale),
+                bounds=[points.min(0).tolist(), points.max(0).tolist()])
 
 
 def main():

@@ -155,7 +155,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A346, A359, A35K, A388, B744, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A343, A359, A35K, A388, B744, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -196,10 +196,10 @@ struct PrototypeInfo: View {
                 Section("A330 model credits") {
                     Text("The supplied A330-300 texture credits Craig Ritchie for the model and Kyle Meeks and Juergen Baumbusch for the paint kit.")
                 }
-                Section("A340 model credits") {
-                    Text("Lufthansa Airbus A340-600 by Dave Love SketchFab, licensed under Creative Commons Attribution 4.0.")
+                Section("A340-300 model credits") {
+                    Text("Dave Love SketchFab published the Lufthansa model under Creative Commons Attribution 4.0.")
                     Text("The supplied texture credits Andrew Quintal for the original model, Jay Savelli for model development and Juergen Baumbusch for the paint kit.")
-                    Link("Lufthansa A340-600 source", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a340-600-499ae6227c734f59a54c101a537ca6c7")!)
+                    Link("Original Lufthansa model", destination: URL(string: "https://sketchfab.com/3d-models/lufthansa-airbus-a340-600-499ae6227c734f59a54c101a537ca6c7")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. The mesh and textures were reduced for the app.")
                 }
