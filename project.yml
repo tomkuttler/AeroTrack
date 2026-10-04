@@ -10,11 +10,12 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - path: AeroTrack
-      - path: AssetSources/OpenSource/Runtime
+        excludes: [Runtime]
+      - path: AeroTrack/Runtime
         type: group
         buildPhase: resources
         excludes: [Liveries]
-      - path: AssetSources/OpenSource/Runtime/Liveries
+      - path: AeroTrack/Runtime/Liveries
         type: folder
         buildPhase: resources
       - path: AeroTrack.icon

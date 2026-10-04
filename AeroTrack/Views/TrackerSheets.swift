@@ -155,7 +155,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A346, A359, A35K, A388, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A346, A359, A35K, A388, B744, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -177,6 +177,11 @@ struct PrototypeInfo: View {
                     Text("Airbus A220 by BlueMesh, licensed under Creative Commons Attribution 3.0. Converted to USDZ with plain white paint and new glazing and door artwork.")
                     Link("Airbus A220 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a220-ce4fbb839e6b4bb989422426bfc8fd1c")!)
                     Link("CC BY 3.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/3.0/")!)
+                }
+                Section("747-400 model credits") {
+                    Text("British Airways Boeing 747-400 by OUTPISTON. AeroTrack repainted the exterior white and converted it to meter-scale USDZ under Creative Commons Attribution-NonCommercial-ShareAlike 4.0.")
+                    Link("747-400 source", destination: URL(string: "https://sketchfab.com/3d-models/british-airways-boeing-747-400-20bdb877b722499592cdff98a077137d")!)
+                    Link("CC BY-NC-SA 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by-nc-sa/4.0/")!)
                 }
                 Section("747-8 model credits") {
                     Text("Boeing 747-830I Lufthansa by Nobilis 2, licensed under Creative Commons Attribution 4.0. Converted to meter-scale USDZ for AeroTrack. The white variant uses the same airframe with the airline markings removed.")

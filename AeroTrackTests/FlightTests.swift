@@ -283,7 +283,7 @@ struct AircraftAssetTests {
         let expected: [String: AircraftModelKind] = [
             "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
             "A321": .a321, "A21N": .a321neo, "A333": .a330, "A346": .a340, "A359": .a350900,
-            "A35K": .a3501000, "A388": .a380, "B748": .b7478, "B789": .b7879, "B738": .genericJet
+            "A35K": .a3501000, "A388": .a380, "B744": .b747400, "B748": .b7478, "B789": .b7879, "B738": .genericJet
         ]
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
@@ -369,10 +369,11 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a359\n") == .a350900)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
+        #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
         for type in ["BCS1", "A19N", "A332", "A339", "A342", "A343", "A345",
-                     "B738", "B744", "B788", "B78X", "Aircraft", ""] {
+                     "B738", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
@@ -401,6 +402,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a3501000, liveryID: "lufthansa"), "A35K", 73.78, 60_343),
             (.init(airframe: .a350900, liveryID: "lufthansa"), "A359", 66.80, 60_882),
             (.init(airframe: .a350900), "A359", 66.80, 58_982),
+            (.init(airframe: .b747400), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),

@@ -82,6 +82,8 @@ Ignore projectfiles (only if xcodegen is used)
 # Environment files
 .env
 
-# Reproducible livery baking intermediates and Apple USD scratch directories
+# Python bytecode
 __pycache__/
-AssetSources/
+
+# Local aircraft source files and conversion intermediates
+/AssetSources/

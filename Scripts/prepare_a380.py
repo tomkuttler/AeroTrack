@@ -10,7 +10,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'AssetSources/OpenSource/A380'
 OUT = SOURCE/'processed'
-RUNTIME = ROOT/'AssetSources/OpenSource/Runtime'
+RUNTIME = ROOT/'AeroTrack/Runtime'
 AIRFRAME = 'A380.usdz'
 LUFTHANSA_PAINT = pathlib.Path('Liveries/A380/lufthansa')
 
