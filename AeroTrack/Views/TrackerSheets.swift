@@ -56,6 +56,9 @@ struct FlightList: View {
 struct DisplaySettings: View {
     @Bindable var store: TrackerStore
     @Environment(\.dismiss) private var dismiss
+    #if DEBUG
+    @State private var showsAircraftPreview = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -108,6 +111,14 @@ struct DisplaySettings: View {
                     }
                 } header: { Text("Demo") }
                 footer: { Text("The demo shows one aircraft of each model and livery. Tap an aircraft to follow it.") }
+                #if DEBUG
+                Section {
+                    Button("Aircraft and Liveries", systemImage: "cube") {
+                        showsAircraftPreview = true
+                    }
+                } header: { Text("Debug") }
+                footer: { Text("Press and hold the canvas to choose an aircraft, livery, or background color.") }
+                #endif
                 Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")
                     LabeledContent("Live scan radius", value: "100 nautical miles")
@@ -128,6 +139,11 @@ struct DisplaySettings: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large]).preferredColorScheme(.dark).tint(TrackerTheme.accent)
+        #if DEBUG
+        .fullScreenCover(isPresented: $showsAircraftPreview) {
+            AircraftPreviewScreen()
+        }
+        #endif
     }
 }
 

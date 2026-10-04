@@ -6,6 +6,8 @@ An iOS 26+ proof of concept for spatial aircraft visualization over Apple Maps. 
 
 Start with [the asset folder guide](AssetSources/README.md) and the model-specific conversion notes. The app bundles the base aircraft from `AssetSources/OpenSource/Runtime/` and organizes paints under `Liveries/<airframe>/<livery-id>/`. [Adding a livery](AssetSources/README.md#adding-a-livery)
 
+In a debug build, open **Display → Debug → Aircraft and Liveries**. You can also run **Aircraft and Liveries** in Xcode’s Live Preview from `AircraftPreview.swift`. Press and hold the canvas to choose an aircraft and livery or change the background color. Drag with one finger to orbit, drag with two fingers to pan, and pinch to zoom.
+
 ## Try the orientation test
 
 1. Tap **Try demo**, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
