@@ -403,6 +403,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a350900, liveryID: "lufthansa"), "A359", 66.80, 60_882),
             (.init(airframe: .a350900), "A359", 66.80, 58_982),
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
+            (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
@@ -524,24 +525,37 @@ struct AircraftAssetTests {
     @MainActor @Test func lufthansaPaintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {
         let library = AircraftModelLibrary()
         func check(airframe: AircraftModelKind, folder: String,
-                   fileName: String = "basecolor", fileExtension: String = "png") throws {
+                   fileName: String = "basecolor", fileExtension: String = "png",
+                   materialName: String? = nil) throws {
+            func paint(on node: SCNNode) -> SCNMaterial? {
+                guard let materialName else {
+                    return AircraftModelLibrary.airframeGeometry(in: node)?.firstMaterial
+                }
+                var result: SCNMaterial?
+                node.enumerateChildNodes { part, stop in
+                    result = part.geometry?.materials.first { $0.name == materialName }
+                    if result != nil { stop.pointee = true }
+                }
+                return result
+            }
             let white = library.makeNode(for: .init(airframe: airframe))
-            let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
-            let whitePaint = try #require(whiteGeometry.firstMaterial)
+            let whitePaint = try #require(paint(on: white))
             let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
             let lufthansa = library.makeNode(for: .init(airframe: airframe, liveryID: "lufthansa"))
-            let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
+            let lufthansaPaint = try #require(paint(on: lufthansa))
             let lufthansaTexture = try #require(Bundle.main.url(forResource: fileName, withExtension: fileExtension,
                                                                 subdirectory: folder))
             #expect(lufthansaPaint !== whitePaint)
             #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
-            #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
+            #expect((paint(on: white)?.diffuse.contents as? URL) == whiteTexture)
         }
 
         try check(airframe: .a321neo, folder: "Liveries/A321neo/lufthansa", fileName: "texture-0")
         try check(airframe: .a330, folder: "Liveries/A330/lufthansa")
         try check(airframe: .a3501000, folder: "Liveries/A350-1000/lufthansa")
+        try check(airframe: .b747400, folder: "Liveries/B747-400/lufthansa", fileName: "texture-8",
+                  fileExtension: "jpg", materialName: "M9")
         try check(airframe: .b7478, folder: "Liveries/B747-8/lufthansa", fileExtension: "jpg")
     }
 
@@ -602,7 +616,7 @@ struct AircraftAssetTests {
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
         let airframes = ["A319", "A320", "A320neo", "A321", "A321neo", "A330", "A340",
-                         "A350-900", "A350-1000", "A380", "B747-8", "B787-9"]
+                         "A350-900", "A350-1000", "A380", "B747-400", "B747-8", "B787-9"]
         for airframe in airframes {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")

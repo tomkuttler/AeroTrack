@@ -10,6 +10,7 @@ import tempfile
 
 import numpy as np
 
+from prepare_a319 import uv_triangle_samples
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts
 
@@ -21,6 +22,7 @@ LENGTH_METERS = 70.66
 WHITE = np.array([240, 244, 241])
 FUSELAGE_IMAGES = {8, 16, 17, 18, 21, 22, 55, 57, 67, 68, 69, 71}
 NACELLE_IMAGES = {42, 44, 47, 48}
+WING_IMAGES = {19, 23, 41, 50}
 
 # The embedded simulator export includes instruments, cabin meshes and alternate
 # lit copies of the nacelles and windows. Keep the static exterior states.
@@ -106,7 +108,28 @@ def plain_fin(pixels):
     pixels[expand_ink(ink, 4)] = (244, 248, 245)
 
 
-def white_jpeg(source, index):
+def lighten_upper_wings(pixels, meshes):
+    height, width = pixels.shape[:2]
+    upper = np.zeros((height, width), dtype=bool)
+    other = np.zeros_like(upper)
+    for mesh in meshes:
+        faces = mesh["f"]
+        points_up = mesh["n"][faces, 1].mean(axis=1) > 0.35
+        for coverage, surface in ((upper, faces[points_up]), (other, faces[~points_up])):
+            for rows, cols, _ in uv_triangle_samples(dict(mesh, f=surface), width, height):
+                coverage[rows, cols] = True
+
+    # Extend over the top-side UV edges for filtered sampling. Keep the
+    # underside islands and darker markings on the wing's original paint.
+    paint = expand_ink(upper, 2) & ~other
+    colors = pixels[paint].astype(float)
+    gray = np.clip((40 - np.ptp(colors, axis=1)) / 20, 0, 1)
+    light = np.clip((colors.mean(axis=1) - 75) / 45, 0, 1)
+    alpha = (0.68 * gray * light)[:, None]
+    pixels[paint] = np.rint(colors + (WHITE - colors) * alpha)
+
+
+def white_jpeg(source, index, meshes):
     size = 1024 if index in FUSELAGE_IMAGES or index in (26, 30) else 512
     pixels = jpeg_pixels(image_bytes(source, index), size)
     step = size // 512
@@ -155,6 +178,8 @@ def white_jpeg(source, index):
         donor = jpeg_pixels(image_bytes(source, 50), size)
         box(42, 161, 126, 236)[:] = donor[161:236, 42:126]
 
+    if index in WING_IMAGES:
+        lighten_upper_wings(pixels, meshes)
     return encode_jpeg(pixels)
 
 
@@ -180,7 +205,7 @@ def remove_overlapping_faces(mesh):
 
 
 def prepare_materials(source, meshes):
-    images = set()
+    material_images = {}
     for index in {mesh["material"] for mesh in meshes}:
         material = source.doc["materials"][index]
         # Map lighting replaces the simulator's baked lighting states.
@@ -189,20 +214,26 @@ def prepare_materials(source, meshes):
         pbr = material["pbrMetallicRoughness"]
         if texture := pbr.get("baseColorTexture"):
             image = source.doc["textures"][texture["index"]]["source"]
-            images.add(image)
+            material_images[index] = image
             pbr["baseColorFactor"] = [1, 1, 1, 1]
         pbr.update(metallicFactor=0, roughnessFactor=0.48)
-    return {i: white_jpeg(source, i) for i in images if source.doc["images"][i]["mimeType"] == "image/jpeg"}
+    return {i: white_jpeg(source, i, [mesh for mesh in meshes if material_images.get(mesh["material"]) == i])
+            for i in set(material_images.values()) if source.doc["images"][i]["mimeType"] == "image/jpeg"}
+
+
+def aligned_exterior(meshes):
+    meshes = exterior_meshes(meshes)
+    # The flattened source has +Y up and its nose points along +Z.
+    pivot, scale = align(meshes, (0.32, 0.41), LENGTH_METERS, np.diag([-1, 1, -1]))
+    meshes = [remove_overlapping_faces(mesh) for mesh in merge_material_parts(meshes)]
+    return meshes, pivot, scale
 
 
 def convert():
     source = GLB(SOURCE / FILENAME)
     meshes = source.meshes()
     source_triangles = sum(len(mesh["f"]) for mesh in meshes)
-    meshes = exterior_meshes(meshes)
-    # The flattened source has +Y up and its nose points along +Z.
-    pivot, scale = align(meshes, (0.32, 0.41), LENGTH_METERS, np.diag([-1, 1, -1]))
-    meshes = [remove_overlapping_faces(mesh) for mesh in merge_material_parts(meshes)]
+    meshes, pivot, scale = aligned_exterior(meshes)
 
     with tempfile.TemporaryDirectory(prefix="aerotrack-b744-") as folder:
         package = Path(folder) / AIRFRAME

@@ -102,7 +102,7 @@ def profile_paint(index, positions, base, artwork):
     return np.rint(color).astype(np.uint8)
 
 
-def bake(index, base, meshes, artwork):
+def bake(index, base, meshes, artwork, *, paint=profile_paint, gutter=5):
     height, width = base.shape[:2]
     painted = base.copy()
     covered = np.zeros((height, width), dtype=bool)
@@ -110,14 +110,14 @@ def bake(index, base, meshes, artwork):
     for mesh in meshes:
         for rows, columns, positions in uv_triangle_samples(mesh, width, height):
             original = base[rows, columns]
-            color = profile_paint(index, positions, original, artwork)
+            color = paint(index, positions, original, artwork)
             modified = np.any(color != original, axis=1)
             painted[rows[modified], columns[modified]] = color[modified]
             changed[rows[modified], columns[modified]] = True
             covered[rows, columns] = True
 
     # Extend edited UV islands into their gutters for bilinear filtering.
-    for _ in range(5):
+    for _ in range(gutter):
         previous = changed.copy()
         for axis, shift in ((0, 1), (0, -1), (1, 1), (1, -1)):
             fill = np.roll(previous, shift, axis=axis) & ~covered

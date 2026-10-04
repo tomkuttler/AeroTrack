@@ -15,6 +15,7 @@
   },
   { "airframe": "A350-1000", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A350-1000/lufthansa/materials.json" },
   { "airframe": "A380", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A380/lufthansa/materials.json" },
+  { "airframe": "B747-400", "id": "lufthansa", "displayName": "Lufthansa", "materials": "B747-400/lufthansa/materials.json" },
   { "airframe": "B747-8", "id": "lufthansa", "displayName": "Lufthansa", "materials": "B747-8/lufthansa/materials.json" },
   {
     "airframe": "B787-9",

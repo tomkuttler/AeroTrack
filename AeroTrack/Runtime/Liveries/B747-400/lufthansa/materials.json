@@ -1,0 +1,47 @@
+{
+  "M23": {
+    "baseColor": "texture-21.jpg"
+  },
+  "M24": {
+    "baseColor": "texture-22.jpg"
+  },
+  "M28": {
+    "baseColor": "texture-26.jpg"
+  },
+  "M30": {
+    "baseColor": "texture-30.jpg"
+  },
+  "M52": {
+    "baseColor": "texture-22.jpg"
+  },
+  "M53": {
+    "baseColor": "texture-55.jpg"
+  },
+  "M54": {
+    "baseColor": "texture-55.jpg"
+  },
+  "M55": {
+    "baseColor": "texture-57.jpg"
+  },
+  "M68": {
+    "baseColor": "texture-67.jpg"
+  },
+  "M69": {
+    "baseColor": "texture-68.jpg"
+  },
+  "M70": {
+    "baseColor": "texture-69.jpg"
+  },
+  "M72": {
+    "baseColor": "texture-71.jpg"
+  },
+  "M88": {
+    "baseColor": "texture-69.jpg"
+  },
+  "M9": {
+    "baseColor": "texture-8.jpg"
+  },
+  "M90": {
+    "baseColor": "texture-71.jpg"
+  }
+}
