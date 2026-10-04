@@ -38,4 +38,4 @@ xcodegen generate
 
 The converter repaints the Delta belly, titles, logos and registration, removes the nose gear door lettering layer, and preserves the windows, normal maps and mechanical details. It caps textures at 1,024 pixels per side and aligns the 44.51 m airframe to +Y up and −Z nose. The app bundles `../Runtime/A321neo.usdz`. `manifest-neo.json` records the source and conversion. [Airbus A321neo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321neo)
 
-The Lufthansa converter uses the supplied D-AIEF profile to position artwork on the shared airframe's UVs. It uses the existing A319 crane and wordmark artwork and the A321 alliance badge. The navy tail band, titles, registration, flags, and small badges are bundled as base-color overrides in `../Runtime/Liveries/A321neo/lufthansa/`.
+The Lufthansa converter uses the supplied profile to position artwork on the shared airframe's UVs. It uses the existing A319 crane and wordmark artwork and the A321 alliance badge. The navy tail band, titles, German and EU flags, and small badges are bundled as base-color overrides in `../Runtime/Liveries/A321neo/lufthansa/`.

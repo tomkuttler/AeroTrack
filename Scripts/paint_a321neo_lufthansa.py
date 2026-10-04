@@ -78,16 +78,12 @@ def profile_paint(index, positions, base, artwork):
         shade = np.clip(color[:, :3].mean(axis=1, keepdims=True) / 244, 0, 1.08)
         blend(color[:, :3], paint, NAVY * shade)
         if index in (0, 12):
-            side = np.abs(x) > 1.65
-            registration = project(artwork["registration"], x, y, z, 9.22, 10.63, -0.13, 0.17)
-            blend(color[:, :3], registration * side[:, None], NAVY)
-            paint_flags(color[:, :3], y, z, side)
+            paint_flags(color[:, :3], y, z, np.abs(x) > 1.65)
     elif index in NOSE_ATLASES:
         side = (np.abs(x) > 0.75)[:, None]
         for name, left, right, bottom, top in (
             ("wordmark", -16.18, -9.95, 1.03, 2.05),
             ("type", -16.18, -14.27, -0.06, 0.13),
-            ("name", -16.18, -15.10, -0.27, -0.09),
             ("crane", -19.51, -18.93, -0.56, 0.02),
             ("alliance", -18.59, -18.13, 0.43, 0.97),
         ):
@@ -141,8 +137,7 @@ def main():
     meshes = separate_dorsal_antenna(source, meshes)
     artwork = {name: read_png((ARTWORK / f"{name}.png").read_bytes(), 4)[:, :, 3]
                for name in ("wordmark", "crane")}
-    artwork.update(registration=lettering("D-AIEF"), type=lettering("Airbus A321neo"),
-                   name=lettering("Forchheim"), alliance=alliance_mark())
+    artwork.update(type=lettering("Airbus A321neo"), alliance=alliance_mark())
     with tempfile.TemporaryDirectory(prefix="aerotrack-a321neo-lufthansa-") as folder:
         atlases = white_atlases(source, Path(folder))
         OUTPUT.mkdir(parents=True, exist_ok=True)
