@@ -1,0 +1,29 @@
+[
+  {
+    "source": "A321neo.glb",
+    "sha256": "0ec5907480237c7ad5587f23c12540628bd30ae5051224c2a215d6b69bb47285",
+    "sourceURL": "https://sketchfab.com/3d-models/airbus-a321neo-delta-airlines-a217b16402584c8a9e97790991293132",
+    "runtime": "A321neo.usdz",
+    "sourceTriangles": 75166,
+    "triangles": 75158,
+    "meshes": 22,
+    "sourceWorldPivot": [
+      -2.262359619140625,
+      85.18942642211914,
+      -34.55598449707031
+    ],
+    "metersPerSourceUnit": 0.05819000534820057,
+    "bounds": [
+      [
+        -19.13448143005371,
+        -4.109891891479492,
+        -22.2549991607666
+      ],
+      [
+        19.13448143005371,
+        7.69388484954834,
+        22.2549991607666
+      ]
+    ]
+  }
+]

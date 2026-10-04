@@ -282,7 +282,7 @@ struct AircraftAssetTests {
         let live = TrackerStore()
         let expected: [String: AircraftModelKind] = [
             "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
-            "A321": .a321, "A333": .a330, "A346": .a340, "A359": .a350900,
+            "A321": .a321, "A21N": .a321neo, "A333": .a330, "A346": .a340, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B748": .b7478, "B789": .b7879, "B738": .genericJet
         ]
         let now = Date.now
@@ -362,6 +362,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a20n\n") == .a320neo)
         #expect(AircraftModelKind(icaoType: " a319\n") == .a319)
         #expect(AircraftModelKind(icaoType: " a321\n") == .a321)
+        #expect(AircraftModelKind(icaoType: " a21n\n") == .a321neo)
         #expect(AircraftModelKind(icaoType: " a333\n") == .a330)
         #expect(AircraftModelKind(icaoType: " a346\n") == .a340)
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a3501000)
@@ -370,7 +371,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
-        for type in ["BCS1", "A19N", "A21N", "A332", "A339", "A342", "A343", "A345",
+        for type in ["BCS1", "A19N", "A332", "A339", "A342", "A343", "A345",
                      "B738", "B744", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
@@ -390,6 +391,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a320neo), "A20N", 37.57, 160_724),
             (.init(airframe: .a321), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "lufthansa"), "A321", 44.51, 49_982),
+            (.init(airframe: .a321neo), "A21N", 44.51, 75_158),
             (.init(airframe: .a330, liveryID: "lufthansa"), "A333", 63.66, 2_040),
             (.init(airframe: .a330), "A333", 63.66, 2_040),
             (.init(airframe: .a340, liveryID: "lufthansa"), "A346", 75.27, 26_369),

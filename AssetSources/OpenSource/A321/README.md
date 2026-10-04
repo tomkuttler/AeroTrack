@@ -4,10 +4,11 @@
 | --- | --- | ---: | ---: |
 | `A321_lufthansa.glb` | A321 · White | 78,824 | 49,982 |
 | `A321_lufthansa.glb` | A321 · Lufthansa | 78,824 | 49,982 |
+| `A321neo.glb` | A321neo · White | 75,166 | 75,158 |
 
-Both variants appear in **Try demo** and have named Xcode previews. Live `A321` flights use White. Debug launch arguments `--demo --a321-white` and `--demo --a321-lufthansa` focus the demo on the selected variant.
+All three variants appear in **Try demo** and have named Xcode previews. Live `A321` and `A21N` flights use their respective white airframes. Use `--demo --a321-white`, `--demo --a321-lufthansa`, or `--demo --a321neo-white` to focus the debug demo on a variant.
 
-## Conversion
+## A321 conversion
 
 Run from the repository root with Python, NumPy, Node.js, ImageMagick and Apple's USD command-line tools available.
 
@@ -23,3 +24,14 @@ The converter aligns the source to +Y up and −Z nose, then scales it uniformly
 `../Runtime/Liveries/A321/lufthansa/` contains seven original paint textures and a `materials.json` file that restores the original roughness and emission on the named materials. The emissive materials reuse their base-color texture. Both liveries share the normal maps and mechanical details. Use `--reference-directory` to export full-detail reference USDZs for visual comparison.
 
 `manifest.json` records the source hash, mesh counts, transforms, runtime bounds and material override path. [Model credits and listing terms](../credits.md)
+
+## A321neo conversion
+
+Run from the repository root with Python, NumPy, ImageMagick and Apple's USD tools.
+
+```sh
+python3 Scripts/prepare_a321neo.py
+xcodegen generate
+```
+
+The converter repaints the Delta belly, titles, logos and registration, removes the nose gear door lettering layer, and preserves the windows, normal maps and mechanical details. It caps textures at 1,024 pixels per side and aligns the 44.51 m airframe to +Y up and −Z nose. The app bundles `../Runtime/A321neo.usdz`. `manifest-neo.json` records the source and conversion. [Airbus A321neo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321neo)

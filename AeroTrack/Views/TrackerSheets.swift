@@ -139,7 +139,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A333, A346, A359, A35K, A388, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A346, A359, A35K, A388, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -202,9 +202,11 @@ struct PrototypeInfo: View {
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. The A320neo mesh was simplified and CAD edge lines were removed.")
                 }
-                Section("A321 model credits") {
+                Section("A321 and A321neo model credits") {
                     Link("Airbus A321 Lufthansa by Omni Studio 3D", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa")!)
                     Text("Both A321 variants share this mesh. AeroTrack optimized the mesh and repainted the generic variant.")
+                    Link("Airbus A321neo Delta Airlines by Omni Studio 3D", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321neo-delta-airlines-a217b16402584c8a9e97790991293132")!)
+                    Text("AeroTrack repainted the A321neo white and converted it to meter-scale USDZ.")
                 }
                 Section("A319 model credits") {
                     Text("The supplied A319 texture credits Bluescreen. AeroTrack optimized the model and painted the Lufthansa variant using reference photos.")

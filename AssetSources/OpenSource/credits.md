@@ -10,6 +10,8 @@
 
 - **Airbus A321 Lufthansa** by **Omni Studio 3D**. [Source model](https://sketchfab.com/3d-models/airbus-a321-lufthansa-210bc8e4dfa64bf3a7872692550aedaa). The public listing specifies an Editorial license.
 
+- **Airbus A321neo** by **Omni Studio 3D**. [Source model](https://sketchfab.com/3d-models/airbus-a321neo-delta-airlines-a217b16402584c8a9e97790991293132). The public listing specifies an Editorial license.
+
 - **Airbus A330-300 Lufthansa** by **Dave Love SketchFab**. The texture credits **Craig Ritchie** for the model and **Kyle Meeks** and **Juergen Baumbusch** for the paint kit. [Source model](https://sketchfab.com/3d-models/airbus-a330-lufthansa-6f4bf9bb03214415a6ce11bfa773754d). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - **Airbus A340-600 Lufthansa** by **Dave Love SketchFab**. The texture credits **Andrew Quintal** for the original model, **Jay Savelli** for model development and **Juergen Baumbusch** for the paint kit. [Source model](https://sketchfab.com/3d-models/lufthansa-airbus-a340-600-499ae6227c734f59a54c101a537ca6c7). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
