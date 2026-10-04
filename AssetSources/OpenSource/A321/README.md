@@ -5,8 +5,9 @@
 | `A321_lufthansa.glb` | A321 · White | 78,824 | 49,982 |
 | `A321_lufthansa.glb` | A321 · Lufthansa | 78,824 | 49,982 |
 | `A321neo.glb` | A321neo · White | 75,166 | 75,158 |
+| `A321neo.glb` | A321neo · Lufthansa | 75,166 | 75,158 |
 
-All three variants appear in **Try demo** and have named Xcode previews. Live `A321` and `A21N` flights use their respective white airframes. Use `--demo --a321-white`, `--demo --a321-lufthansa`, or `--demo --a321neo-white` to focus the debug demo on a variant.
+All variants appear in **Try demo** and have named Xcode previews. Live `A321` and `A21N` flights use their respective white airframes. Use `--demo --a321-white`, `--demo --a321-lufthansa`, `--demo --a321neo-white`, or `--demo --a321neo-lufthansa` to focus the debug demo on a variant.
 
 ## A321 conversion
 
@@ -31,7 +32,10 @@ Run from the repository root with Python, NumPy, ImageMagick and Apple's USD too
 
 ```sh
 python3 Scripts/prepare_a321neo.py
+python3 Scripts/paint_a321neo_lufthansa.py
 xcodegen generate
 ```
 
 The converter repaints the Delta belly, titles, logos and registration, removes the nose gear door lettering layer, and preserves the windows, normal maps and mechanical details. It caps textures at 1,024 pixels per side and aligns the 44.51 m airframe to +Y up and −Z nose. The app bundles `../Runtime/A321neo.usdz`. `manifest-neo.json` records the source and conversion. [Airbus A321neo dimensions](https://www.aircraft.airbus.com/en/aircraft/a320-family/a321neo)
+
+The Lufthansa converter uses the supplied D-AIEF profile to position artwork on the shared airframe's UVs. It uses the existing A319 crane and wordmark artwork and the A321 alliance badge. The navy tail band, titles, registration, flags, and small badges are bundled as base-color overrides in `../Runtime/Liveries/A321neo/lufthansa/`.

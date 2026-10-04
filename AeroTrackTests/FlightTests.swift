@@ -392,6 +392,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a321), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "lufthansa"), "A321", 44.51, 49_982),
             (.init(airframe: .a321neo), "A21N", 44.51, 75_158),
+            (.init(airframe: .a321neo, liveryID: "lufthansa"), "A21N", 44.51, 75_158),
             (.init(airframe: .a330, liveryID: "lufthansa"), "A333", 63.66, 2_040),
             (.init(airframe: .a330), "A333", 63.66, 2_040),
             (.init(airframe: .a340, liveryID: "lufthansa"), "A346", 75.27, 26_369),
@@ -521,7 +522,7 @@ struct AircraftAssetTests {
     @MainActor @Test func lufthansaPaintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {
         let library = AircraftModelLibrary()
         func check(airframe: AircraftModelKind, folder: String,
-                   fileExtension: String = "png") throws {
+                   fileName: String = "basecolor", fileExtension: String = "png") throws {
             let white = library.makeNode(for: .init(airframe: airframe))
             let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
             let whitePaint = try #require(whiteGeometry.firstMaterial)
@@ -529,13 +530,14 @@ struct AircraftAssetTests {
 
             let lufthansa = library.makeNode(for: .init(airframe: airframe, liveryID: "lufthansa"))
             let lufthansaPaint = try #require(AircraftModelLibrary.airframeGeometry(in: lufthansa)?.firstMaterial)
-            let lufthansaTexture = try #require(Bundle.main.url(forResource: "basecolor", withExtension: fileExtension,
+            let lufthansaTexture = try #require(Bundle.main.url(forResource: fileName, withExtension: fileExtension,
                                                                 subdirectory: folder))
             #expect(lufthansaPaint !== whitePaint)
             #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
             #expect((whiteGeometry.firstMaterial?.diffuse.contents as? URL) == whiteTexture)
         }
 
+        try check(airframe: .a321neo, folder: "Liveries/A321neo/lufthansa", fileName: "texture-0")
         try check(airframe: .a330, folder: "Liveries/A330/lufthansa")
         try check(airframe: .a3501000, folder: "Liveries/A350-1000/lufthansa")
         try check(airframe: .b7478, folder: "Liveries/B747-8/lufthansa", fileExtension: "jpg")
@@ -597,7 +599,7 @@ struct AircraftAssetTests {
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
-        let airframes = ["A319", "A320", "A320neo", "A321", "A330", "A340",
+        let airframes = ["A319", "A320", "A320neo", "A321", "A321neo", "A330", "A340",
                          "A350-900", "A350-1000", "A380", "B747-8", "B787-9"]
         for airframe in airframes {
             let models = assets.map(\.lastPathComponent).filter {
