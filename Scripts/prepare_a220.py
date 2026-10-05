@@ -148,6 +148,8 @@ def build_package(source, meshes, package, cockpit, atlas_size):
     meshes = merge_material_parts([*meshes, nose])
     write_package(source, meshes, package,
                   texture_overrides={0: fuselage_texture(package.parent / "white.png"), 1: cockpit})
+    from prepare_profile_paint_uvs import prepare
+    prepare(package, "A220-300")
     shutil.copyfile(package, RUNTIME / package.name)
     return meshes
 

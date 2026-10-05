@@ -384,12 +384,15 @@ struct AircraftAssetTests {
         renderer.autoenablesDefaultLighting = true
         let variants: [(AircraftAppearance, String, Float, Int)] = [
             (.init(airframe: .a220300), "BCS3", 38.70, 27_526),
+            (.init(airframe: .a220300, liveryID: "lufthansa-city"), "BCS3", 38.70, 27_526),
             (.init(airframe: .a319), "A319", 33.84, 55_554),
             (.init(airframe: .a319, liveryID: "lufthansa"), "A319", 33.84, 55_554),
+            (.init(airframe: .a319, liveryID: "lufthansa-city"), "A319", 33.84, 55_554),
             (.init(airframe: .a320), "A320", 37.57, 37_078),
             (.init(airframe: .a320, liveryID: "lufthansa"), "A320", 37.57, 37_078),
             (.init(airframe: .a320neo, liveryID: "lufthansa"), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo), "A20N", 37.57, 160_724),
+            (.init(airframe: .a320neo, liveryID: "lufthansa-city"), "A20N", 37.57, 160_724),
             (.init(airframe: .a321), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "lufthansa"), "A321", 44.51, 49_982),
             (.init(airframe: .a321neo), "A21N", 44.51, 75_158),
@@ -526,7 +529,7 @@ struct AircraftAssetTests {
         let library = AircraftModelLibrary()
         func check(airframe: AircraftModelKind, folder: String,
                    fileName: String = "basecolor", fileExtension: String = "png",
-                   materialName: String? = nil) throws {
+                   materialName: String? = nil, liveryID: String = "lufthansa") throws {
             func paint(on node: SCNNode) -> SCNMaterial? {
                 guard let materialName else {
                     return AircraftModelLibrary.airframeGeometry(in: node)?.firstMaterial
@@ -542,7 +545,7 @@ struct AircraftAssetTests {
             let whitePaint = try #require(paint(on: white))
             let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
-            let lufthansa = library.makeNode(for: .init(airframe: airframe, liveryID: "lufthansa"))
+            let lufthansa = library.makeNode(for: .init(airframe: airframe, liveryID: liveryID))
             let lufthansaPaint = try #require(paint(on: lufthansa))
             let lufthansaTexture = try #require(Bundle.main.url(forResource: fileName, withExtension: fileExtension,
                                                                 subdirectory: folder))
@@ -557,6 +560,11 @@ struct AircraftAssetTests {
         try check(airframe: .b747400, folder: "Liveries/B747-400/lufthansa", fileName: "texture-8",
                   fileExtension: "jpg", materialName: "M9")
         try check(airframe: .b7478, folder: "Liveries/B747-8/lufthansa", fileExtension: "jpg")
+        try check(airframe: .a319, folder: "Liveries/A319/lufthansa-city", materialName: "M0", liveryID: "lufthansa-city")
+        try check(airframe: .a319, folder: "Liveries/A319/lufthansa-city", fileName: "rear-doors-basecolor", materialName: "M1", liveryID: "lufthansa-city")
+        try check(airframe: .a220300, folder: "Liveries/A220-300/lufthansa-city", materialName: "M1", liveryID: "lufthansa-city")
+        try check(airframe: .a220300, folder: "Liveries/A220-300/lufthansa-city", materialName: "M6", liveryID: "lufthansa-city")
+        try check(airframe: .a320neo, folder: "Liveries/A320neo/lufthansa-city", materialName: "M68", liveryID: "lufthansa-city")
     }
 
     @MainActor @Test func a340300LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {

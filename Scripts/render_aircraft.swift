@@ -15,6 +15,27 @@ if !arguments.contains("--keep-materials") {
         if let geometry = node.geometry { geometry.materials = [paint] }
     }
 }
+// Apply the same external material recipes used by the app's model library.
+if let option = arguments.firstIndex(of: "--livery"), option + 1 < arguments.count {
+    let folder = URL(fileURLWithPath: arguments[option + 1], isDirectory: true)
+    let data = try Data(contentsOf: folder.appendingPathComponent("materials.json"))
+    let recipe = try JSONSerialization.jsonObject(with: data) as! [String: [String: Any]]
+    var unmatched = Set(recipe.keys)
+    scene.rootNode.enumerateChildNodes { node, _ in
+        for material in node.geometry?.materials ?? [] {
+            guard let name = material.name, let properties = recipe[name] else { continue }
+            if let filename = properties["baseColor"] as? String {
+                material.diffuse.contents = folder.appendingPathComponent(filename)
+            }
+            if let components = properties["baseColorLinearP3"] as? [CGFloat] {
+                material.diffuse.contents = NSColor(cgColor: CGColor(
+                    colorSpace: CGColorSpace(name: CGColorSpace.linearDisplayP3)!, components: components + [1])!)
+            }
+            unmatched.remove(name)
+        }
+    }
+    precondition(unmatched.isEmpty, "Unmatched paint slots: \(unmatched)")
+}
 scene.background.contents = NSColor(calibratedWhite: 0.12, alpha: 1)
 let ambient = SCNNode(); ambient.light = SCNLight(); ambient.light!.type = .ambient; ambient.light!.intensity = 500
 scene.rootNode.addChildNode(ambient)
@@ -29,6 +50,7 @@ for (name, position, up) in [
     ("side", SCNVector3(100, 0, 0), SCNVector3(0, 1, 0)),
     ("left", SCNVector3(-100, 0, 0), SCNVector3(0, 1, 0)),
     ("top", SCNVector3(0, 100, 0), SCNVector3(0, 0, -1)),
+    ("underside", SCNVector3(0, -100, 0), SCNVector3(0, 0, 1)),
     ("perspective", SCNVector3(65, 40, -65), SCNVector3(0, 1, 0))
 ] {
     camera.position = position

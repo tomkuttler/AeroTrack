@@ -178,6 +178,10 @@ struct PrototypeInfo: View {
                     Link("Airbus A220 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a220-ce4fbb839e6b4bb989422426bfc8fd1c")!)
                     Link("CC BY 3.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/3.0/")!)
                 }
+                Section("Lufthansa City livery credits") {
+                    Text("AeroTrack authored the A220-300, A320neo and A319-100 Lufthansa City paints from user-supplied side-profile references. Airline marks remain the property of their owners. The crane and Lufthansa title reuse the project's existing artwork; the alliance badge comes from the supplied A321 texture.")
+                    Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
+                }
                 Section("747-400 model credits") {
                     Text("British Airways Boeing 747-400 by OUTPISTON. AeroTrack repainted the exterior white and converted it to meter-scale USDZ under Creative Commons Attribution-NonCommercial-ShareAlike 4.0.")
                     Link("747-400 source", destination: URL(string: "https://sketchfab.com/3d-models/british-airways-boeing-747-400-20bdb877b722499592cdff98a077137d")!)

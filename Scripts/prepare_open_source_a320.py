@@ -225,6 +225,9 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
             recipe = {"M0": {"baseColor": "basecolor.png"}}
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
                       texture_overrides=overrides)
+        if neo:
+            from prepare_profile_paint_uvs import prepare
+            prepare(package, "A320neo")
         (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
         shutil.copyfile(package, RUNTIME / runtime)
         shutil.copytree(livery, RUNTIME / livery_folder, dirs_exist_ok=True)

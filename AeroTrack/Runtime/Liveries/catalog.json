@@ -1,4 +1,7 @@
 [
+  { "airframe": "A220-300", "id": "lufthansa-city", "displayName": "Lufthansa City", "materials": "A220-300/lufthansa-city/materials.json" },
+  { "airframe": "A319", "id": "lufthansa-city", "displayName": "Lufthansa City", "materials": "A319/lufthansa-city/materials.json" },
+  { "airframe": "A320neo", "id": "lufthansa-city", "displayName": "Lufthansa City", "materials": "A320neo/lufthansa-city/materials.json" },
   { "airframe": "A319", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A319/lufthansa/materials.json" },
   { "airframe": "A320", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320/lufthansa/materials.json" },
   { "airframe": "A320neo", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320neo/lufthansa/materials.json" },

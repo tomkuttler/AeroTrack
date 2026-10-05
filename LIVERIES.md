@@ -125,19 +125,54 @@ python3 Scripts/paint_b747_400_lufthansa.py
 
 ## Integration and verification
 
-1. Add the new livery folder and catalog entry, then run `xcodegen generate`. [project.yml](project.yml) bundles `AeroTrack/Runtime/Liveries/` as a folder resource.
-2. Build and relaunch the app or restart the Xcode Live Preview so it loads the updated catalog and textures. In a Debug build, open **Display → Debug → Aircraft and Liveries**. Press and hold the canvas to select the aircraft and paint.
-3. Inspect both sides, top, underside, and close-ups of titles, tail edges, engines, and doors. Use a contrasting background. Switch between White and the new livery to check that switching paints works correctly.
-4. Run the offline demo with `--demo --<lowercase-airframe-id>-<livery-id>`. For the example above, use `--demo --a340-300-my-airline`. The model picker and demo discover catalog entries automatically. A named `#Preview` in `ContentView.swift` is optional.
-5. Run the AeroTrack scheme's tests with ⌘U. Existing coverage checks bundled model bounds and rendering, catalog-driven demo selection, and material isolation. Extend the relevant existing case when adding a new bundled paint. For a decal USDZ or regenerated base, run `usdchecker --arkit <path-to-usdz>`.
-6. Confirm the built app contains the new folder, recipe, and every referenced texture/decal. Run `git diff --check` and review `git status --short` so the runtime files and authoring instructions are included in the deliverable.
+### Lufthansa City (A220-300, A320neo and A319-100)
 
-Live flights currently select each supported airframe's White appearance. The catalog supplies paints for the picker, demo, and previews.
+The `lufthansa-city` paints use the three user-supplied side profiles from
+17 November 2026, in A220-300, A320neo, A319-100 order. Local reference copies
+are kept in the gitignored `AssetSources/LufthansaCity/references/`. The tracked
+authoring code and artwork rebuild all three paints without those copies or
+the original GLBs:
 
-`Scripts/render_aircraft.swift` renders a USDZ's own materials with `--keep-materials`. Use the app's **Aircraft and Liveries** preview to verify external catalog overrides and decals.
+```sh
+python3 Scripts/paint_lufthansa_city.py
+xcodegen generate
+```
+
+The painter retains the two-tone Lufthansa City titles, navy tail bands, crane
+logos, Star Alliance badges, German/EU flags, aircraft-type labels, and the
+group membership titles shown on the A319/A320neo references. Registrations,
+fleet codes and aircraft names are omitted, including identifiers inherited
+from the A319 White texture. City and small labels are rasterized from local
+system fonts; this is a generic repaint rather than an individual registration.
+
+`Scripts/Artwork/lufthansa-city/` contains the project's existing Lufthansa
+title/crane masks and alliance badge, with provenance in its README. The
+reference profiles are appearance guides, not textures projected onto the mesh.
+
+`prepare_profile_paint_uvs.py` prepares independent port/starboard UVs for the
+A220's fuselage/fin and the A320neo's white paint slots. It also gives the
+A220 rudder and winglets a separate `M6` paint binding. Both base converters
+invoke this preparation, and the painter can prepare an older bundled base.
+Existing material names, geometry, dimensions and triangle counts are retained;
+White keeps its glazing/seams and the existing A320neo Lufthansa solid-color
+overrides still work. A root `paintUVLayout` marker makes preparation idempotent.
+The A319 uses its existing `M0` body and `M1` rear-door UVs.
+
+For desktop inspection with the same material recipe, render an asset with:
+
+```sh
+swiftc Scripts/render_aircraft.swift -o /tmp/render-aircraft
+/tmp/render-aircraft AeroTrack/Runtime/A220-300.usdz /tmp/city-a220 \
+  --keep-materials --livery AeroTrack/Runtime/Liveries/A220-300/lufthansa-city
+```
+
+The renderer writes port/starboard, front, top, underside and perspective views.
+The app discovers all three paints in **Aircraft and Liveries** and the offline
+demo. Focus arguments are `--a220-300-lufthansa-city`, `--a320neo-lufthansa-city`
+and `--a319-lufthansa-city`, paired with `--demo`.
 
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.
 
-> Read README.md and LIVERIES.md. Add a [airline] livery for the existing [exact airframe ID] using the attached reference. Use livery ID [lowercase-id]. Keep it generic, omitting registration codes, fleet codes, and individual aircraft names. Include the reference's airline artwork and flags. Inspect the current material slots and UV layout, add the runtime paint files and catalog entry, retain reproducible authoring code and source notes, and verify both sides and the top in the app's Aircraft and Liveries preview. Confirm the app bundles the files and run the relevant existing tests. Check which local AssetSources inputs are available before using the model converters.
+> Read README.md and LIVERIES.md. Add a [airline] livery for the existing [exact airframe ID] using the attached reference. Use livery ID [lowercase-id]. Keep it generic, omitting registration codes, fleet codes, and individual aircraft names. Include the reference's airline artwork and flags. Inspect the current material slots and UV layout, add the runtime paint files and catalog entry, retain reproducible authoring code and source notes, and verify both sides and the top in the app's Aircraft and Liveries preview. Check which local AssetSources inputs are available before using the model converters.
