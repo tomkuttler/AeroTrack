@@ -110,7 +110,7 @@ struct DisplaySettings: View {
                         dismiss()
                     }
                 } header: { Text("Demo") }
-                footer: { Text("The demo shows one aircraft of each model and livery. Tap an aircraft to follow it.") }
+                footer: { Text("The demo places each model in a row, with white aircraft on the left and one column per airline. Empty spaces mean no bundled livery is available. Tap an aircraft to follow it.") }
                 #if DEBUG
                 Section {
                     Button("Aircraft and Liveries", systemImage: "cube") {

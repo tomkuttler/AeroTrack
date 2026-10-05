@@ -117,7 +117,7 @@ final class TrackerStore {
     func showDemo() {
         if !isDemo {
             demoEpoch = .now
-            modelScale = 12
+            modelScale = 6
             isDemo = true
         }
         queryCenter = .frankfurt
@@ -143,6 +143,45 @@ final class TrackerStore {
 
 enum DemoFlights {
     static let referenceAltitude = 1_500.0
+
+    struct GridSlot {
+        let appearance: AircraftAppearance
+        let row: Int
+        let column: Int
+        let center: GeoPoint
+    }
+
+    private static func columns(in catalog: LiveryCatalog) -> [String?] {
+        [nil] + Set(catalog.entries.map(\.id)).sorted().map { Optional($0) }
+    }
+
+    private static func gridCenter(row: Double, column: Int, columnCount: Int) -> GeoPoint {
+        let middleRow = Double(AircraftModelKind.allCases.count - 1) / 2
+        let middleColumn = Double(columnCount - 1) / 2
+        return GeoPoint.frankfurt
+            .destination(meters: (middleRow - row) * 685, bearing: 0)
+            .destination(meters: (Double(column) - middleColumn) * 1_640, bearing: 90)
+    }
+
+    static let columnHeaders = columns(in: .bundled).enumerated().map { column, liveryID in
+        let title = LiveryCatalog.bundled.entries.first { $0.id == liveryID }?.displayName ?? "Generic / White"
+        return (title: title, position: gridCenter(row: -1, column: column,
+                                                   columnCount: columns(in: .bundled).count))
+    }
+
+    static func grid(in catalog: LiveryCatalog) -> [GridSlot] {
+        // A livery keeps the same column across every airframe, regardless of
+        // catalog order. Missing paints leave holes instead of shifting cells.
+        let columns = columns(in: catalog)
+        return AircraftModelKind.allCases.enumerated().flatMap { row, airframe in
+            columns.enumerated().compactMap { column, liveryID -> GridSlot? in
+                let appearance = AircraftAppearance(airframe: airframe, liveryID: liveryID)
+                guard liveryID == nil || catalog.entry(for: appearance) != nil else { return nil }
+                let center = gridCenter(row: Double(row), column: column, columnCount: columns.count)
+                return GridSlot(appearance: appearance, row: row, column: column, center: center)
+            }
+        }
+    }
 
     static func appearances(in catalog: LiveryCatalog) -> [AircraftAppearance] {
         let byAirframe = Dictionary(grouping: catalog.entries, by: \.airframe)
@@ -170,16 +209,10 @@ enum DemoFlights {
         return arguments.reversed().lazy.compactMap { byFlag[aliases[$0] ?? $0] }.first
     }
 
-    // Two columns keep all models in the portrait map. Each aircraft flies the
-    // same small orbit around its own center so the formation stays in frame.
-    private static let lineup = appearances.enumerated().map { index, appearance in
-        let middleRow = Double((appearances.count - 1) / 2) / 2
-        let north = (middleRow - Double(index / 2)) * 685
-        let lastRowHasOneAircraft = appearances.count % 2 == 1 && index == appearances.count - 1
-        let east = lastRowHasOneAircraft ? 0 : (index.isMultiple(of: 2) ? -820.0 : 820.0)
-        let center = GeoPoint.frankfurt.destination(meters: north, bearing: 0)
-            .destination(meters: east, bearing: 90)
-        return (id: id(for: appearance), callsign: "DEMO \(index + 1)", type: appearance.airframe.icaoType, center: center)
+    // Synchronized orbits preserve the model rows and livery columns in flight.
+    private static let lineup = grid(in: .bundled).enumerated().map { index, slot in
+        (id: id(for: slot.appearance), callsign: "DEMO \(index + 1)",
+         type: slot.appearance.airframe.icaoType, center: slot.center)
     }
 
     /// Local synthetic telemetry for a repeatable attitude test; never calls the API.

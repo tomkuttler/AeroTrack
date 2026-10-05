@@ -135,7 +135,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let center = demoOverview
                 ? GeoPoint.frankfurt.destination(meters: DemoFlights.referenceAltitude * tan(Double(pitch).radians) - 900, bearing: 0)
                 : store.queryCenter
-            let distance = demoOverview ? 26_000.0 : 180_000
+            let distance = demoOverview ? 32_000.0 : 180_000
             map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
         } else {
@@ -227,13 +227,24 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
             if inFront, screen.x.isFinite, screen.y.isFinite, bounds.insetBy(dx: -60, dy: -60).contains(screen) {
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
-                                     label: showDemoLabels ? (appearance?.displayName() ?? track.flight.callsign) : track.flight.callsign,
+                                     label: showDemoLabels ? (appearance?.airframe.displayName ?? track.flight.callsign) : track.flight.callsign,
                                      selected: selected, isModel: useModels, showLabel: showDemoLabels,
-                                     labelOffset: showDemoLabels ? (appearance?.airframe.isWidebody == true ? 47 : 24) : 35))
+                                     labelOffset: showDemoLabels ? 12 : 35))
             }
         }
         SCNTransaction.commit()
         hud.markers = markers
+        hud.columnHeaders = showDemoLabels ? DemoFlights.columnHeaders.compactMap { header in
+            let point = MKMapPoint(header.position.coordinate)
+            let east = (point.x - origin.x) * metersPerPoint
+            let north = (origin.y - point.y) * metersPerPoint
+            if useModels, let projection {
+                let p = projection.project(east: east, north: north, altitude: DemoFlights.referenceAltitude)
+                guard p.z > 0.001 else { return nil }
+                return (point: CGPoint(x: p.x, y: p.y), title: header.title)
+            }
+            return (point: map.convert(header.position.coordinate, toPointTo: map), title: header.title)
+        } : []
         hud.setNeedsDisplay()
         // A single main-thread frame loop owns SceneKit mutations; no render-delegate races.
         sceneView.setNeedsDisplay()
@@ -283,6 +294,7 @@ final class AircraftHUDView: UIView {
         let labelOffset: CGFloat
     }
     var markers: [Marker] = []
+    var columnHeaders: [(point: CGPoint, title: String)] = []
     private let plane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
         .withTintColor(UIColor(red: 0.25, green: 0.86, blue: 0.96, alpha: 1), renderingMode: .alwaysOriginal)
 
@@ -312,18 +324,31 @@ final class AircraftHUDView: UIView {
             }
             if marker.selected || marker.showLabel || (!marker.isModel && markers.count < 35) {
                 let text = marker.label as NSString
-                let font = marker.showLabel ? UIFont.systemFont(ofSize: 10, weight: .semibold)
+                let font = marker.showLabel ? UIFont.systemFont(ofSize: 9, weight: .semibold)
                                             : UIFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
                 let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
                 let size = text.size(withAttributes: attributes)
                 let width = size.width + 12
                 let left = marker.point.x - width / 2
                 let x = marker.showLabel ? min(max(left, bounds.minX + 8), bounds.maxX - width - 8) : left
-                let box = CGRect(x: x, y: marker.point.y + marker.labelOffset, width: width, height: 20)
+                let box = CGRect(x: x, y: marker.point.y + marker.labelOffset, width: width, height: marker.showLabel ? 18 : 20)
                 UIColor(red: 0.03, green: 0.07, blue: 0.12, alpha: 0.88).setFill()
                 UIBezierPath(roundedRect: box, cornerRadius: 5).fill()
                 text.draw(at: CGPoint(x: box.minX + 6, y: box.minY + 4), withAttributes: attributes)
             }
+        }
+        for header in columnHeaders where header.point.x.isFinite && header.point.y.isFinite {
+            let text = header.title as NSString
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: 10, weight: .bold),
+                .foregroundColor: UIColor.white
+            ]
+            let size = text.size(withAttributes: attributes)
+            let box = CGRect(x: header.point.x - size.width / 2 - 7,
+                             y: header.point.y - 12, width: size.width + 14, height: 24)
+            UIColor(red: 0.03, green: 0.07, blue: 0.12, alpha: 0.96).setFill()
+            UIBezierPath(roundedRect: box, cornerRadius: 6).fill()
+            text.draw(at: CGPoint(x: box.minX + 7, y: box.minY + 6), withAttributes: attributes)
         }
     }
 }
