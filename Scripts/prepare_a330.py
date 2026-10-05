@@ -11,6 +11,7 @@ import tempfile
 import numpy as np
 
 from paint_a320 import png
+from lufthansa_colors import normalize_texture
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts
 
@@ -105,6 +106,7 @@ def convert():
         livery = folder / LUFTHANSA_PAINT
         livery.mkdir(parents=True)
         write_texture(source, 0, livery / "basecolor.png", normalize_png=True)
+        normalize_texture(livery / "basecolor.png", "A330")
         recipe = {"M0": {"baseColor": "basecolor.png"}}
         (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
         shutil.copyfile(package, RUNTIME / AIRFRAME)

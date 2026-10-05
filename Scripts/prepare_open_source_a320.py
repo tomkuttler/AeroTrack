@@ -14,6 +14,7 @@ import numpy as np
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from paint_a320 import png
 from paint_a32x_white import a320_white_atlas
+from lufthansa_colors import LINEAR_P3, normalize_texture
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A320"
@@ -149,7 +150,8 @@ def generic_neo_paint(source, meshes, folder):
             slot = len(materials)
             materials.append(white_material)
             white_slots[original] = slot
-            lufthansa[f"M{slot}"] = {"baseColorLinearP3": [red, green, blue]}
+            color = LINEAR_P3 if original == 25 else [red, green, blue]
+            lufthansa[f"M{slot}"] = {"baseColorLinearP3": color}
         return white_slots[original]
 
     white_parts = []
@@ -222,6 +224,7 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
             overrides = a320_white_atlas(source, package.parent)
             write_texture(source, 0, livery / "basecolor.png", normalize_png=True,
                           max_texture_size=max_texture_size)
+            normalize_texture(livery / "basecolor.png", "A320")
             recipe = {"M0": {"baseColor": "basecolor.png"}}
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
                       texture_overrides=overrides)

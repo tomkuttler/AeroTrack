@@ -660,7 +660,9 @@ struct AircraftAssetTests {
                 try #require(CFGetTypeID(paint as AnyObject) == CGColor.typeID)
                 color = paint as! CGColor
             }
-            let components = try #require(color.components)
+            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+            let srgb = try #require(color.converted(to: space, intent: .defaultIntent, options: nil))
+            let components = try #require(srgb.components)
             try #require(components.count == 4)
             return Array(components.prefix(3))
         }
@@ -669,14 +671,21 @@ struct AircraftAssetTests {
         let neoWhiteTexture = try #require(navyPanel(in: neoWhite, named: "M70")?.diffuse.contents as? URL)
         let neoLufthansa = library.makeNode(for: .init(airframe: .a320neo, liveryID: "lufthansa"))
         let neoColor = try colorComponents(of: navyPanel(in: neoLufthansa, named: "M70")?.diffuse.contents)
-        #expect(zip(neoColor, [0.0509804, 0.0392157, 0.196078]).allSatisfy { abs($0 - $1) < 0.000001 })
+        let deepBlue: [CGFloat] = [5 / 255, 22 / 255, 77 / 255]
+        #expect(zip(neoColor, deepBlue).allSatisfy { abs($0 - $1) < 0.0001 })
         #expect((navyPanel(in: neoWhite, named: "M70")?.diffuse.contents as? URL) == neoWhiteTexture)
 
         let dreamlinerWhite = library.makeNode(for: .init(airframe: .b7879))
         let dreamlinerLufthansa = library.makeNode(for: .init(airframe: .b7879, liveryID: "lufthansa"))
         let dreamlinerColor = try colorComponents(of: navyPanel(in: dreamlinerLufthansa, named: "M90")?.diffuse.contents)
         let whiteColor = try colorComponents(of: navyPanel(in: dreamlinerWhite, named: "M90")?.diffuse.contents)
-        #expect(zip(dreamlinerColor, [0, 0.0784314, 0.196078]).allSatisfy { abs($0 - $1) < 0.000001 })
-        #expect(whiteColor == [1, 1, 1])
+        #expect(zip(dreamlinerColor, deepBlue).allSatisfy { abs($0 - $1) < 0.0001 })
+        #expect(whiteColor.allSatisfy { abs($0 - 1) < 0.0001 })
+
+        let a350Lufthansa = library.makeNode(for: .init(airframe: .a350900, liveryID: "lufthansa"))
+        for slot in ["M4", "M23"] {
+            let color = try colorComponents(of: navyPanel(in: a350Lufthansa, named: slot)?.diffuse.contents)
+            #expect(zip(color, deepBlue).allSatisfy { abs($0 - $1) < 0.0001 })
+        }
     }
 }

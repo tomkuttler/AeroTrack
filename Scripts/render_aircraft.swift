@@ -31,10 +31,24 @@ if let option = arguments.firstIndex(of: "--livery"), option + 1 < arguments.cou
                 material.diffuse.contents = NSColor(cgColor: CGColor(
                     colorSpace: CGColorSpace(name: CGColorSpace.linearDisplayP3)!, components: components + [1])!)
             }
+            if let roughness = properties["roughness"] as? NSNumber { material.roughness.contents = roughness }
+            if let metalness = properties["metalness"] as? NSNumber { material.metalness.contents = metalness }
+            if properties["emissionUsesBaseColor"] as? Bool == true {
+                material.emission.contents = material.diffuse.contents
+                material.emission.contentsTransform = material.diffuse.contentsTransform
+                material.emission.mappingChannel = material.diffuse.mappingChannel
+                material.emission.wrapS = material.diffuse.wrapS
+                material.emission.wrapT = material.diffuse.wrapT
+            }
             unmatched.remove(name)
         }
     }
     precondition(unmatched.isEmpty, "Unmatched paint slots: \(unmatched)")
+    let decals = folder.appendingPathComponent("decals.usdz")
+    if FileManager.default.fileExists(atPath: decals.path) {
+        let overlay = try SCNScene(url: decals, options: nil)
+        for child in Array(overlay.rootNode.childNodes) { scene.rootNode.addChildNode(child) }
+    }
 }
 scene.background.contents = NSColor(calibratedWhite: 0.12, alpha: 1)
 let ambient = SCNNode(); ambient.light = SCNLight(); ambient.light!.type = .ambient; ambient.light!.intensity = 500

@@ -20,6 +20,8 @@ ARTWORK = A319_SOURCE / "artwork"
 ATLASES = {0: 0, 1: 2, 5: 5, 14: 7, 16: 12, 18: 16, 20: None}
 NOSE_ATLASES = (5, 7)
 REAR_ATLASES = (0, 2, 12)
+# Center the unchanged-size ring between the swept edges at mid-fin height.
+TAIL_LOGO_BOUNDS = (17.09, 20.05, 3.22, 6.18)
 
 
 def lettering(label):
@@ -93,7 +95,7 @@ def profile_paint(index, positions, base, artwork):
         # The fin and dorsal fairing share their atlas with the wheels and stabilizers.
         fin = (np.abs(x) < 1.4) & (z > 13.1) & (y > 1.05)
         color[fin, :3] = NAVY
-        logo = project(artwork["crane"], x, y, z, 17.05, 20.01, 2.79, 5.75, face_nose=True)
+        logo = project(artwork["crane"], x, y, z, *TAIL_LOGO_BOUNDS, face_nose=True)
         blend(color[:, :3], logo * fin[:, None], 248)
     else:
         winglet = np.abs(x) > 17.3

@@ -11,6 +11,7 @@ import tempfile
 import numpy as np
 
 from paint_a320 import png, read_png
+from lufthansa_colors import NAVY
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 
@@ -18,7 +19,6 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 SOURCE = ROOT / "AssetSources/OpenSource/A319"
 AIRFRAME = "A319.usdz"
 LUFTHANSA_PAINT = Path("Liveries/A319/lufthansa")
-NAVY = np.array([10, 29, 61])
 
 
 def sample(mask, u, v):

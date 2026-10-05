@@ -13,6 +13,7 @@ import numpy as np
 
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
+from lufthansa_colors import normalize_texture
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A340"
@@ -73,6 +74,7 @@ def convert(meshoptimizer):
         livery = folder / LUFTHANSA_PAINT
         livery.mkdir(parents=True)
         (livery / "basecolor.jpg").write_bytes(textures[branded_image])
+        normalize_texture(livery / "basecolor.jpg", "A340-300")
         recipe = {"M1": {"baseColor": "basecolor.jpg"}}
         (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
         shutil.copyfile(package, RUNTIME / AIRFRAME)

@@ -83,7 +83,8 @@ SPECS = {
                     flag=(7.4, -.24), group=(6.9, 9.75, 1.19, 1.46), member=(6.9, 8.0, 1.52, 1.68)),
     'A220-300': dict(title=(-13.05, -5.18, 1.13, 1.91), type=(-13.05, -11.35, -.02, .15),
                     crane=(-16.82, -16.23, -.47, .12), alliance=(-15.66, -15.2, .55, 1.01),
-                    tail=(14.85, 17.70, 3.25, 6.10), edge=10.48, slope=.94,
+                    # Center the ring within the swept fin, clear of the trailing edge.
+                    tail=(14.705, 17.555, 3.625, 6.475), edge=10.48, slope=.94,
                     flag=(8.25, -.06)),
 }
 

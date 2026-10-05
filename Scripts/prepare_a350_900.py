@@ -13,6 +13,7 @@ import numpy as np
 from paint_a320 import png, read_png
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
+from lufthansa_colors import LINEAR_P3, NAVY
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A350"
@@ -45,6 +46,10 @@ def restore_materials(source, folder):
     view = doc["bufferViews"][doc["images"][0]["bufferView"]]
     start = view.get("byteOffset", 0)
     decal = read_png(bytes(source.binary[start:start + view["byteLength"]]), 4).copy()
+    title = decal.copy()
+    title[:, :, :3] = NAVY
+    title_path = folder / "lufthansa-title.png"
+    png(title_path, title)
     decal[:, :, :3] = 255
     path = folder / "tail-crane.png"
     png(path, decal)
@@ -54,7 +59,7 @@ def restore_materials(source, folder):
     tail = doc["materials"][TAIL_DECAL_MATERIAL]
     tail["alphaMode"] = "BLEND"
     tail["pbrMetallicRoughness"]["baseColorTexture"] = {"index": len(doc["textures"]) - 1}
-    return {index: path.read_bytes()}
+    return {0: title_path.read_bytes(), index: path.read_bytes()}
 
 
 def convert(meshoptimizer):
@@ -98,7 +103,7 @@ def convert(meshoptimizer):
         recipe = {}
         for index in sorted(LUFTHANSA_PAINT_MATERIALS):
             pbr = materials[index]["pbrMetallicRoughness"]
-            recipe[f"M{index}"] = dict(baseColorLinearP3=pbr["baseColorFactor"][:3],
+            recipe[f"M{index}"] = dict(baseColorLinearP3=LINEAR_P3,
                                        metalness=pbr["metallicFactor"], roughness=pbr["roughnessFactor"])
             materials[index] = white
         (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")

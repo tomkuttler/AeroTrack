@@ -12,6 +12,7 @@ import numpy as np
 
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
+from lufthansa_colors import LINEAR_P3
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/B787"
@@ -38,7 +39,8 @@ def split_livery(source, meshes):
             slot = len(materials)
             materials.append(white)
             white_slots[original] = slot
-            recipe[f"M{slot}"] = {"baseColorLinearP3": [red, green, blue]}
+            color = LINEAR_P3 if original == 34 else [red, green, blue]
+            recipe[f"M{slot}"] = {"baseColorLinearP3": color}
         return white_slots[original]
 
     airframe = []

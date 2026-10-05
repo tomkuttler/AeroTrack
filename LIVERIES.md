@@ -125,6 +125,31 @@ python3 Scripts/paint_b747_400_lufthansa.py
 
 ## Integration and verification
 
+### Lufthansa mainline blue
+
+All mainline `lufthansa` paints except **B747-8 and A380** use **LH Deep Blue,
+sRGB `#05164D` (5, 22, 77)** for the navy paint and Lufthansa lettering.
+The older schemes on those two excluded models and all `lufthansa-city` paints
+retain their own colors. The A340-300 retains its existing yellow crane and
+layout; only its navy ink is standardized.
+
+[Lufthansa's brand announcement](https://newsroom.lufthansagroup.com/en/heritage-meets-the-future-lufthansa-presents-a-new-brand-design/)
+describes the darker blue introduced with the modern identity;
+[the digital brand palette](https://brandfetch.com/lufthansa.com) supplies the
+sRGB reference. This is a digital albedo reference, not a physical paint formula.
+
+`Scripts/lufthansa_colors.py` is the shared color definition. The A319,
+A321neo, A350-1000 and 747-400 painters inherit its `NAVY`; imported A320,
+A321, A330 and A340 atlases are normalized in their converters using inspected
+UV paint regions. Neutral shading, panel seams, antialiasing and other artwork
+are preserved. Apply `normalize_texture` only to freshly exported source paint.
+The A320neo, A350-900 and 787-9 solid materials use the same color converted to
+**linear Display P3**, as required by `baseColorLinearP3`. The A350-900's
+separate title decal uses the sRGB value while retaining its original alpha.
+
+Rebuilding with the existing painters/converters keeps this palette. The
+desktop renderer also loads livery decals and finish overrides for inspection.
+
 ### Lufthansa City (A220-300, A320neo and A319-100)
 
 The `lufthansa-city` paints use the three user-supplied side profiles from

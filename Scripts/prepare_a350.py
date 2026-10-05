@@ -22,6 +22,9 @@ LUFTHANSA_PAINT = Path("Liveries/A350-1000/lufthansa")
 LENGTH_METERS = 73.78
 TEXTURE = "A350_1000_XWB_Texture_0.png"
 ARTWORK = ROOT / "AssetSources/OpenSource/A319/artwork"
+TAIL_LOGO_CENTER_Y = 7.0
+TAIL_LOGO_CENTER_Z = 31.95
+TAIL_LOGO_DIAMETER = 3.85
 
 
 def lufthansa_paint(atlas, meshes, path):
@@ -60,13 +63,20 @@ def lufthansa_paint(atlas, meshes, path):
                 nose = sample(crane, nose_u, (0.02 - y) / 0.80) * side
                 color += (NAVY - color) * np.maximum(title, nose)
             else:
-                tail_u = np.where(x < 0, (z - 29.25) / 3.85, (33.10 - z) / 3.85)
-                tail = sample(crane, tail_u, (6.94 - y) / 3.85)
+                # Center the ring vertically on the fin and between its swept
+                # edges, rather than placing it down against the tail root.
+                half = TAIL_LOGO_DIAMETER / 2
+                tail_u = 0.5 + np.where(x < 0, z - TAIL_LOGO_CENTER_Z,
+                                       TAIL_LOGO_CENTER_Z - z) / TAIL_LOGO_DIAMETER
+                tail = sample(crane, tail_u, (TAIL_LOGO_CENTER_Y + half - y) / TAIL_LOGO_DIAMETER)
                 color += (248 - color) * tail
             result = np.rint(color).astype(np.uint8)
-            painted[rows, columns] = result
+            # Tiny nose triangles overlap the fuselage's UVs. An unpainted
+            # triangle must not erase lettering already baked into that atlas.
+            modified = np.any(result != base[rows, columns], axis=1)
+            painted[rows[modified], columns[modified]] = result[modified]
             covered[rows, columns] = True
-            changed[rows, columns] = np.any(result != base[rows, columns], axis=1)
+            changed[rows[modified], columns[modified]] = True
 
     # Extend changed texels into the UV margins for filtered samples.
     for _ in range(4):

@@ -14,6 +14,7 @@ import numpy as np
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 from paint_a32x_white import A321_PAINT_MATERIALS, A321_WHITE_ROUGHNESS, a321_white_atlases
+from lufthansa_colors import normalize_texture
 
 
 SOURCE = ROOT / "AssetSources/OpenSource/A321"
@@ -30,6 +31,7 @@ def write_lufthansa_paint(source, folder, repainted_images):
     for index in repainted_images:
         filename = f"texture-{index}.png"
         write_texture(source, index, folder / filename, normalize_png=True, max_texture_size=1024)
+        normalize_texture(folder / filename, "A321", index)
         textures[index] = filename
 
     overrides = {}
