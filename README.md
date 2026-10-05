@@ -6,7 +6,7 @@ An iOS 26+ proof of concept for spatial aircraft visualization over Apple Maps. 
 
 The app bundles base aircraft from `AeroTrack/Runtime/` and liveries from `AeroTrack/Runtime/Liveries/`. Source models and conversion notes can be kept locally in the gitignored `AssetSources/` directory.
 
-To add a livery, put `materials.json`, its textures, and any optional `decals.usdz` in `AeroTrack/Runtime/Liveries/<airframe>/<livery-id>/`. Register it in [the livery catalog](AeroTrack/Runtime/Liveries/catalog.json) using paths relative to `Liveries/`, then regenerate the Xcode project.
+Follow [Adding aircraft liveries](LIVERIES.md) for the material format, reference-image workflow, authoring examples, verification steps, and a prompt for continuing in a new chat. This guide is tracked alongside the code.
 
 In a debug build, open **Display → Debug → Aircraft and Liveries**. You can also run **Aircraft and Liveries** in Xcode’s Live Preview from `AircraftPreview.swift`. Press and hold the canvas to choose an aircraft and livery or change the background color. Drag with one finger to orbit, drag with two fingers to pan, and pinch to zoom.
 
@@ -20,7 +20,7 @@ In a debug build, open **Display → Debug → Aircraft and Liveries**. You can 
 6. Use **Try demo** to see each bundled livery. Live flights use White paint on supported aircraft.
 7. Choose **Use live flight data** in Display to return to adsb.lol. The initial area is Frankfurt. Panning changes the center for the next scheduled 100 NM scan.
 
-The Debug launch argument `--demo` opens the full lineup. Model-specific launch arguments are documented in the asset folders. `ContentView.swift` also provides named Xcode previews.
+The Debug launch argument `--demo` opens the full lineup. Add `--<airframe-id-in-lowercase>-<livery-id>` to focus one variant, such as `--b747-400-lufthansa`. [Adding aircraft liveries](LIVERIES.md) lists the airframe IDs. `ContentView.swift` also provides named Xcode previews.
 
 ## Rendering and motion
 

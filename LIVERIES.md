@@ -1,0 +1,143 @@
+# Adding aircraft liveries
+
+Use this guide when starting asset work in a new chat. Paths and commands are relative to the repository root. The runtime loader is [AircraftModelLibrary.swift](AeroTrack/Map/AircraftModelLibrary.swift), and airframe IDs and catalog validation are defined in [AircraftAppearance.swift](AeroTrack/Models/AircraftAppearance.swift).
+
+## Files and IDs
+
+Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies material overrides to that shared airframe and can add a decal USDZ. The catalog drives the debug model picker and offline demo.
+
+| Airframe ID | Live ICAO type |
+| --- | --- |
+| `A220-300` | `BCS3` |
+| `A319` | `A319` |
+| `A320` | `A320` |
+| `A320neo` | `A20N` |
+| `A321` | `A321` |
+| `A321neo` | `A21N` |
+| `A330` | `A333` |
+| `A340-300` | `A343` |
+| `A350-900` | `A359` |
+| `A350-1000` | `A35K` |
+| `A380` | `A388` |
+| `B747-400` | `B744` |
+| `B747-8` | `B748` |
+| `B787-9` | `B789` |
+
+Use the airframe ID exactly, including capitalization, in filenames and the catalog. The base asset is `<airframe-id>.usdz`. Choose a livery ID using lowercase letters, digits, and single hyphens between words, such as `my-airline`. The combination of airframe ID and livery ID must be unique. White is the base appearance and reserves the ID `white`.
+
+For an A340-300 example, create these files.
+
+```text
+AeroTrack/Runtime/Liveries/A340-300/my-airline/
+    materials.json
+    basecolor.jpg
+```
+
+Append this entry to [catalog.json](AeroTrack/Runtime/Liveries/catalog.json).
+
+```json
+{
+  "airframe": "A340-300",
+  "id": "my-airline",
+  "displayName": "My Airline",
+  "materials": "A340-300/my-airline/materials.json"
+}
+```
+
+`materials` is relative to `AeroTrack/Runtime/Liveries/`. Texture paths and an optional catalog `decals` path are relative to the folder containing `materials.json`.
+
+## Material overrides
+
+`materials.json` maps exact SceneKit material names to properties. For the current A340-300, `M1` is the fuselage and tail paint slot.
+
+```json
+{
+  "M1": {
+    "baseColor": "basecolor.jpg"
+  }
+}
+```
+
+Material names and UV layouts vary by airframe. Inspect the target model's existing recipes and its USD material bindings before painting.
+
+| Property | Value and behavior |
+| --- | --- |
+| `baseColor` | Relative filename of a color texture, usually RGB JPEG or RGB/RGBA PNG |
+| `baseColorLinearP3` | Three linear Display P3 components for a solid color, for example `[0.02, 0.03, 0.08]` |
+| `roughness` | Numeric surface roughness, conventionally 0–1 |
+| `metalness` | Numeric metalness, conventionally 0–1 |
+| `emissionUsesBaseColor` | `true` copies the base-color texture and its mapping settings into emission |
+
+Specify either a texture or a solid color for a material's base color. The loader gives `baseColor` priority if both appear. Omitted properties inherit the base material. Set emission only when the target material and intended finish require it.
+
+The loader preserves the material's texture transform, UV channel, and filtering when replacing its color. A new atlas must match that mapping. It validates every material name in the recipe. A missing texture or unmatched name causes that livery to fall back to White and logs an `AircraftAssets` error. A malformed catalog causes the app to use base paint throughout, so check the console as well as the preview.
+
+## Painting from a reference image
+
+1. Identify the exact airframe and collect the reference images or paths in the new chat. For the generic airline liveries established in this project, omit aircraft registrations, fleet identification codes, and individual aircraft names. Keep airline titles, aircraft-type labels, and the flags shown in the reference unless the request changes those details.
+2. Inspect the base USDZ, existing paint recipes, and relevant converter. Extract its color atlases to understand which UV islands belong to the fuselage, tail, engines, wings, doors, and details.
+3. Paint into the target airframe's existing UV layout. Use the white base textures as the starting point, preserving window glazing, door outlines, panel seams, mechanical detail, and the base finish. Compare reference proportions against the aligned mesh.
+4. Check both physical sides. Titles should read in the correct direction on each side, and tail artwork should face the intended direction. Carry bands across material boundaries, doors, and the belly. Extend paint into UV gutters to avoid pale seams under filtering.
+5. Save the textures, recipe, catalog entry, and reproducible authoring code. Record reference/artwork sources and applicable attribution in the repository and the app's credits when needed.
+
+For inspection with Apple's USD tools, use a temporary output folder.
+
+```sh
+mkdir -p /tmp/aerotrack-livery-inspect
+unzip -l AeroTrack/Runtime/A340-300.usdz
+usdcat AeroTrack/Runtime/A340-300.usdz -o /tmp/aerotrack-livery-inspect/aircraft.usda
+rg -n 'def Material|material:binding|inputs:file|primvars:st' /tmp/aerotrack-livery-inspect/aircraft.usda
+```
+
+The material bindings connect mesh parts to paint slots. Extract the texture filenames shown in the archive into the temporary folder for inspection.
+
+Some parts share UVs or even the same texture swatch. The A319's rear doors and A321neo's dorsal antenna needed separate material bindings so the livery could paint them independently. When such a conflict exists, adapt the airframe converter and regenerate the shared asset with matching White paint. Verify its geometry and meter-scale bounds after conversion.
+
+Optional `decals.usdz` is added as a child of the base airframe. Author decals in the same coordinate system and pivot as the base, using meters, +Y up, −Z nose, and +X right wing. Match their surface placement and check for flicker. The A350-900 and B787-9 catalog entries demonstrate this arrangement.
+
+## Existing authoring code and inputs
+
+| Example | What it demonstrates |
+| --- | --- |
+| [paint_a321neo_lufthansa.py](Scripts/paint_a321neo_lufthansa.py) | Projecting titles, tail paint, cranes, flags, and small badges into UV atlases |
+| [paint_b747_400_lufthansa.py](Scripts/paint_b747_400_lufthansa.py) | Reading White textures from the bundled USDZ and adding Lufthansa paint across several materials |
+| [prepare_a319.py](Scripts/prepare_a319.py) | UV triangle sampling and separate rear-door paint |
+| [prepare_a340.py](Scripts/prepare_a340.py) | Replacing the fuselage/tail atlas while sharing wing and detail textures |
+
+These scripts contain assumptions for their named model and livery. Adapt the model mapping, paint regions, output folder, and recipe for a new livery.
+
+`Scripts/`, runtime assets, and this guide are tracked in Git. The entire `AssetSources/` folder is gitignored. Its GLBs, artwork, manifests, and model-specific notes may be available on the current computer, but a fresh checkout needs those inputs supplied separately. Save reproducibility notes in tracked files when adding a livery.
+
+When the original GLB is unavailable, the bundled USDZ supplies the mesh, UVs, material bindings, and base textures needed to author another paint. Read those from the USD asset and adapt the painter to them. Artwork or reference images referenced only by an earlier chat must be supplied again or stored at an available path.
+
+The A321neo painter reads `AssetSources/OpenSource/A321/A321neo.glb`, A319 crane/wordmark PNGs from `AssetSources/OpenSource/A319/artwork/`, and the alliance badge from `AssetSources/OpenSource/A321/A321_lufthansa.glb`. The 747-400 painter uses that same artwork plus `AssetSources/OpenSource/B747/boeing_747_400.glb` and the bundled White 747-400 USDZ. Confirm these inputs exist before running either script.
+
+The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdcat`, `usdzip`, and `usdchecker`. Some geometry converters require Node.js and meshoptimizer, with the module path supplied through `--meshoptimizer`. Inspect the converter's arguments for its specific requirements.
+
+The A340-300 converter applies a longitudinal correction to 63.69 m. Use its final aligned runtime coordinates when positioning paint. The 747-400's base includes the lighter upper wings. Reading paint from the bundled base carries those existing edits into the new livery.
+
+The existing Lufthansa paints can be rebuilt on a computer with those local inputs.
+
+```sh
+python3 Scripts/paint_a321neo_lufthansa.py
+python3 Scripts/paint_b747_400_lufthansa.py
+```
+
+## Integration and verification
+
+1. Add the new livery folder and catalog entry, then run `xcodegen generate`. [project.yml](project.yml) bundles `AeroTrack/Runtime/Liveries/` as a folder resource.
+2. Build and relaunch the app or restart the Xcode Live Preview so it loads the updated catalog and textures. In a Debug build, open **Display → Debug → Aircraft and Liveries**. Press and hold the canvas to select the aircraft and paint.
+3. Inspect both sides, top, underside, and close-ups of titles, tail edges, engines, and doors. Use a contrasting background. Switch between White and the new livery to check that switching paints works correctly.
+4. Run the offline demo with `--demo --<lowercase-airframe-id>-<livery-id>`. For the example above, use `--demo --a340-300-my-airline`. The model picker and demo discover catalog entries automatically. A named `#Preview` in `ContentView.swift` is optional.
+5. Run the AeroTrack scheme's tests with ⌘U. Existing coverage checks bundled model bounds and rendering, catalog-driven demo selection, and material isolation. Extend the relevant existing case when adding a new bundled paint. For a decal USDZ or regenerated base, run `usdchecker --arkit <path-to-usdz>`.
+6. Confirm the built app contains the new folder, recipe, and every referenced texture/decal. Run `git diff --check` and review `git status --short` so the runtime files and authoring instructions are included in the deliverable.
+
+Live flights currently select each supported airframe's White appearance. The catalog supplies paints for the picker, demo, and previews.
+
+`Scripts/render_aircraft.swift` renders a USDZ's own materials with `--keep-materials`. Use the app's **Aircraft and Liveries** preview to verify external catalog overrides and decals.
+
+## Prompt for a new chat
+
+Attach the reference image or include its available file path with this prompt.
+
+> Read README.md and LIVERIES.md. Add a [airline] livery for the existing [exact airframe ID] using the attached reference. Use livery ID [lowercase-id]. Keep it generic, omitting registration codes, fleet codes, and individual aircraft names. Include the reference's airline artwork and flags. Inspect the current material slots and UV layout, add the runtime paint files and catalog entry, retain reproducible authoring code and source notes, and verify both sides and the top in the app's Aircraft and Liveries preview. Confirm the app bundles the files and run the relevant existing tests. Check which local AssetSources inputs are available before using the model converters.
