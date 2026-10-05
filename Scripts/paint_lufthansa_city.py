@@ -15,7 +15,7 @@ import numpy as np
 
 from paint_a320 import png, read_png
 from prepare_a319 import sample
-from prepare_profile_paint_uvs import prepare, meshes, plane, WIDTH, PANEL_HEIGHT
+from prepare_profile_paint_uvs import prepare, meshes, plane, WIDTH, PANEL_HEIGHT, horizontal_stabilizer_faces
 from paint_a321neo_lufthansa import bake
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,6 +169,9 @@ def main():
                         # The shared parser returns USD's bottom-origin V.
                         for mesh in parts:
                             mesh['uv'][:, 1] = 1 - mesh['uv'][:, 1]
+                            # Preserve the White stabilizer/elevator islands,
+                            # including roots that overlap the fuselage band.
+                            mesh['f'] = mesh['f'][~horizontal_stabilizer_faces(mesh)]
                         painter = lambda _, p, b, a: paint(airframe, p, b, a, doors=material == 1)
                         png(output / filename, bake(0, base, parts, art, paint=painter))
                         recipe[f'M{material}'] = {'baseColor': filename}

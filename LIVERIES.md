@@ -158,6 +158,12 @@ White keeps its glazing/seams and the existing A320neo Lufthansa solid-color
 overrides still work. A root `paintUVLayout` marker makes preparation idempotent.
 The A319 uses its existing `M0` body and `M1` rear-door UVs.
 
+Horizontal stabilizers and elevators are excluded as complete mesh components,
+including their inboard roots. The A319 painter preserves their White atlas
+islands; the A320neo UV preparation maps them to the white swatch. A separate
+`stabilizerPaintUVLayout` marker upgrades older A320neo profile UVs once, so
+rebuilding does not reintroduce blue paint on these surfaces.
+
 For desktop inspection with the same material recipe, render an asset with:
 
 ```sh

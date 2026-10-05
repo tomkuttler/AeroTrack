@@ -20,6 +20,7 @@ from paint_a320 import png, read_png
 WIDTH, PANEL_HEIGHT = 4096, 1280
 HALF_LENGTH, BOTTOM, TOP = 21.0, -4.0, 9.0
 MARKER = 'custom string paintUVLayout = "side-profile-v1"'
+STABILIZER_MARKER = 'custom string stabilizerPaintUVLayout = "unpainted-v1"'
 
 
 def array(block, name, width, dtype=float):
@@ -60,6 +61,40 @@ def profile_uv(points, side):
     return np.column_stack((u, v))
 
 
+def horizontal_stabilizer_faces(mesh):
+    """Find the separate stabilizer/elevator shells, including their roots.
+
+    Position welding reconnects UV and normal seams for classification only.
+    A lateral cutoff alone would also paint the inboard part of these wings.
+    """
+    points, inverse = np.unique(np.round(mesh['p'], 4), axis=0, return_inverse=True)
+    faces = inverse[mesh['f']]
+    parent = np.arange(len(points))
+
+    def root(index):
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    for face in faces:
+        first = root(face[0])
+        for vertex in face[1:]:
+            other = root(vertex)
+            if first != other:
+                parent[other] = first
+    components = np.array([root(index) for index in range(len(points))])
+    selected = []
+    for component in np.unique(components):
+        part = points[components == component]
+        low, high = part.min(0), part.max(0)
+        if (low[2] > 11 and low[1] > .2 and high[1] < 1.8
+                and (low[0] > .65 or high[0] < -.65)
+                and np.ptp(part[:, 0]) > 3):
+            selected.append(component)
+    return np.isin(components[faces[:, 0]], selected)
+
+
 def remap(block, mesh, airframe):
     # Expand triangle vertices so a centerline vertex can use either profile.
     indices = mesh['f'].ravel()
@@ -73,6 +108,8 @@ def remap(block, mesh, airframe):
         # Wings, nacelles and landing gear share some of the shell's slots.
         centers = mesh['p'][mesh['f']].mean(1)
         body = (abs(centers[:, 0]) < 2.16) & (centers[:, 1] > -2.05)
+        if airframe == 'A320neo':
+            body &= ~horizontal_stabilizer_faces(mesh)
         tip = 17.1 if airframe == 'A320neo' else 15.2
         winglet = (abs(centers[:, 0]) > tip) & (centers[:, 1] > 0.4)
         # Reserve empty space above the nose for a winglet crane panel.
@@ -111,9 +148,13 @@ def prepare(package, airframe):
         ascii_path = folder / 'profile.usda'
         subprocess.run(['usdcat', str(folder / root), '-o', str(ascii_path)], check=True)
         text = ascii_path.read_text()
-        if MARKER in text:
+        prepared = MARKER in text
+        if prepared and (airframe != 'A320neo' or STABILIZER_MARKER in text):
             return
-        text = text.replace('    def Scope "Materials"', '    ' + MARKER + '\n    def Scope "Materials"', 1)
+        if not prepared:
+            text = text.replace('    def Scope "Materials"', '    ' + MARKER + '\n    def Scope "Materials"', 1)
+        if airframe == 'A320neo':
+            text = text.replace('    def Scope "Materials"', '    ' + STABILIZER_MARKER + '\n    def Scope "Materials"', 1)
         targets = {1} if airframe == 'A220-300' else set(range(66, 78))
         for match, mesh in reversed(list(meshes(text))):
             if mesh['material'] in targets:
