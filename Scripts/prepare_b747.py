@@ -14,7 +14,7 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/B747"
+SOURCE = ROOT / "AssetSources/Models/B747"
 AIRFRAME = "B747-8.usdz"
 LUFTHANSA_PAINT = Path("Liveries/B747-8/lufthansa")
 LENGTH_METERS = 76.30

@@ -16,7 +16,7 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package, write_texture
 from prepare_open_source_a320 import align, merge_material_parts
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A330"
+SOURCE = ROOT / "AssetSources/Models/A330"
 AIRFRAME = "A330.usdz"
 LUFTHANSA_PAINT = Path("Liveries/A330/lufthansa")
 

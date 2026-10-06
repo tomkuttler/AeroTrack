@@ -14,7 +14,7 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/B737/boeing_737_max_8.glb"
+SOURCE = ROOT / "AssetSources/Models/B737/boeing_737_max_8.glb"
 AIRFRAME = "B737-MAX-8.usdz"
 LENGTH_METERS = 39.50
 # Three loose parts sit more than 35 m from the centerline.

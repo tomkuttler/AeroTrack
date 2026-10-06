@@ -16,7 +16,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 from lufthansa_colors import normalize_texture
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A340"
+SOURCE = ROOT / "AssetSources/Models/A340"
 AIRFRAME = "A340-300.usdz"
 LUFTHANSA_PAINT = Path("Liveries/A340-300/lufthansa")
 IMPORT_LENGTH_METERS = 75.27

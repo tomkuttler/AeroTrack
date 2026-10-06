@@ -15,7 +15,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 from lufthansa_colors import LINEAR_P3
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/B787"
+SOURCE = ROOT / "AssetSources/Models/B787"
 AIRFRAME = "B787-9.usdz"
 LUFTHANSA_LIVERY = Path("Liveries/B787-9/lufthansa")
 LENGTH_METERS = 62.80

@@ -4,7 +4,7 @@ An iOS 26+ proof of concept for spatial aircraft visualization over Apple Maps. 
 
 ## Creating or continuing aircraft assets
 
-The app bundles base aircraft from `AeroTrack/Runtime/` and liveries from `AeroTrack/Runtime/Liveries/`. Source models and conversion notes can be kept locally in the gitignored `AssetSources/` directory.
+The app bundles base aircraft from `AeroTrack/Runtime/` and liveries from `AeroTrack/Runtime/Liveries/`. Source models and conversion notes can be kept locally in the gitignored `AssetSources/Models/` directory.
 
 Follow [Adding aircraft liveries](LIVERIES.md) for the material format, reference-image workflow, authoring examples, verification steps, and a prompt for continuing in a new chat. This guide is tracked alongside the code.
 

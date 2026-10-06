@@ -16,7 +16,7 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 from lufthansa_colors import LINEAR_P3, NAVY
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A350"
+SOURCE = ROOT / "AssetSources/Models/A350"
 AIRFRAME = "A350-900.usdz"
 LUFTHANSA_LIVERY = Path("Liveries/A350-900/lufthansa")
 FAN_MATERIAL = 15

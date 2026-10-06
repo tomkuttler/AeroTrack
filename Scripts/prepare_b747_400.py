@@ -15,7 +15,7 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/B747"
+SOURCE = ROOT / "AssetSources/Models/B747"
 FILENAME = "boeing_747_400.glb"
 AIRFRAME = "B747-400.usdz"
 LENGTH_METERS = 70.66

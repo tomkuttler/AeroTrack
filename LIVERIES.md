@@ -107,11 +107,11 @@ Optional `decals.usdz` is added as a child of the base airframe. Author decals i
 
 These scripts contain assumptions for their named model and livery. Adapt the model mapping, paint regions, output folder, and recipe for a new livery.
 
-`Scripts/`, runtime assets, and this guide are tracked in Git. The entire `AssetSources/` folder is gitignored. Its GLBs, artwork, manifests, and model-specific notes may be available on the current computer, but a fresh checkout needs those inputs supplied separately. Save reproducibility notes in tracked files when adding a livery.
+`Scripts/`, runtime assets, and this guide are tracked in Git. The entire `AssetSources/` folder is gitignored. The GLBs, model artwork, manifests, and model-specific notes in `AssetSources/Models/` are local inputs that a fresh checkout needs supplied separately. Save reproducibility notes in tracked files when adding a livery.
 
 When the original GLB is unavailable, the bundled USDZ supplies the mesh, UVs, material bindings, and base textures needed to author another paint. Read those from the USD asset and adapt the painter to them. Artwork or reference images referenced only by an earlier chat must be supplied again or stored at an available path.
 
-The A321neo painter reads `AssetSources/OpenSource/A321/A321neo.glb`, A319 crane/wordmark PNGs from `AssetSources/OpenSource/A319/artwork/`, and the alliance badge from `AssetSources/OpenSource/A321/A321_lufthansa.glb`. The 747-400 painter uses that same artwork plus `AssetSources/OpenSource/B747/boeing_747_400.glb` and the bundled White 747-400 USDZ. Confirm these inputs exist before running either script.
+The A321neo painter reads `AssetSources/Models/A321/A321neo.glb`, A319 crane/wordmark PNGs from `AssetSources/Models/A319/artwork/`, and the alliance badge from `AssetSources/Models/A321/A321_lufthansa.glb`. The 747-400 painter uses that same artwork plus `AssetSources/Models/B747/boeing_747_400.glb` and the bundled White 747-400 USDZ. Confirm these inputs exist before running either script.
 
 The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdcat`, `usdzip`, and `usdchecker`. Some geometry converters require Node.js and meshoptimizer, with the module path supplied through `--meshoptimizer`. Inspect the converter's arguments for its specific requirements.
 

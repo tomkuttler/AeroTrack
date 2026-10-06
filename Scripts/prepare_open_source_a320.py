@@ -17,7 +17,7 @@ from paint_a32x_white import a320_white_atlas
 from lufthansa_colors import LINEAR_P3, normalize_texture
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A320"
+SOURCE = ROOT / "AssetSources/Models/A320"
 SIMPLIFY = """
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

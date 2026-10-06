@@ -15,7 +15,7 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A321"
+SOURCE = ROOT / "AssetSources/Models/A321"
 FILENAME = "A321neo.glb"
 SOURCE_URL = "https://sketchfab.com/3d-models/airbus-a321neo-delta-airlines-a217b16402584c8a9e97790991293132"
 AIRFRAME = "A321neo.usdz"

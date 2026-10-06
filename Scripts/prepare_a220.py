@@ -15,7 +15,7 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A220"
+SOURCE = ROOT / "AssetSources/Models/A220"
 LENGTH_METERS = 38.70
 PAINT_HEIGHT_METERS = 4.0
 COCKPIT_ATLAS_BOUNDS = (600, 3660, 1980, 4010)

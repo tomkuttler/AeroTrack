@@ -7,7 +7,7 @@ The original project's artwork provenance and rights apply; airline trademarks
 remain the property of their owners.
 
 `alliance.png` is the small Star Alliance badge extracted from the supplied
-`AssetSources/OpenSource/A321/A321_lufthansa.glb` nose atlas by the existing
+`AssetSources/Models/A321/A321_lufthansa.glb` nose atlas by the existing
 `alliance_mark()` function in `paint_a321neo_lufthansa.py`. That source is the
 Airbus A321 Lufthansa by Omni Studio 3D, already credited in the app. The mask
 is stored here so rebuilding these liveries does not require the ignored GLB.

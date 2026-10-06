@@ -16,12 +16,12 @@ from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A350"
+SOURCE = ROOT / "AssetSources/Models/A350"
 AIRFRAME = "A350-1000.usdz"
 LUFTHANSA_PAINT = Path("Liveries/A350-1000/lufthansa")
 LENGTH_METERS = 73.78
 TEXTURE = "A350_1000_XWB_Texture_0.png"
-ARTWORK = ROOT / "AssetSources/OpenSource/A319/artwork"
+ARTWORK = ROOT / "AssetSources/Models/A319/artwork"
 TAIL_LOGO_CENTER_Y = 7.0
 TAIL_LOGO_CENTER_Z = 31.95
 TAIL_LOGO_DIAMETER = 3.85

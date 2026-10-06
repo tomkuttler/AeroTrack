@@ -8,7 +8,7 @@ AeroTrack's meter-scale +Y-up / -Z-nose convention. Originals are never modified
 import argparse, hashlib, json, pathlib, re, shutil, struct, subprocess, tempfile
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = ROOT/'AssetSources/OpenSource/A380'
+SOURCE = ROOT/'AssetSources/Models/A380'
 OUT = SOURCE/'processed'
 RUNTIME = ROOT/'AeroTrack/Runtime'
 AIRFRAME = 'A380.usdz'

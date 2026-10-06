@@ -17,7 +17,7 @@ from paint_a32x_white import A321_PAINT_MATERIALS, A321_WHITE_ROUGHNESS, a321_wh
 from lufthansa_colors import normalize_texture
 
 
-SOURCE = ROOT / "AssetSources/OpenSource/A321"
+SOURCE = ROOT / "AssetSources/Models/A321"
 LENGTH_METERS = 44.51
 FILENAME = "A321_lufthansa.glb"
 SOURCE_URL = "https://sketchfab.com/3d-models/210bc8e4dfa64bf3a7872692550aedaa"
