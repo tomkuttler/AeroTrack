@@ -21,12 +21,9 @@ PAINT_HEIGHT_METERS = 4.0
 COCKPIT_ATLAS_BOUNDS = (600, 3660, 1980, 4010)
 
 
-def fuselage_texture(path):
-    """Draw the glazing and door seams on a new white side-elevation atlas."""
-    width, height = 2048, 256
-    z = ((np.arange(width) + 0.5) / width - 0.5) * LENGTH_METERS
-    y = (0.5 - (np.arange(height) + 0.5) / height) * PAINT_HEIGHT_METERS
-    pixels = np.full((height, width, 3), 255, dtype=np.uint8)
+def cabin_paint(z, y, doors, windows):
+    """Draw the glazing and door seams on a white side-elevation atlas."""
+    pixels = np.full((len(y), len(z), 3), 255, dtype=np.uint8)
 
     def rounded_rectangle(center_z, center_y, w, h, radius, color):
         rows = np.flatnonzero(np.abs(y - center_y) < h / 2 + 0.02)
@@ -39,20 +36,24 @@ def fuselage_texture(path):
         region = np.ix_(rows, columns)
         pixels[region] = np.rint(pixels[region] * (1 - opacity) + np.asarray(color) * opacity)
 
-    for station, elevation, w, h in ((-14.2, 0.27, 0.93, 1.74),
-                                      (-2.93, 0.76, 0.65, 1.04),
-                                      (10.58, 0.25, 0.92, 1.72)):
+    for station, elevation, w, h in doors:
         rounded_rectangle(station, elevation, w, h, 0.12, (146, 152, 157))
         rounded_rectangle(station, elevation, w - 0.075, h - 0.075, 0.09, (251, 251, 251))
 
-    cabin_stations = np.r_[np.linspace(-13.10, -4.44, 17), -3.77, -2.93,
-                           np.linspace(-1.84, 9.54, 22)]
-    for station in cabin_stations:
-        elevation = np.interp(station, [-13.1, -4.44, 9.54], [0.89, 0.84, 0.80])
+    for station, elevation in windows:
         rounded_rectangle(station, elevation, 0.30, 0.40, 0.12, (133, 153, 160))
         rounded_rectangle(station, elevation, 0.24, 0.34, 0.09, (48, 70, 81))
+    return pixels
 
-    png(path, pixels)
+
+def fuselage_texture(path):
+    width, height = 2048, 256
+    z = ((np.arange(width) + 0.5) / width - 0.5) * LENGTH_METERS
+    y = (0.5 - (np.arange(height) + 0.5) / height) * PAINT_HEIGHT_METERS
+    doors = ((-14.2, 0.27, 0.93, 1.74), (-2.93, 0.76, 0.65, 1.04), (10.58, 0.25, 0.92, 1.72))
+    stations = np.r_[np.linspace(-13.10, -4.44, 17), -3.77, -2.93, np.linspace(-1.84, 9.54, 22)]
+    elevations = np.interp(stations, [-13.1, -4.44, 9.54], [0.89, 0.84, 0.80])
+    png(path, cabin_paint(z, y, doors, zip(stations, elevations)))
     return path.read_bytes()
 
 

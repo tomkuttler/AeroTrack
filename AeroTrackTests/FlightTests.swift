@@ -281,7 +281,7 @@ struct AircraftAssetTests {
     @MainActor @Test func liveFlightsUseWhiteModelsForSupportedAircraft() {
         let live = TrackerStore()
         let expected: [String: AircraftModelKind] = [
-            "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
+            "BCS1": .a220100, "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
             "A321": .a321, "A21N": .a321neo, "A333": .a330, "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
             "B748": .b7478, "B77W": .b777300er, "B789": .b7879, "B738": .genericJet
@@ -369,13 +369,14 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a3501000)
         #expect(AircraftModelKind(icaoType: " a359\n") == .a350900)
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
+        #expect(AircraftModelKind(icaoType: " bcs1\n") == .a220100)
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
         #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
-        for type in ["BCS1", "A19N", "A332", "A339", "A342", "A345", "A346",
+        for type in ["A19N", "A332", "A339", "A342", "A345", "A346",
                      "B738", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
@@ -386,6 +387,7 @@ struct AircraftAssetTests {
         let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
         renderer.autoenablesDefaultLighting = true
         let variants: [(AircraftAppearance, String, Float, Int)] = [
+            (.init(airframe: .a220100), "BCS1", 35.00, 27_526),
             (.init(airframe: .a220300), "BCS3", 38.70, 27_526),
             (.init(airframe: .a220300, liveryID: "lufthansa-city"), "BCS3", 38.70, 27_526),
             (.init(airframe: .a319), "A319", 33.84, 55_554),
@@ -437,6 +439,9 @@ struct AircraftAssetTests {
             #expect(abs(bounds.max.z - bounds.min.z - length) < 0.05)
             #expect(abs(bounds.max.z + bounds.min.z) < 0.05)
             #expect(bounds.min.y < 0 && bounds.max.y > 0)
+            if appearance.airframe == .a220100 {
+                #expect(abs(bounds.max.x - bounds.min.x - 35.10) < 0.05)
+            }
             var meshes: [SCNGeometry] = []
             node.enumerateChildNodes { part, _ in
                 if let geometry = part.geometry { meshes.append(geometry) }

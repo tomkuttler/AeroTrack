@@ -4,6 +4,7 @@ import os
 enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     // Declaration order is the order of airframes in the demo lineup.
     case genericJet = "generic-jet"
+    case a220100 = "A220-100"
     case a220300 = "A220-300"
     case a319 = "A319"
     case a320 = "A320"
@@ -43,6 +44,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
 
     var icaoType: String {
         switch self {
+        case .a220100: "BCS1"
         case .a220300: "BCS3"
         case .a319: "A319"
         case .a320: "A320"
