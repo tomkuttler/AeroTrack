@@ -390,15 +390,20 @@ struct AircraftAssetTests {
             (.init(airframe: .a319), "A319", 33.84, 55_554),
             (.init(airframe: .a319, liveryID: "lufthansa"), "A319", 33.84, 55_554),
             (.init(airframe: .a319, liveryID: "lufthansa-city"), "A319", 33.84, 55_554),
+            (.init(airframe: .a319, liveryID: "eurowings"), "A319", 33.84, 55_554),
             (.init(airframe: .a320), "A320", 37.57, 37_078),
             (.init(airframe: .a320, liveryID: "lufthansa"), "A320", 37.57, 37_078),
+            (.init(airframe: .a320, liveryID: "eurowings"), "A320", 37.57, 37_078),
             (.init(airframe: .a320neo, liveryID: "lufthansa"), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo, liveryID: "lufthansa-city"), "A20N", 37.57, 160_724),
+            (.init(airframe: .a320neo, liveryID: "eurowings"), "A20N", 37.57, 160_726),
             (.init(airframe: .a321), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "lufthansa"), "A321", 44.51, 49_982),
+            (.init(airframe: .a321, liveryID: "eurowings"), "A321", 44.51, 49_982),
             (.init(airframe: .a321neo), "A21N", 44.51, 75_158),
             (.init(airframe: .a321neo, liveryID: "lufthansa"), "A21N", 44.51, 75_158),
+            (.init(airframe: .a321neo, liveryID: "eurowings"), "A21N", 44.51, 75_158),
             (.init(airframe: .a330, liveryID: "lufthansa"), "A333", 63.66, 2_040),
             (.init(airframe: .a330), "A333", 63.66, 2_040),
             (.init(airframe: .a340300, liveryID: "lufthansa"), "A343", 63.69, 26_369),
@@ -528,7 +533,7 @@ struct AircraftAssetTests {
         #expect(paintTextures(in: white) == whiteTextures)
     }
 
-    @MainActor @Test func lufthansaPaintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {
+    @MainActor @Test func paintAtlasOverridesLeaveTheWhiteMaterialsIntact() throws {
         let library = AircraftModelLibrary()
         func check(airframe: AircraftModelKind, folder: String,
                    fileName: String = "basecolor", fileExtension: String = "png",
@@ -548,12 +553,12 @@ struct AircraftAssetTests {
             let whitePaint = try #require(paint(on: white))
             let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
 
-            let lufthansa = library.makeNode(for: .init(airframe: airframe, liveryID: liveryID))
-            let lufthansaPaint = try #require(paint(on: lufthansa))
-            let lufthansaTexture = try #require(Bundle.main.url(forResource: fileName, withExtension: fileExtension,
-                                                                subdirectory: folder))
-            #expect(lufthansaPaint !== whitePaint)
-            #expect((lufthansaPaint.diffuse.contents as? URL) == lufthansaTexture)
+            let painted = library.makeNode(for: .init(airframe: airframe, liveryID: liveryID))
+            let liveryPaint = try #require(paint(on: painted))
+            let liveryTexture = try #require(Bundle.main.url(forResource: fileName, withExtension: fileExtension,
+                                                             subdirectory: folder))
+            #expect(liveryPaint !== whitePaint)
+            #expect((liveryPaint.diffuse.contents as? URL) == liveryTexture)
             #expect((paint(on: white)?.diffuse.contents as? URL) == whiteTexture)
         }
 
@@ -568,6 +573,14 @@ struct AircraftAssetTests {
         try check(airframe: .a220300, folder: "Liveries/A220-300/lufthansa-city", materialName: "M1", liveryID: "lufthansa-city")
         try check(airframe: .a220300, folder: "Liveries/A220-300/lufthansa-city", materialName: "M6", liveryID: "lufthansa-city")
         try check(airframe: .a320neo, folder: "Liveries/A320neo/lufthansa-city", materialName: "M68", liveryID: "lufthansa-city")
+        for airframe: AircraftModelKind in [.a319, .a320, .a321, .a321neo] {
+            try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/eurowings",
+                      fileName: "paint-0", materialName: "M0", liveryID: "eurowings")
+        }
+        try check(airframe: .a319, folder: "Liveries/A319/eurowings", fileName: "paint-1",
+                  materialName: "M1", liveryID: "eurowings")
+        try check(airframe: .a320neo, folder: "Liveries/A320neo/eurowings",
+                  materialName: "M68", liveryID: "eurowings")
     }
 
     @MainActor @Test func a340300LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {

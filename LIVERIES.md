@@ -203,6 +203,26 @@ The app discovers all three paints in **Aircraft and Liveries** and the offline
 demo. Focus arguments are `--a220-300-lufthansa-city`, `--a320neo-lufthansa-city`
 and `--a319-lufthansa-city`, paired with `--demo`.
 
+### Eurowings (A319-100, A320-200, A320neo, A321-200 and A321neo)
+
+The five `eurowings` liveries use the supplied side profiles in
+`AssetSources/Airlines/Eurowings/`. The painter extracts the titles and nose
+emblems, traces the tail paint, and recreates the flags and Lufthansa Group
+marking. The profiles guide the placement of each element. The paints use
+generic airframes without individual registrations. Airline marks remain the
+property of their owners.
+
+```sh
+python3 Scripts/paint_eurowings.py
+```
+
+The painter starts from the bundled White USDZs. Pass an airframe ID such as
+`A321neo` to rebuild just that livery. The A320neo paint also includes a small
+interior liner that covers the colored crown through openings in the source
+mesh's aft belly. The five variants appear in **Aircraft
+and Liveries** and in the Eurowings column of the offline demo. Use a launch
+argument such as `--demo --a321neo-eurowings` to focus on one variant.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

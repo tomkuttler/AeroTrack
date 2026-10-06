@@ -14,6 +14,7 @@ import zipfile
 import numpy as np
 
 from paint_a320 import png, read_png
+from paint_a32x_white import clean_a319_identifiers
 from prepare_a319 import sample
 from prepare_profile_paint_uvs import prepare, meshes, plane, WIDTH, PANEL_HEIGHT, horizontal_stabilizer_faces
 from paint_a321neo_lufthansa import bake
@@ -148,22 +149,7 @@ def main():
             text = ascii_path.read_text()
             with zipfile.ZipFile(package) as archive:
                 if airframe == 'A319':
-                    base = read_png(archive.read('0/texture-0.png'), 4).copy()
-                    # Remove source-aircraft identifiers and duplicate type
-                    # labels from the White atlas before adding our lettering.
-                    for left, top, right, bottom in (
-                        (100, 1462, 150, 1502), (103, 1990, 149, 2031),
-                        (492, 1730, 546, 1771), (493, 1791, 550, 1838),
-                        (1798, 1494, 1882, 1531), (1797, 970, 1882, 1007),
-                        (1540, 1018, 1727, 1043), (1540, 1540, 1727, 1570),
-                        (550, 1085, 683, 1115), (550, 1611, 683, 1641),
-                        (200, 600, 244, 623), (200, 758, 244, 786),
-                        (1490, 708, 1534, 730), (1635, 620, 1720, 700),
-                        (1760, 570, 1850, 658),
-                    ):
-                        base[top:bottom, left:right, :3] = (235, 235, 235)
-                    wing = base[255:405, 1370:1670, :3]
-                    wing[wing.mean(axis=2) < 160] = (209, 209, 209)
+                    base = clean_a319_identifiers(read_png(archive.read('0/texture-0.png'), 4))
                     recipe = {}
                     for material, filename in ((0, 'basecolor.png'), (1, 'rear-doors-basecolor.png')):
                         parts = [m for _, m in meshes(text) if m['material'] == material]

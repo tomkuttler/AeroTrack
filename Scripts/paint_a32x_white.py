@@ -9,6 +9,24 @@ A321_WHITE_ROUGHNESS = 0.48
 A321_PAINT_MATERIALS = (0, 1, 2, 3, 12, 13, 14, 15, 16)
 
 
+def clean_a319_identifiers(base):
+    """Remove markings inherited from the A319 White atlas before repainting."""
+    base = base.copy()
+    for left, top, right, bottom in (
+        (100, 1462, 150, 1502), (103, 1990, 149, 2031),
+        (492, 1730, 546, 1771), (493, 1791, 550, 1838),
+        (1798, 1494, 1882, 1531), (1797, 970, 1882, 1007),
+        (1540, 1018, 1727, 1043), (1540, 1540, 1727, 1570),
+        (550, 1085, 683, 1115), (550, 1611, 683, 1641),
+        (200, 600, 244, 623), (200, 758, 244, 786),
+        (1490, 708, 1534, 730), (1635, 620, 1720, 700), (1760, 570, 1850, 658),
+    ):
+        base[top:bottom, left:right, :3] = (235, 235, 235)
+    wing = base[255:405, 1370:1670, :3]
+    wing[wing.mean(axis=2) < 160] = (209, 209, 209)
+    return base
+
+
 def read_atlas(source, index):
     image = source.doc["images"][index]
     view = source.doc["bufferViews"][image["bufferView"]]
