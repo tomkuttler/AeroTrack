@@ -155,7 +155,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A343, A359, A35K, A388, B744, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A343, A359, A35K, A388, B38M, B744, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -181,6 +181,11 @@ struct PrototypeInfo: View {
                 Section("Lufthansa City livery credits") {
                     Text("AeroTrack authored the A220-300, A320neo and A319-100 Lufthansa City paints from user-supplied side-profile references. Airline marks remain the property of their owners. The crane and Lufthansa title reuse the project's existing artwork; the alliance badge comes from the supplied A321 texture.")
                     Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
+                }
+                Section("737 MAX 8 model credits") {
+                    Text("Boeing 737 MAX 8 by Dlourine, licensed under Creative Commons Attribution 4.0. AeroTrack removed detached parts, simplified the mesh and converted it to meter-scale USDZ.")
+                    Link("737 MAX 8 source", destination: URL(string: "https://sketchfab.com/3d-models/boeing-737-max-8-380d0315b8774117a3b1820f4857e00e")!)
+                    Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                 }
                 Section("747-400 model credits") {
                     Text("British Airways Boeing 747-400 by OUTPISTON. AeroTrack repainted the exterior white and converted it to meter-scale USDZ under Creative Commons Attribution-NonCommercial-ShareAlike 4.0.")

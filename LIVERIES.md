@@ -19,6 +19,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A350-900` | `A359` |
 | `A350-1000` | `A35K` |
 | `A380` | `A388` |
+| `B737-MAX-8` | `B38M` |
 | `B747-400` | `B744` |
 | `B747-8` | `B748` |
 | `B787-9` | `B789` |

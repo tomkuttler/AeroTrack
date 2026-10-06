@@ -15,6 +15,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case a350900 = "A350-900"
     case a3501000 = "A350-1000"
     case a380 = "A380"
+    case b737Max8 = "B737-MAX-8"
     case b747400 = "B747-400"
     case b7478 = "B747-8"
     case b7879 = "B787-9"
@@ -29,6 +30,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     var displayName: String {
         switch self {
         case .a330: "A330-300"
+        case .b737Max8: "737 MAX 8"
         case .b747400: "747-400"
         case .b7478: "747-8"
         case .b7879: "787-9"
@@ -50,6 +52,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .a350900: "A359"
         case .a3501000: "A35K"
         case .a380: "A388"
+        case .b737Max8: "B38M"
         case .b747400: "B744"
         case .b7478: "B748"
         case .b7879: "B789"
