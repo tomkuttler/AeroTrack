@@ -413,6 +413,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a350900, liveryID: "lufthansa"), "A359", 66.80, 60_882),
             (.init(airframe: .a350900), "A359", 66.80, 58_982),
             (.init(airframe: .b737Max8), "B38M", 39.50, 55_199),
+            (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
@@ -551,7 +552,7 @@ struct AircraftAssetTests {
             }
             let white = library.makeNode(for: .init(airframe: airframe))
             let whitePaint = try #require(paint(on: white))
-            let whiteTexture = try #require(whitePaint.diffuse.contents as? URL)
+            let whiteDiffuse = try #require(whitePaint.diffuse.contents as? NSObject)
 
             let painted = library.makeNode(for: .init(airframe: airframe, liveryID: liveryID))
             let liveryPaint = try #require(paint(on: painted))
@@ -559,7 +560,7 @@ struct AircraftAssetTests {
                                                              subdirectory: folder))
             #expect(liveryPaint !== whitePaint)
             #expect((liveryPaint.diffuse.contents as? URL) == liveryTexture)
-            #expect((paint(on: white)?.diffuse.contents as? URL) == whiteTexture)
+            #expect((paint(on: white)?.diffuse.contents as? NSObject) == whiteDiffuse)
         }
 
         try check(airframe: .a321neo, folder: "Liveries/A321neo/lufthansa", fileName: "texture-0")
@@ -581,6 +582,10 @@ struct AircraftAssetTests {
                   materialName: "M1", liveryID: "eurowings")
         try check(airframe: .a320neo, folder: "Liveries/A320neo/eurowings",
                   materialName: "M68", liveryID: "eurowings")
+        for slot in ["M12", "M19"] {
+            try check(airframe: .b737Max8, folder: "Liveries/B737-MAX-8/eurowings",
+                      materialName: slot, liveryID: "eurowings")
+        }
     }
 
     @MainActor @Test func a340300LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {

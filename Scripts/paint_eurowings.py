@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake generic Eurowings paint for the five supplied Airbus profiles."""
+"""Bake generic Eurowings paint for the Airbus family and 737 MAX 8."""
 
 import argparse
 from dataclasses import dataclass
@@ -19,7 +19,10 @@ from paint_a321neo_lufthansa import bake
 from paint_lufthansa_city import lettering
 from prepare_a319 import sample
 from prepare_a380 import ROOT, RUNTIME, write_package
-from prepare_profile_paint_uvs import PANEL_HEIGHT, WIDTH, horizontal_stabilizer_faces, meshes, plane
+from prepare_profile_paint_uvs import (
+    B737_AIRFRAME, B737_PAINT_SLOTS, B737_TOP, MARKER, PANEL_HEIGHT, TOP, WIDTH,
+    horizontal_stabilizer_faces, meshes, plane,
+)
 
 
 REFERENCES = ROOT / "AssetSources/Airlines/Eurowings"
@@ -37,6 +40,7 @@ class Profile:
     belly: int
     flag_x: int
     slots: tuple[int, ...]
+    fin_sweep: float = 0.0
 
 
 PROFILES = {
@@ -45,6 +49,7 @@ PROFILES = {
     "A320neo": Profile("A320neo", 37.57, 7.96, 201, 342, 759, tuple(range(66, 78))),
     "A321": Profile("A321-200", 44.51, 7.75, 201, 342, 997, (0, 1, 2, 3, 12, 14, 15, 16)),
     "A321neo": Profile("A321neo", 44.51, 7.69, 201, 342, 992, (0, 1, 5, 14, 15, 16, 17, 18)),
+    B737_AIRFRAME: Profile("A320neo", 39.50, 9.0, 201, 342, 818, B737_PAINT_SLOTS, fin_sweep=14),
 }
 
 
@@ -159,6 +164,8 @@ def paint(profile, width, positions, base, art):
         # Use a common distance from the tailcone. Stretch the fin artwork
         # between the crown and fin tip so the top color reaches the edge.
         tx = 1508 + (z[aft] - profile.length / 2) * (1508 / 44.51)
+        # The 737 cap is farther aft than the Airbus cap in this projection.
+        tx -= profile.fin_sweep * np.clip((y[aft] - 5.75) / 3.25, 0, 1)
         ty = np.where(y[aft] > 2.05, 201 - 198 * (y[aft] - 2.05) / (profile.fin_height - 2.05),
                       201 + 141 * (2.05 - y[aft]) / 4.10)
         ink, alpha = sample_rgba(tail, (tx-left)/(right-left), (ty-top)/(bottom-top))
@@ -189,9 +196,14 @@ def baked_textures(airframe, profile, package, folder, painter, output):
     ascii_path = folder / f"{airframe}.usda"
     subprocess.run(["usdcat", str(package), "-o", str(ascii_path)], check=True)
     text = ascii_path.read_text()
-    if airframe == "A320neo":
-        white = np.full((PANEL_HEIGHT * WIDTH, 3), 255, dtype=np.uint8)
-        panels = [painter(0, plane(side), white, None).reshape(PANEL_HEIGHT, WIDTH, 3) for side in (-1, 1)]
+    if airframe in ("A320neo", B737_AIRFRAME):
+        if MARKER not in text:
+            raise ValueError(f"{airframe} must have side-profile paint UVs")
+        # Match the 737's solid linear 0.8 paint in the sRGB texture.
+        shade, top = (231, B737_TOP) if airframe == B737_AIRFRAME else (255, TOP)
+        white = np.full((PANEL_HEIGHT * WIDTH, 3), shade, dtype=np.uint8)
+        panels = [painter(0, plane(side, top=top), white, None).reshape(PANEL_HEIGHT, WIDTH, 3)
+                  for side in (-1, 1)]
         png(output / "basecolor.png", np.concatenate(panels))
         slots = {m["material"] for _, m in meshes(text)}
         return {f"M{slot}": {"baseColor": "basecolor.png"} for slot in profile.slots if slot in slots}
@@ -248,7 +260,7 @@ def write_a320neo_belly_liner(folder, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("airframes", nargs="*", metavar="AIRFRAME", help="Default: rebuild all five variants")
+    parser.add_argument("airframes", nargs="*", metavar="AIRFRAME", help="Default: rebuild all Eurowings variants")
     args = parser.parse_args()
     airframes = args.airframes or PROFILES
     if unknown := set(airframes).difference(PROFILES):

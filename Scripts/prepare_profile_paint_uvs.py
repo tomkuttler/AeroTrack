@@ -1,8 +1,8 @@
 """Add reusable, independent side-profile UVs without changing mesh triangles.
 
-The A220's original profile is mirrored and clips the fin. The A320neo's
-white paint slots use a single swatch. Keep the existing material names so
-older paints still work, and give those slots a full-height profile atlas.
+The A220 and 737 MAX 8 source UVs share parts of the two sides. The
+A320neo's white paint slots use a single swatch. Keep the existing material
+names and give the paint slots a full-height profile atlas.
 Uses only the bundled USDZ; safe to run again on an already prepared asset.
 """
 
@@ -19,6 +19,9 @@ from paint_a320 import png, read_png
 
 WIDTH, PANEL_HEIGHT = 4096, 1280
 HALF_LENGTH, BOTTOM, TOP = 21.0, -4.0, 9.0
+B737_AIRFRAME = 'B737-MAX-8'
+B737_PAINT_SLOTS = (12, 19)
+B737_TOP = 10.0
 MARKER = 'custom string paintUVLayout = "side-profile-v1"'
 STABILIZER_MARKER = 'custom string stabilizerPaintUVLayout = "unpainted-v1"'
 
@@ -42,22 +45,22 @@ def vectors(values):
     return ', '.join('(' + ', '.join(f'{v:.8g}' for v in row) + ')' for row in values)
 
 
-def plane(side):
+def plane(side, *, top=TOP):
     z = np.linspace(-HALF_LENGTH, HALF_LENGTH, WIDTH)
     if side > 0:
         z = z[::-1]
-    y = np.linspace(TOP, BOTTOM, PANEL_HEIGHT)
+    y = np.linspace(top, BOTTOM, PANEL_HEIGHT)
     zz, yy = np.meshgrid(z, y)
     return np.column_stack((np.full(zz.size, side * 1.9), yy.ravel(), zz.ravel()))
 
 
-def profile_uv(points, side):
+def profile_uv(points, side, *, top=TOP):
     _, y, z = points.T
     u = (z / HALF_LENGTH + 1) / 2
     if side > 0:
         u = 1 - u
     # USD V is bottom-origin, while the PNG's first panel is the port side.
-    v = 1 - ((TOP - y) / (TOP - BOTTOM) + (side > 0)) / 2
+    v = 1 - ((top - y) / (top - BOTTOM) + (side > 0)) / 2
     return np.column_stack((u, v))
 
 
@@ -101,9 +104,15 @@ def remap(block, mesh, airframe):
     p, n = mesh['p'][indices], mesh['n'][indices]
     sides = np.repeat(np.where(mesh['p'][mesh['f'], 0].mean(1) < 0, -1, 1), 3)
     uv = np.empty((len(p), 2))
+    top = B737_TOP if airframe == B737_AIRFRAME else TOP
     for side in (-1, 1):
         mask = sides == side
-        uv[mask] = profile_uv(p[mask], side)
+        uv[mask] = profile_uv(p[mask], side, top=top)
+    if airframe == B737_AIRFRAME:
+        # The fuselage material also covers the wings. Keep those faces
+        # on the blank swatch so aft markings stay on the fuselage.
+        outer = np.abs(mesh['p'][mesh['f'], 0].mean(1)) > 2.05
+        uv[np.repeat(outer, 3)] = (0.01, 0.01)
     if airframe == 'A320neo' or mesh['material'] == 6:
         # Wings, nacelles and landing gear share some of the shell's slots.
         centers = mesh['p'][mesh['f']].mean(1)
@@ -155,7 +164,7 @@ def prepare(package, airframe):
             text = text.replace('    def Scope "Materials"', '    ' + MARKER + '\n    def Scope "Materials"', 1)
         if airframe == 'A320neo':
             text = text.replace('    def Scope "Materials"', '    ' + STABILIZER_MARKER + '\n    def Scope "Materials"', 1)
-        targets = {1} if airframe == 'A220-300' else set(range(66, 78))
+        targets = {'A220-300': (1,), 'A320neo': range(66, 78), B737_AIRFRAME: B737_PAINT_SLOTS}[airframe]
         for match, mesh in reversed(list(meshes(text))):
             if mesh['material'] in targets:
                 text = text[:match.start()] + remap(match[0], mesh, airframe) + text[match.end():]
@@ -191,12 +200,11 @@ def prepare(package, airframe):
                 column = np.rint(np.clip(z / 38.70 + .5, 0, 1) * (atlas.shape[1] - 1)).astype(int)
                 row = np.rint(np.clip(.5 - y / 4, 0, 1) * (atlas.shape[0] - 1)).astype(int)
                 profiles.append(atlas[row, column].reshape(PANEL_HEIGHT, WIDTH, 3))
-            pixels = np.concatenate(profiles)
-            texture_name = '0/texture-0.png'
-        else:
+            png(folder / '0/texture-0.png', np.concatenate(profiles))
+        elif airframe == 'A320neo':
             texture_name = re.search(r'def Material "M68"[\s\S]*?inputs:file = @([^@]+)@', text)[1]
             pixels = np.full((PANEL_HEIGHT * 2, WIDTH, 3), 255, dtype=np.uint8)
-        png(folder / texture_name, pixels)
+            png(folder / texture_name, pixels)
         ascii_path.write_text(text)
         subprocess.run(['usdcat', str(ascii_path), '-o', str(folder / root)], check=True)
         output = folder / 'prepared.usdz'

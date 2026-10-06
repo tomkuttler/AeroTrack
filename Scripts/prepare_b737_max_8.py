@@ -12,10 +12,11 @@ import numpy as np
 
 from prepare_a380 import GLB, ROOT, RUNTIME, write_package
 from prepare_open_source_a320 import align, merge_material_parts, simplify
+from prepare_profile_paint_uvs import B737_AIRFRAME, prepare
 
 
 SOURCE = ROOT / "AssetSources/Models/B737/boeing_737_max_8.glb"
-AIRFRAME = "B737-MAX-8.usdz"
+AIRFRAME = f"{B737_AIRFRAME}.usdz"
 LENGTH_METERS = 39.50
 # Three loose parts sit more than 35 m from the centerline.
 DETACHED_PARTS = {"Object_251", "Object_253", "Object_255"}
@@ -43,6 +44,7 @@ def convert(meshoptimizer):
     with tempfile.TemporaryDirectory(prefix="aerotrack-b38m-") as folder:
         package = Path(folder) / AIRFRAME
         write_package(source, aircraft, package)
+        prepare(package, B737_AIRFRAME)
         shutil.copyfile(package, RUNTIME / AIRFRAME)
 
     points = np.concatenate([mesh["p"] for mesh in aircraft])
