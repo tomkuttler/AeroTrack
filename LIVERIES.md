@@ -22,6 +22,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `B737-MAX-8` | `B38M` |
 | `B747-400` | `B744` |
 | `B747-8` | `B748` |
+| `B777-300ER` | `B77W` |
 | `B787-9` | `B789` |
 
 Use the airframe ID exactly, including capitalization, in filenames and the catalog. The base asset is `<airframe-id>.usdz`. Choose a livery ID using lowercase letters, digits, and single hyphens between words, such as `my-airline`. The combination of airframe ID and livery ID must be unique. White is the base appearance and reserves the ID `white`.
@@ -114,6 +115,8 @@ When the original GLB is unavailable, the bundled USDZ supplies the mesh, UVs, m
 The A321neo painter reads `AssetSources/Models/A321/A321neo.glb`, A319 crane/wordmark PNGs from `AssetSources/Models/A319/artwork/`, and the alliance badge from `AssetSources/Models/A321/A321_lufthansa.glb`. The 747-400 painter uses that same artwork plus `AssetSources/Models/B747/boeing_747_400.glb` and the bundled White 747-400 USDZ. Confirm these inputs exist before running either script.
 
 The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdcat`, `usdzip`, and `usdchecker`. Some geometry converters require Node.js and meshoptimizer, with the module path supplied through `--meshoptimizer`. Inspect the converter's arguments for its specific requirements.
+
+The [777-300ER converter](Scripts/prepare_b777_300er.py) uses the supplied `AssetSources/Models/B777/Boeing_777-300ER.glb`. It keeps the white paint and the source bind pose and scales the model to Boeing's published 73.9 m length. The bundled albedo maps are up to 2048 px across, and the normal and metallic-roughness maps are up to 1024 px across. [Boeing 777 specifications](https://www.boeing.com/commercial/777)
 
 The A340-300 converter applies a longitudinal correction to 63.69 m. Use its final aligned runtime coordinates when positioning paint. The 747-400's base includes the lighter upper wings. Reading paint from the bundled base carries those existing edits into the new livery.
 

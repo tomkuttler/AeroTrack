@@ -284,7 +284,7 @@ struct AircraftAssetTests {
             "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
             "A321": .a321, "A21N": .a321neo, "A333": .a330, "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
-            "B748": .b7478, "B789": .b7879, "B738": .genericJet
+            "B748": .b7478, "B77W": .b777300er, "B789": .b7879, "B738": .genericJet
         ]
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
@@ -373,6 +373,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
+        #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
         for type in ["BCS1", "A19N", "A332", "A339", "A342", "A345", "A346",
                      "B738", "B788", "B78X", "Aircraft", ""] {
@@ -418,6 +419,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
+            (.init(airframe: .b777300er), "B77W", 73.90, 35_451),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
             (.init(airframe: .b7879), "B789", 62.80, 164_153)
         ]
@@ -653,7 +655,7 @@ struct AircraftAssetTests {
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {
         let assets = Bundle.main.urls(forResourcesWithExtension: "usdz", subdirectory: nil) ?? []
         let airframes = ["A319", "A320", "A320neo", "A321", "A321neo", "A330", "A340-300",
-                         "A350-900", "A350-1000", "A380", "B747-400", "B747-8", "B787-9"]
+                         "A350-900", "A350-1000", "A380", "B747-400", "B747-8", "B777-300ER", "B787-9"]
         for airframe in airframes {
             let models = assets.map(\.lastPathComponent).filter {
                 $0 == "\(airframe).usdz" || $0.hasPrefix("\(airframe)-")

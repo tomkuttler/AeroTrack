@@ -15,7 +15,7 @@ AIRFRAME = 'A380.usdz'
 LUFTHANSA_PAINT = pathlib.Path('Liveries/A380/lufthansa')
 
 class GLB:
-    def __init__(self, path):
+    def __init__(self, path, *, allow_bind_pose=False):
         self.raw = path.read_bytes()
         magic, version, length = struct.unpack_from('<III', self.raw)
         if magic != 0x46546c67 or version != 2 or length != len(self.raw):
@@ -24,30 +24,71 @@ class GLB:
         self.doc = json.loads(self.raw[20:20+size])
         self.binary = memoryview(self.raw)[28+size:]
         d = self.doc
-        if d.get('extensionsRequired') or d.get('skins') or d.get('animations'):
+        if d.get('extensionsRequired') or d.get('animations') or (d.get('skins') and not allow_bind_pose):
             raise ValueError('Inspect animated, skinned or compressed input before conversion')
+        if d.get('skins'):
+            self.check_bind_pose()
     def accessor(self, index):
         a = self.doc['accessors'][index]; v = self.doc['bufferViews'][a['bufferView']]
         if a.get('sparse') or a.get('normalized') or v.get('buffer',0) != 0:
             raise ValueError('Unsupported accessor')
         dtype = {5126:'<f4',5123:'<u2',5125:'<u4',5121:'u1'}[a['componentType']]
-        width = {'VEC3':3,'VEC2':2,'SCALAR':1}[a['type']]; item = np.dtype(dtype).itemsize
+        width = {'VEC3':3,'VEC2':2,'SCALAR':1,'MAT4':16}[a['type']]; item = np.dtype(dtype).itemsize
         return np.ndarray((a['count'],width), dtype=dtype, buffer=self.binary,
             offset=v.get('byteOffset',0)+a.get('byteOffset',0),
             strides=(v.get('byteStride',width*item),item)).copy()
+    @staticmethod
+    def local_transform(node):
+        if 'matrix' in node:
+            return np.array(node['matrix']).reshape(4, 4).T
+        x, y, z, w = node.get('rotation', [0, 0, 0, 1])
+        rotation = np.array([
+            [1 - 2*(y*y + z*z), 2*(x*y - z*w), 2*(x*z + y*w)],
+            [2*(x*y + z*w), 1 - 2*(x*x + z*z), 2*(y*z - x*w)],
+            [2*(x*z - y*w), 2*(y*z + x*w), 1 - 2*(x*x + y*y)],
+        ])
+        transform = np.eye(4)
+        transform[:3, :3] = rotation @ np.diag(node.get('scale', [1, 1, 1]))
+        transform[:3, 3] = node.get('translation', [0, 0, 0])
+        return transform
+
+    def scene_nodes(self):
+        def visit(index, parent, names):
+            node = self.doc['nodes'][index]
+            names = [*names, node.get('name', '')]
+            world = parent @ self.local_transform(node)
+            yield index, node, world, names
+            for child in node.get('children', []):
+                yield from visit(child, world, names)
+
+        for index in self.doc['scenes'][self.doc.get('scene', 0)]['nodes']:
+            yield from visit(index, np.eye(4), [])
+
+    def check_bind_pose(self):
+        # At the bind pose each joint's skin transform equals the mesh's
+        # world transform, so the ordinary static export preserves the pose.
+        nodes = list(self.scene_nodes())
+        transforms = {index: world for index, _, world, _ in nodes}
+        for index, node, world, _ in nodes:
+            if 'skin' not in node:
+                continue
+            skin = self.doc['skins'][node['skin']]
+            joints = np.array([transforms[joint] for joint in skin['joints']])
+            if 'inverseBindMatrices' in skin:
+                inverse_bind = self.accessor(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+                joints = joints @ inverse_bind
+            difference = np.linalg.inv(world) @ joints
+            linear = np.allclose(difference[:, :3, :3], np.eye(3), atol=1e-5, rtol=0)
+            primitives = self.doc['meshes'][node['mesh']]['primitives']
+            positions = [self.doc['accessors'][prim['attributes']['POSITION']] for prim in primitives]
+            size = max(np.max(np.subtract(accessor['max'], accessor['min'])) for accessor in positions)
+            translation = np.allclose(difference[:, :3, 3], 0, atol=size * 1e-5, rtol=0)
+            if not (linear and translation):
+                raise ValueError(f'Skinned node {index} is outside its bind pose')
+
     def meshes(self, *, skip_lines=False):
         result=[]; self.omitted=[]; self.omitted_lines=0
-        def visit(index,parent,names):
-            node=self.doc['nodes'][index]; names=names+[node.get('name','')]
-            if 'matrix' in node:
-                local=np.array(node['matrix']).reshape(4,4).T
-            else:
-                x,y,z,w=node.get('rotation',[0,0,0,1])
-                r=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],
-                    [2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],
-                    [2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
-                local=np.eye(4);local[:3,:3]=r@np.diag(node.get('scale',[1,1,1]));local[:3,3]=node.get('translation',[0,0,0])
-            world=parent@local
+        for index, node, world, names in self.scene_nodes():
             if 'mesh' in node:
                 if any(re.search(r'prop\d+_(blurred|slow)',name) for name in names):
                     self.omitted.append(node.get('name',str(index)))
@@ -65,8 +106,6 @@ class GLB:
                         if np.linalg.det(world[:3,:3])<0:f=f[:,[0,2,1]]
                         uv=self.accessor(a['TEXCOORD_0']) if 'TEXCOORD_0' in a else None
                         result.append(dict(name=node.get('name',str(index)),p=p,n=n,uv=uv,f=f,material=prim['material']))
-            for child in node.get('children',[]):visit(child,world,names)
-        for index in self.doc['scenes'][self.doc.get('scene',0)]['nodes']:visit(index,np.eye(4),[])
         return result
 
 def vectors(array):

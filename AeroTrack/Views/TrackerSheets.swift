@@ -155,7 +155,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A343, A359, A35K, A388, B38M, B744, B748 and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, BCS3, A319, A320, A20N, A321, A21N, A333, A343, A359, A35K, A388, B38M, B744, B748, B77W and B789 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
@@ -196,6 +196,9 @@ struct PrototypeInfo: View {
                     Text("Boeing 747-830I Lufthansa by Nobilis 2, licensed under Creative Commons Attribution 4.0. Converted to meter-scale USDZ for AeroTrack. The white variant uses the same airframe with the airline markings removed.")
                     Link("Lufthansa 747-8 source", destination: URL(string: "https://sketchfab.com/3d-models/boeing-747-830i-lufthansa-934101c4f36b4ecab6242a13507954a8")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
+                }
+                Section("777-300ER model") {
+                    Text("AeroTrack converted the supplied Boeing 777-300ER GLB to a static meter-scale USDZ with optimized textures and geometry.")
                 }
                 Section("787-9 model credits") {
                     Text("Lufthansa Boeing 787-9 Dreamliner by car66254, licensed under Creative Commons Attribution 4.0. Converted to meter-scale USDZ with simplified geometry for AeroTrack. The white variant uses the same airframe with the airline markings removed.")
