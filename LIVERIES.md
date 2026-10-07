@@ -23,6 +23,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `B737-MAX-8` | `B38M` |
 | `B747-400` | `B744` |
 | `B747-8` | `B748` |
+| `B777-200ER` | `B772` |
 | `B777-300ER` | `B77W` |
 | `B787-9` | `B789` |
 
@@ -120,6 +121,8 @@ The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdc
 Run `python3 Scripts/prepare_a220_100.py` to rebuild the white A220-100 from the bundled A220-300. It shortens the cabin ahead of and behind the wing, adjusts the span outside the nacelles, and redraws the cabin windows and doors. The original BlueMesh model is credited in the app. [Airbus A220 dimensions](https://mediaassets.airbus.com/pm_38_914_914151-otwj0mvcnm.pdf)
 
 The [777-300ER converter](Scripts/prepare_b777_300er.py) uses the supplied `AssetSources/Models/B777/Boeing_777-300ER.glb`. It keeps the white paint and the source bind pose and scales the model to Boeing's published 73.9 m length. The bundled albedo maps are up to 2048 px across, and the normal and metallic-roughness maps are up to 1024 px across. [Boeing 777 specifications](https://www.boeing.com/commercial/777)
+
+Run `python3 Scripts/prepare_b777_200er.py` to rebuild the white 777-200ER from the bundled 777-300ER. It removes cabin sections ahead of and behind the wing, reshapes the wingtips, and repaints the extra overwing door as a row of windows. The nacelles reuse the source geometry. The derived model is 63.73 m long with a 60.93 m wingspan and a 25.88 m wheelbase. [Boeing 777-200 airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/777-200-200ER-300_Rev_E.pdf)
 
 The A340-300 converter applies a longitudinal correction to 63.69 m. Use its final aligned runtime coordinates when positioning paint. The 747-400's base includes the lighter upper wings. Reading paint from the bundled base carries those existing edits into the new livery.
 

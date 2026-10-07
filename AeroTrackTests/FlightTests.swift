@@ -284,7 +284,7 @@ struct AircraftAssetTests {
             "BCS1": .a220100, "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
             "A321": .a321, "A21N": .a321neo, "A333": .a330, "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
-            "B748": .b7478, "B77W": .b777300er, "B789": .b7879, "B738": .genericJet
+            "B748": .b7478, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879, "B738": .genericJet
         ]
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
@@ -374,6 +374,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
+        #expect(AircraftModelKind(icaoType: " b772\n") == .b777200er)
         #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
         for type in ["A19N", "A332", "A339", "A342", "A345", "A346",
@@ -430,6 +431,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
+            (.init(airframe: .b777200er), "B772", 63.73, 35_748),
             (.init(airframe: .b777300er), "B77W", 73.90, 35_451),
             (.init(airframe: .b777300er, liveryID: "swiss"), "B77W", 73.90, 35_451),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
@@ -451,6 +453,9 @@ struct AircraftAssetTests {
             #expect(bounds.min.y < 0 && bounds.max.y > 0)
             if appearance.airframe == .a220100 {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.10) < 0.05)
+            }
+            if appearance.airframe == .b777200er {
+                #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)
             }
             var meshes: [SCNGeometry] = []
             node.enumerateChildNodes { part, _ in
