@@ -1,0 +1,20 @@
+{
+  "M0": {
+    "baseColor": "paint-0.png"
+  },
+  "M5": {
+    "baseColor": "paint-5.png"
+  },
+  "M14": {
+    "baseColor": "paint-14.png"
+  },
+  "M16": {
+    "baseColor": "paint-16.png"
+  },
+  "M18": {
+    "baseColor": "paint-18.png"
+  },
+  "M20": {
+    "baseColor": "paint-20.png"
+  }
+}

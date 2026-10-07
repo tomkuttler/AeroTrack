@@ -388,8 +388,10 @@ struct AircraftAssetTests {
         renderer.autoenablesDefaultLighting = true
         let variants: [(AircraftAppearance, String, Float, Int)] = [
             (.init(airframe: .a220100), "BCS1", 35.00, 27_526),
+            (.init(airframe: .a220100, liveryID: "swiss"), "BCS1", 35.00, 27_526),
             (.init(airframe: .a220300), "BCS3", 38.70, 27_526),
             (.init(airframe: .a220300, liveryID: "lufthansa-city"), "BCS3", 38.70, 27_526),
+            (.init(airframe: .a220300, liveryID: "swiss"), "BCS3", 38.70, 27_526),
             (.init(airframe: .a319), "A319", 33.84, 55_554),
             (.init(airframe: .a319, liveryID: "lufthansa"), "A319", 33.84, 55_554),
             (.init(airframe: .a319, liveryID: "lufthansa-city"), "A319", 33.84, 55_554),
@@ -397,24 +399,31 @@ struct AircraftAssetTests {
             (.init(airframe: .a320), "A320", 37.57, 37_078),
             (.init(airframe: .a320, liveryID: "lufthansa"), "A320", 37.57, 37_078),
             (.init(airframe: .a320, liveryID: "eurowings"), "A320", 37.57, 37_078),
+            (.init(airframe: .a320, liveryID: "swiss"), "A320", 37.57, 37_078),
             (.init(airframe: .a320neo, liveryID: "lufthansa"), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo, liveryID: "lufthansa-city"), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo, liveryID: "eurowings"), "A20N", 37.57, 160_726),
+            (.init(airframe: .a320neo, liveryID: "swiss"), "A20N", 37.57, 160_724),
             (.init(airframe: .a321), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "lufthansa"), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "eurowings"), "A321", 44.51, 49_982),
+            (.init(airframe: .a321, liveryID: "swiss"), "A321", 44.51, 49_982),
             (.init(airframe: .a321neo), "A21N", 44.51, 75_158),
             (.init(airframe: .a321neo, liveryID: "lufthansa"), "A21N", 44.51, 75_158),
             (.init(airframe: .a321neo, liveryID: "eurowings"), "A21N", 44.51, 75_158),
+            (.init(airframe: .a321neo, liveryID: "swiss"), "A21N", 44.51, 75_158),
             (.init(airframe: .a330, liveryID: "lufthansa"), "A333", 63.66, 2_040),
             (.init(airframe: .a330), "A333", 63.66, 2_040),
+            (.init(airframe: .a330, liveryID: "swiss"), "A333", 63.66, 2_040),
             (.init(airframe: .a340300, liveryID: "lufthansa"), "A343", 63.69, 26_369),
             (.init(airframe: .a340300), "A343", 63.69, 26_369),
+            (.init(airframe: .a340300, liveryID: "swiss"), "A343", 63.69, 26_369),
             (.init(airframe: .a3501000), "A35K", 73.78, 60_343),
             (.init(airframe: .a3501000, liveryID: "lufthansa"), "A35K", 73.78, 60_343),
             (.init(airframe: .a350900, liveryID: "lufthansa"), "A359", 66.80, 60_882),
             (.init(airframe: .a350900), "A359", 66.80, 58_982),
+            (.init(airframe: .a350900, liveryID: "swiss"), "A359", 66.80, 61_982),
             (.init(airframe: .b737Max8), "B38M", 39.50, 55_199),
             (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
@@ -422,6 +431,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
             (.init(airframe: .b777300er), "B77W", 73.90, 35_451),
+            (.init(airframe: .b777300er, liveryID: "swiss"), "B77W", 73.90, 35_451),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
             (.init(airframe: .b7879), "B789", 62.80, 164_153)
         ]
@@ -592,6 +602,21 @@ struct AircraftAssetTests {
         for slot in ["M12", "M19"] {
             try check(airframe: .b737Max8, folder: "Liveries/B737-MAX-8/eurowings",
                       materialName: slot, liveryID: "eurowings")
+        }
+        let swissAtlases: [(AircraftModelKind, String, String, String)] = [
+            (.a220100, "M1", "basecolor", "png"),
+            (.a220300, "M1", "basecolor", "png"),
+            (.a320, "M0", "paint-0", "png"),
+            (.a320neo, "M68", "basecolor", "png"),
+            (.a321, "M12", "paint-12", "png"),
+            (.a321neo, "M14", "paint-14", "png"),
+            (.a330, "M0", "paint-0", "png"),
+            (.a340300, "M1", "paint-1", "jpg"),
+            (.b777300er, "M2", "paint-2", "jpg")
+        ]
+        for (airframe, slot, filename, ext) in swissAtlases {
+            try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/swiss",
+                      fileName: filename, fileExtension: ext, materialName: slot, liveryID: "swiss")
         }
     }
 

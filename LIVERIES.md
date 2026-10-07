@@ -234,6 +234,23 @@ mesh's aft belly. The variants appear in **Aircraft and Liveries** and in the
 Eurowings column of the offline demo. Use a launch argument such as
 `--demo --b737-max-8-eurowings` to focus on the Boeing livery.
 
+### SWISS
+
+The ten `swiss` liveries use the side profiles in `AssetSources/Airlines/Swiss/`.
+They include the SWISS titles, red fin and white cross, Star Alliance badge,
+and Lufthansa Group marking. The generic paints omit individual registrations
+and aircraft names. Winglet flags follow the references and the available
+wing geometry. The A321's wingtip fences use their original plain finish.
+Airline marks remain the property of their owners.
+
+```sh
+python3 Scripts/paint_swiss.py
+```
+
+Pass an airframe ID such as `A321` to rebuild one paint. The A350-900 uses
+surface decals on its solid-color airframe. The ten paints appear in
+**Aircraft and Liveries** and the offline demo's **SWISS** column.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

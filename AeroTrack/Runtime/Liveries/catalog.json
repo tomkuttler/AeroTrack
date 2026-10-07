@@ -38,5 +38,21 @@
     "displayName": "Lufthansa",
     "materials": "B787-9/lufthansa/materials.json",
     "decals": "decals.usdz"
-  }
+  },
+  { "airframe": "A220-100", "id": "swiss", "displayName": "SWISS", "materials": "A220-100/swiss/materials.json" },
+  { "airframe": "A220-300", "id": "swiss", "displayName": "SWISS", "materials": "A220-300/swiss/materials.json" },
+  { "airframe": "A320", "id": "swiss", "displayName": "SWISS", "materials": "A320/swiss/materials.json" },
+  { "airframe": "A320neo", "id": "swiss", "displayName": "SWISS", "materials": "A320neo/swiss/materials.json" },
+  { "airframe": "A321", "id": "swiss", "displayName": "SWISS", "materials": "A321/swiss/materials.json" },
+  { "airframe": "A321neo", "id": "swiss", "displayName": "SWISS", "materials": "A321neo/swiss/materials.json" },
+  { "airframe": "A330", "id": "swiss", "displayName": "SWISS", "materials": "A330/swiss/materials.json" },
+  { "airframe": "A340-300", "id": "swiss", "displayName": "SWISS", "materials": "A340-300/swiss/materials.json" },
+  {
+    "airframe": "A350-900",
+    "id": "swiss",
+    "displayName": "SWISS",
+    "materials": "A350-900/swiss/materials.json",
+    "decals": "decals.usdz"
+  },
+  { "airframe": "B777-300ER", "id": "swiss", "displayName": "SWISS", "materials": "B777-300ER/swiss/materials.json" }
 ]
