@@ -404,15 +404,18 @@ struct AircraftAssetTests {
             (.init(airframe: .a320, liveryID: "lufthansa"), "A320", 37.57, 37_078),
             (.init(airframe: .a320, liveryID: "eurowings"), "A320", 37.57, 37_078),
             (.init(airframe: .a320, liveryID: "swiss"), "A320", 37.57, 37_078),
+            (.init(airframe: .a320, liveryID: "austrian"), "A320", 37.57, 37_134),
             (.init(airframe: .a320neo, liveryID: "lufthansa"), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo, liveryID: "lufthansa-city"), "A20N", 37.57, 160_724),
             (.init(airframe: .a320neo, liveryID: "eurowings"), "A20N", 37.57, 160_726),
             (.init(airframe: .a320neo, liveryID: "swiss"), "A20N", 37.57, 160_724),
+            (.init(airframe: .a320neo, liveryID: "austrian"), "A20N", 37.57, 160_724),
             (.init(airframe: .a321), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "lufthansa"), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "eurowings"), "A321", 44.51, 49_982),
             (.init(airframe: .a321, liveryID: "swiss"), "A321", 44.51, 49_982),
+            (.init(airframe: .a321, liveryID: "austrian"), "A321", 44.51, 55_839),
             (.init(airframe: .a321neo), "A21N", 44.51, 75_158),
             (.init(airframe: .a321neo, liveryID: "lufthansa"), "A21N", 44.51, 75_158),
             (.init(airframe: .a321neo, liveryID: "eurowings"), "A21N", 44.51, 75_158),
@@ -435,12 +438,16 @@ struct AircraftAssetTests {
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
             (.init(airframe: .b767300), "B763", 54.94, 73_478),
+            (.init(airframe: .b767300, liveryID: "austrian"), "B763", 54.94, 81_534),
             (.init(airframe: .b777200er), "B772", 63.73, 35_748),
+            (.init(airframe: .b777200er, liveryID: "austrian"), "B772", 63.73, 35_748),
             (.init(airframe: .b777300er), "B77W", 73.90, 35_451),
             (.init(airframe: .b777300er, liveryID: "swiss"), "B77W", 73.90, 35_451),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
             (.init(airframe: .b7879), "B789", 62.80, 164_153),
-            (.init(airframe: .e195e2), "E295", 41.60, 10_190)
+            (.init(airframe: .b7879, liveryID: "austrian"), "B789", 62.80, 182_795),
+            (.init(airframe: .e195e2), "E295", 41.60, 10_190),
+            (.init(airframe: .e195e2, liveryID: "austrian"), "E295", 41.60, 10_190)
         ]
         for (appearance, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: appearance)
@@ -634,6 +641,17 @@ struct AircraftAssetTests {
         for (airframe, slot, filename, ext) in swissAtlases {
             try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/swiss",
                       fileName: filename, fileExtension: ext, materialName: slot, liveryID: "swiss")
+        }
+        let austrianAtlases: [(AircraftModelKind, String, String, String)] = [
+            (.a320, "M0", "paint-0", "png"),
+            (.a320neo, "M68", "basecolor", "png"),
+            (.a321, "M15", "paint-15", "png"),
+            (.b777200er, "M2", "paint-2", "jpg"),
+            (.e195e2, "M0", "paint-0", "jpg")
+        ]
+        for (airframe, slot, filename, ext) in austrianAtlases {
+            try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/austrian",
+                      fileName: filename, fileExtension: ext, materialName: slot, liveryID: "austrian")
         }
     }
 

@@ -262,6 +262,23 @@ Pass an airframe ID such as `A321` to rebuild one paint. The A350-900 uses
 surface decals on its solid-color airframe. The ten paints appear in
 **Aircraft and Liveries** and the offline demo's **SWISS** column.
 
+### Austrian
+
+The seven `austrian` liveries use the profiles in `AssetSources/Airlines/Austrian/`.
+They carry the Austrian titles, tail arrow, Austrian and EU flags, and the
+alliance and Lufthansa Group marks shown in each reference. The generic paints
+omit registrations and aircraft names. The E195 reference is adapted to the
+E195-E2's swept wingtips. The 767-300ER artwork uses the app's B767-300 airframe.
+Airline marks remain the property of their owners.
+
+```sh
+python3 Scripts/paint_austrian.py
+```
+
+Pass an airframe ID to rebuild one paint. The painter uses the shared White
+USDZs and writes the textures and decals consumed by **Aircraft and Liveries**
+and the offline demo's **Austrian** column.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

@@ -54,5 +54,12 @@
     "materials": "A350-900/swiss/materials.json",
     "decals": "decals.usdz"
   },
-  { "airframe": "B777-300ER", "id": "swiss", "displayName": "SWISS", "materials": "B777-300ER/swiss/materials.json" }
+  { "airframe": "B777-300ER", "id": "swiss", "displayName": "SWISS", "materials": "B777-300ER/swiss/materials.json" },
+  { "airframe": "A320", "id": "austrian", "displayName": "Austrian", "materials": "A320/austrian/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320neo", "id": "austrian", "displayName": "Austrian", "materials": "A320neo/austrian/materials.json" },
+  { "airframe": "A321", "id": "austrian", "displayName": "Austrian", "materials": "A321/austrian/materials.json", "decals": "decals.usdz" },
+  { "airframe": "B767-300", "id": "austrian", "displayName": "Austrian", "materials": "B767-300/austrian/materials.json", "decals": "decals.usdz" },
+  { "airframe": "B777-200ER", "id": "austrian", "displayName": "Austrian", "materials": "B777-200ER/austrian/materials.json" },
+  { "airframe": "B787-9", "id": "austrian", "displayName": "Austrian", "materials": "B787-9/austrian/materials.json", "decals": "decals.usdz" },
+  { "airframe": "E195-E2", "id": "austrian", "displayName": "Austrian", "materials": "E195-E2/austrian/materials.json" }
 ]
