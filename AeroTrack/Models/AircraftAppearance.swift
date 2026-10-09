@@ -19,9 +19,11 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case b737Max8 = "B737-MAX-8"
     case b747400 = "B747-400"
     case b7478 = "B747-8"
+    case b767300 = "B767-300"
     case b777200er = "B777-200ER"
     case b777300er = "B777-300ER"
     case b7879 = "B787-9"
+    case e195e2 = "E195-E2"
 
     private static let airframesByICAOType = Dictionary(uniqueKeysWithValues: allCases.map { ($0.icaoType, $0) })
 
@@ -36,6 +38,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .b737Max8: "737 MAX 8"
         case .b747400: "747-400"
         case .b7478: "747-8"
+        case .b767300: "767-300"
         case .b777200er: "777-200ER"
         case .b777300er: "777-300ER"
         case .b7879: "787-9"
@@ -61,16 +64,19 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .b737Max8: "B38M"
         case .b747400: "B744"
         case .b7478: "B748"
+        case .b767300: "B763"
         case .b777200er: "B772"
         case .b777300er: "B77W"
         case .b7879: "B789"
+        case .e195e2: "E295"
         case .genericJet: "B738"
         }
     }
 
     var isWidebody: Bool {
         switch self {
-        case .a330, .a340300, .a350900, .a3501000, .a380, .b747400, .b7478, .b777200er, .b777300er, .b7879: true
+        case .a330, .a340300, .a350900, .a3501000, .a380, .b747400, .b7478,
+             .b767300, .b777200er, .b777300er, .b7879: true
         default: false
         }
     }

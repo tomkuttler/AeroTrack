@@ -213,6 +213,10 @@ enum TrackerTheme {
     ContentView(previewAircraft: .init(airframe: .b7478))
 }
 
+#Preview("767-300 · White") {
+    ContentView(previewAircraft: .init(airframe: .b767300))
+}
+
 #Preview("777-200ER · White") {
     ContentView(previewAircraft: .init(airframe: .b777200er))
 }
@@ -227,6 +231,10 @@ enum TrackerTheme {
 
 #Preview("787-9 · White") {
     ContentView(previewAircraft: .init(airframe: .b7879))
+}
+
+#Preview("E195-E2 · White") {
+    ContentView(previewAircraft: .init(airframe: .e195e2))
 }
 
 #Preview("A320 · White") {

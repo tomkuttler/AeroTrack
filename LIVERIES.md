@@ -23,9 +23,11 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `B737-MAX-8` | `B38M` |
 | `B747-400` | `B744` |
 | `B747-8` | `B748` |
+| `B767-300` | `B763` |
 | `B777-200ER` | `B772` |
 | `B777-300ER` | `B77W` |
 | `B787-9` | `B789` |
+| `E195-E2` | `E295` |
 
 Use the airframe ID exactly, including capitalization, in filenames and the catalog. The base asset is `<airframe-id>.usdz`. Choose a livery ID using lowercase letters, digits, and single hyphens between words, such as `my-airline`. The combination of airframe ID and livery ID must be unique. White is the base appearance and reserves the ID `white`.
 
@@ -121,6 +123,12 @@ The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdc
 Run `python3 Scripts/prepare_a220_100.py` to rebuild the white A220-100 from the bundled A220-300. It shortens the cabin ahead of and behind the wing, adjusts the span outside the nacelles, and redraws the cabin windows and doors. The original BlueMesh model is credited in the app. [Airbus A220 dimensions](https://mediaassets.airbus.com/pm_38_914_914151-otwj0mvcnm.pdf)
 
 The [777-300ER converter](Scripts/prepare_b777_300er.py) uses the supplied `AssetSources/Models/B777/Boeing_777-300ER.glb`. It keeps the white paint and the source bind pose and scales the model to Boeing's published 73.9 m length. The bundled albedo maps are up to 2048 px across, and the normal and metallic-roughness maps are up to 1024 px across. [Boeing 777 specifications](https://www.boeing.com/commercial/777)
+
+The [767-300 converter](Scripts/prepare_b767_300.py) uses `AssetSources/Models/B767/icelandair_boeing_767-319.glb`. Supply `--meshoptimizer` with the path to `meshopt_simplifier.js`. The converter repaints the livery geometry white, lightens the upper wings, removes line primitives and overlapping inner faces, and simplifies the static mesh. The source winglets and extended landing gear are retained at a model length of 54.94 m. [Boeing 767-300 airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/767_REV_K.pdf)
+
+The original is by car66254 under Creative Commons Attribution 4.0. [Icelandair Boeing 767-319 source](https://sketchfab.com/3d-models/icelandair-boeing-767-319-123b5a5c3337487d9187cf3f026f61e2), [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
+
+The [E195-E2 converter](Scripts/prepare_e195_e2.py) reads `AssetSources/Models/Embraer195/Embraer_E195_E-2_Luxair.glb`. Supply `--meshoptimizer` with the path to `meshopt_simplifier.js`. It flattens the source’s gear-up pose to a static mesh, omits the enclosed landing gear, and repaints the exterior atlas white. The model is scaled to Embraer’s published 41.60 m length. [Embraer E195-E2 airport planning dimensions](https://www.embraer.com/media/vmsjxvk5/e-jets-e2_apm_e-jetse2.pdf)
 
 Run `python3 Scripts/prepare_b777_200er.py` to rebuild the white 777-200ER from the bundled 777-300ER. It removes cabin sections ahead of and behind the wing, reshapes the wingtips, and repaints the extra overwing door as a row of windows. The nacelles reuse the source geometry. The derived model is 63.73 m long with a 60.93 m wingspan and a 25.88 m wheelbase. [Boeing 777-200 airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/777-200-200ER-300_Rev_E.pdf)
 

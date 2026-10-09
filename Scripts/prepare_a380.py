@@ -15,7 +15,7 @@ AIRFRAME = 'A380.usdz'
 LUFTHANSA_PAINT = pathlib.Path('Liveries/A380/lufthansa')
 
 class GLB:
-    def __init__(self, path, *, allow_bind_pose=False):
+    def __init__(self, path, *, allow_bind_pose=False, discard_animations=False):
         self.raw = path.read_bytes()
         magic, version, length = struct.unpack_from('<III', self.raw)
         if magic != 0x46546c67 or version != 2 or length != len(self.raw):
@@ -24,6 +24,8 @@ class GLB:
         self.doc = json.loads(self.raw[20:20+size])
         self.binary = memoryview(self.raw)[28+size:]
         d = self.doc
+        if discard_animations:
+            d.pop('animations', None)
         if d.get('extensionsRequired') or d.get('animations') or (d.get('skins') and not allow_bind_pose):
             raise ValueError('Inspect animated, skinned or compressed input before conversion')
         if d.get('skins'):

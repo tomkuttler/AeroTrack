@@ -284,7 +284,8 @@ struct AircraftAssetTests {
             "BCS1": .a220100, "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
             "A321": .a321, "A21N": .a321neo, "A333": .a330, "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
-            "B748": .b7478, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879, "B738": .genericJet
+            "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879,
+            "E295": .e195e2, "B738": .genericJet
         ]
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
@@ -374,9 +375,11 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
+        #expect(AircraftModelKind(icaoType: " b763\n") == .b767300)
         #expect(AircraftModelKind(icaoType: " b772\n") == .b777200er)
         #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
+        #expect(AircraftModelKind(icaoType: " e295\n") == .e195e2)
         for type in ["A19N", "A332", "A339", "A342", "A345", "A346",
                      "B738", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
@@ -431,11 +434,13 @@ struct AircraftAssetTests {
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
+            (.init(airframe: .b767300), "B763", 54.94, 73_478),
             (.init(airframe: .b777200er), "B772", 63.73, 35_748),
             (.init(airframe: .b777300er), "B77W", 73.90, 35_451),
             (.init(airframe: .b777300er, liveryID: "swiss"), "B77W", 73.90, 35_451),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
-            (.init(airframe: .b7879), "B789", 62.80, 164_153)
+            (.init(airframe: .b7879), "B789", 62.80, 164_153),
+            (.init(airframe: .e195e2), "E295", 41.60, 10_190)
         ]
         for (appearance, icao, length, triangleCount) in variants {
             let store = TrackerStore(previewAircraft: appearance)
@@ -457,8 +462,15 @@ struct AircraftAssetTests {
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)
             }
+            let expectsStaticGeometry = appearance.airframe == .b767300 || appearance.airframe == .e195e2
+            if expectsStaticGeometry { #expect(node.animationKeys.isEmpty) }
             var meshes: [SCNGeometry] = []
             node.enumerateChildNodes { part, _ in
+                if expectsStaticGeometry {
+                    #expect(part.animationKeys.isEmpty)
+                    #expect(part.skinner == nil)
+                    #expect(part.morpher == nil)
+                }
                 if let geometry = part.geometry { meshes.append(geometry) }
             }
             let triangles = meshes.flatMap(\.elements).reduce(0) { $0 + $1.primitiveCount }
