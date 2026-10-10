@@ -313,7 +313,8 @@ struct AircraftAssetTests {
         let live = TrackerStore()
         let expected: [String: AircraftModelKind] = [
             "BCS1": .a220100, "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
-            "A321": .a321, "A21N": .a321neo, "A332": .a330200, "A333": .a330300, "A339": .a330900neo,
+            "A321": .a321, "A21N": .a321neo, "A332": .a330200, "A333": .a330300,
+            "A338": .a330800neo, "A339": .a330900neo,
             "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
             "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879,
@@ -348,6 +349,8 @@ struct AircraftAssetTests {
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-lufthansa"]) == a330300)
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-200-white"])
                 == AircraftAppearance(airframe: .a330200))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-800neo-white"])
+                == AircraftAppearance(airframe: .a330800neo))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-900neo-white"])
                 == AircraftAppearance(airframe: .a330900neo))
 
@@ -407,6 +410,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a21n\n") == .a321neo)
         #expect(AircraftModelKind(icaoType: " a332\n") == .a330200)
         #expect(AircraftModelKind(icaoType: " a333\n") == .a330300)
+        #expect(AircraftModelKind(icaoType: " a338\n") == .a330800neo)
         #expect(AircraftModelKind(icaoType: " a339\n") == .a330900neo)
         #expect(AircraftModelKind(icaoType: " a343\n") == .a340300)
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a3501000)
@@ -466,6 +470,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a330300, liveryID: "lufthansa"), "A333", 63.66, 2_040),
             (.init(airframe: .a330300), "A333", 63.66, 2_040),
             (.init(airframe: .a330300, liveryID: "swiss"), "A333", 63.66, 2_040),
+            (.init(airframe: .a330800neo), "A338", 58.36, 2_182),
             (.init(airframe: .a330900neo), "A339", 63.69, 1_910),
             (.init(airframe: .a340300, liveryID: "lufthansa"), "A343", 63.69, 26_369),
             (.init(airframe: .a340300), "A343", 63.69, 26_369),
@@ -512,6 +517,10 @@ struct AircraftAssetTests {
             }
             if appearance.airframe == .a330200 {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.30) < 0.05)
+            }
+            if appearance.airframe == .a330800neo {
+                #expect(abs(bounds.max.x - bounds.min.x - 64.00) < 0.05)
+                #expect(abs(bounds.max.y - bounds.min.y - 17.39) < 0.05)
             }
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)

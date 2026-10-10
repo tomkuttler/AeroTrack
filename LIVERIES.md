@@ -17,6 +17,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A321neo` | `A21N` |
 | `A330-200` | `A332` |
 | `A330-300` | `A333` |
+| `A330-800neo` | `A338` |
 | `A330-900neo` | `A339` |
 | `A340-300` | `A343` |
 | `A350-900` | `A359` |
@@ -125,6 +126,8 @@ The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdc
 Run `python3 Scripts/prepare_a220_100.py` to rebuild the white A220-100 from the bundled A220-300. It shortens the cabin ahead of and behind the wing, adjusts the span outside the nacelles, and redraws the cabin windows and doors. The original BlueMesh model is credited in the app. [Airbus A220 dimensions](https://mediaassets.airbus.com/pm_38_914_914151-otwj0mvcnm.pdf)
 
 Run `python3 Scripts/prepare_a330_200.py` to rebuild the white A330-200 from the bundled white A330-300. The converter shortens the cabin ahead of and behind the wing, adapts the window rows, and raises the fin. The derived airframe is 58.82 m long with a 60.30 m wingspan. The source mesh is by Craig Ritchie, with a paint kit by Kyle Meeks and Juergen Baumbusch. [Airbus A330-200 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-200?v=1.0.23), [Airbus A330-300 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-300)
+
+Run `python3 Scripts/prepare_a330_800neo.py` to rebuild the white A330-800neo from the bundled white A330-900neo. The converter shortens the cabin on both sides of the wing, repaints the window rows, and adjusts the fin and wingspan. The derived airframe measures 58.36 m long with a 64.00 m wingspan and a 22.18 m wheelbase. [Airbus A330-800 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-800)
 
 Run `python3 Scripts/prepare_a330_900neo.py` to rebuild the white A330-900neo from `AssetSources/Models/A330/A330-900neo.glb`. The converter removes the STARLUX titles, fin artwork and colored paint from the texture while retaining the source mesh and mechanical details. It scales the airframe to 63.69 m long. [Airbus A330-900 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-900)
 

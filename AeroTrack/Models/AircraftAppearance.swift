@@ -13,6 +13,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case a321neo = "A321neo"
     case a330200 = "A330-200"
     case a330300 = "A330-300"
+    case a330800neo = "A330-800neo"
     case a330900neo = "A330-900neo"
     case a340300 = "A340-300"
     case a350900 = "A350-900"
@@ -59,6 +60,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .a321neo: "A21N"
         case .a330200: "A332"
         case .a330300: "A333"
+        case .a330800neo: "A338"
         case .a330900neo: "A339"
         case .a340300: "A343"
         case .a350900: "A359"
@@ -78,8 +80,8 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
 
     var isWidebody: Bool {
         switch self {
-        case .a330200, .a330300, .a330900neo, .a340300, .a350900, .a3501000, .a380, .b747400, .b7478,
-             .b767300, .b777200er, .b777300er, .b7879: true
+        case .a330200, .a330300, .a330800neo, .a330900neo, .a340300, .a350900, .a3501000,
+             .a380, .b747400, .b7478, .b767300, .b777200er, .b777300er, .b7879: true
         default: false
         }
     }

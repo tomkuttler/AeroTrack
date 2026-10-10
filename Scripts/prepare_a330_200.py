@@ -66,9 +66,7 @@ def reshape(mesh, aft_shortening):
     return dict(p=p, n=n, uv=uv, f=indices.reshape(-1, 3))
 
 
-def shorten_texture_strip(painted, pixels, rows, atlas, seam, shortening):
-    _, left, right = atlas
-    removed = shortening * TEXELS_PER_METER
+def shorten_texture_strip(painted, pixels, rows, left, right, seam, removed):
     # Skip the removed windows between two light gaps, then spread the
     # surviving artwork over the compressed band's original UV interval.
     source_x = left + np.arange(right - left) * (1 - removed / (right - left))
@@ -84,9 +82,13 @@ def repaint(path, aft_shortening):
     if pixels.shape != (1024, 1024, 3):
         raise ValueError("Expected the bundled A330-300's 1K paint atlas")
     painted = pixels.copy()
+    _, fore_left, fore_right = FORWARD_ATLAS
+    _, aft_left, aft_right = AFT_ATLAS
     for rows in (slice(0, 136), slice(145, 281)):
-        shorten_texture_strip(painted, pixels, rows, FORWARD_ATLAS, 596.5, FORWARD_SHORTENING)
-    shorten_texture_strip(painted, pixels, slice(742, 1024), AFT_ATLAS, 299.5, aft_shortening)
+        shorten_texture_strip(painted, pixels, rows, fore_left, fore_right, 596.5,
+                              FORWARD_SHORTENING * TEXELS_PER_METER)
+    shorten_texture_strip(painted, pixels, slice(742, 1024), aft_left, aft_right, 299.5,
+                          aft_shortening * TEXELS_PER_METER)
     # Match the stabilizer fairings to the adjacent white paint while
     # retaining a darker line where each stabilizer enters the fuselage.
     for top, bottom, hinge in ((754, 806, 777), (953, 1005, 985)):
