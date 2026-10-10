@@ -279,6 +279,23 @@ Pass an airframe ID to rebuild one paint. The painter uses the shared White
 USDZs and writes the textures and decals consumed by **Aircraft and Liveries**
 and the offline demo's **Austrian** column.
 
+### Brussels Airlines
+
+The four `brussels-airlines` liveries use the A319, A320, A320neo and A330-300
+profiles in `AssetSources/Airlines/Brussels/`. The painter extracts the two-line
+wordmark, traces the fuselage and fin dots, and reproduces the winglet marks,
+Belgian and EU flags, Star Alliance badge, and Lufthansa Group marking. The
+generic paints omit registrations and fleet codes. Airline marks remain the
+property of their owners.
+
+```sh
+python3 Scripts/paint_brussels.py
+```
+
+Pass an airframe ID to rebuild a single livery. Use `A330` for the A330-300.
+All four are available in **Aircraft and Liveries** and the offline demo's
+**Brussels Airlines** column.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

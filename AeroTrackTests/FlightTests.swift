@@ -684,6 +684,17 @@ struct AircraftAssetTests {
             try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/austrian",
                       fileName: filename, fileExtension: ext, materialName: slot, liveryID: "austrian")
         }
+        let brusselsAtlases: [(AircraftModelKind, String, String)] = [
+            (.a319, "M0", "paint-0"),
+            (.a319, "M1", "paint-1"),
+            (.a320, "M0", "paint-0"),
+            (.a320neo, "M68", "basecolor"),
+            (.a330, "M0", "paint-0")
+        ]
+        for (airframe, slot, filename) in brusselsAtlases {
+            try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/brussels-airlines",
+                      fileName: filename, materialName: slot, liveryID: "brussels-airlines")
+        }
     }
 
     @MainActor @Test func a340300LufthansaReplacesTheFuselageAtlasAndKeepsTheWingAtlas() throws {
