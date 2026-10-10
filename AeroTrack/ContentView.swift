@@ -145,6 +145,10 @@ enum TrackerTheme {
     ContentView(previewAircraft: .init(airframe: .a330300))
 }
 
+#Preview("A330-900neo · White") {
+    ContentView(previewAircraft: .init(airframe: .a330900neo))
+}
+
 #Preview("A340-300 · Lufthansa") {
     ContentView(previewAircraft: .init(airframe: .a340300, liveryID: "lufthansa"))
 }

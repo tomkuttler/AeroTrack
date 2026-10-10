@@ -313,7 +313,8 @@ struct AircraftAssetTests {
         let live = TrackerStore()
         let expected: [String: AircraftModelKind] = [
             "BCS1": .a220100, "BCS3": .a220300, "A319": .a319, "A320": .a320, "A20N": .a320neo,
-            "A321": .a321, "A21N": .a321neo, "A333": .a330300, "A343": .a340300, "A359": .a350900,
+            "A321": .a321, "A21N": .a321neo, "A333": .a330300, "A339": .a330900neo,
+            "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
             "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879,
             "E295": .e195e2, "B738": .genericJet
@@ -345,6 +346,8 @@ struct AircraftAssetTests {
         let a330300 = AircraftAppearance(airframe: .a330300, liveryID: "lufthansa")
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-300-lufthansa"]) == a330300)
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-lufthansa"]) == a330300)
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-900neo-white"])
+                == AircraftAppearance(airframe: .a330900neo))
 
         let whiteA320 = try #require(tracks.first { store.appearance(for: $0.flight) == .init(airframe: .a320) })
         store.select(whiteA320.id)
@@ -401,6 +404,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a321\n") == .a321)
         #expect(AircraftModelKind(icaoType: " a21n\n") == .a321neo)
         #expect(AircraftModelKind(icaoType: " a333\n") == .a330300)
+        #expect(AircraftModelKind(icaoType: " a339\n") == .a330900neo)
         #expect(AircraftModelKind(icaoType: " a343\n") == .a340300)
         #expect(AircraftModelKind(icaoType: " a35k\n") == .a3501000)
         #expect(AircraftModelKind(icaoType: " a359\n") == .a350900)
@@ -415,7 +419,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
         #expect(AircraftModelKind(icaoType: " e295\n") == .e195e2)
-        for type in ["A19N", "A332", "A339", "A342", "A345", "A346",
+        for type in ["A19N", "A332", "A342", "A345", "A346",
                      "B738", "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
@@ -458,6 +462,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a330300, liveryID: "lufthansa"), "A333", 63.66, 2_040),
             (.init(airframe: .a330300), "A333", 63.66, 2_040),
             (.init(airframe: .a330300, liveryID: "swiss"), "A333", 63.66, 2_040),
+            (.init(airframe: .a330900neo), "A339", 63.69, 1_910),
             (.init(airframe: .a340300, liveryID: "lufthansa"), "A343", 63.69, 26_369),
             (.init(airframe: .a340300), "A343", 63.69, 26_369),
             (.init(airframe: .a340300, liveryID: "swiss"), "A343", 63.69, 26_369),

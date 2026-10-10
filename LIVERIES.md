@@ -16,6 +16,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A321` | `A321` |
 | `A321neo` | `A21N` |
 | `A330-300` | `A333` |
+| `A330-900neo` | `A339` |
 | `A340-300` | `A343` |
 | `A350-900` | `A359` |
 | `A350-1000` | `A35K` |
@@ -121,6 +122,8 @@ The A321neo painter reads `AssetSources/Models/A321/A321neo.glb`, A319 crane/wor
 The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdcat`, `usdzip`, and `usdchecker`. Some geometry converters require Node.js and meshoptimizer, with the module path supplied through `--meshoptimizer`. Inspect the converter's arguments for its specific requirements.
 
 Run `python3 Scripts/prepare_a220_100.py` to rebuild the white A220-100 from the bundled A220-300. It shortens the cabin ahead of and behind the wing, adjusts the span outside the nacelles, and redraws the cabin windows and doors. The original BlueMesh model is credited in the app. [Airbus A220 dimensions](https://mediaassets.airbus.com/pm_38_914_914151-otwj0mvcnm.pdf)
+
+Run `python3 Scripts/prepare_a330_900neo.py` to rebuild the white A330-900neo from `AssetSources/Models/A330/A330-900neo.glb`. The converter removes the STARLUX titles, fin artwork and colored paint from the texture while retaining the source mesh and mechanical details. It scales the airframe to 63.69 m long. [Airbus A330-900 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-900)
 
 The [777-300ER converter](Scripts/prepare_b777_300er.py) uses the supplied `AssetSources/Models/B777/Boeing_777-300ER.glb`. It keeps the white paint and the source bind pose and scales the model to Boeing's published 73.9 m length. The bundled albedo maps are up to 2048 px across, and the normal and metallic-roughness maps are up to 1024 px across. [Boeing 777 specifications](https://www.boeing.com/commercial/777)
 
