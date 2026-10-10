@@ -86,7 +86,7 @@ def normalize_texture(path, airframe, index=0):
         }
         for bounds in boxes[index]:
             region |= box(*bounds)
-    elif airframe == "A330":
+    elif airframe == "A330-300":
         original = (16, 27, 63)
         for bounds in ((485, 14, 667, 44), (485, 238, 667, 268),
                        (386, 59, 406, 77), (386, 207, 406, 225),

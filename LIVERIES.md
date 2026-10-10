@@ -15,7 +15,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A320neo` | `A20N` |
 | `A321` | `A321` |
 | `A321neo` | `A21N` |
-| `A330` | `A333` |
+| `A330-300` | `A333` |
 | `A340-300` | `A343` |
 | `A350-900` | `A359` |
 | `A350-1000` | `A35K` |
@@ -158,7 +158,7 @@ sRGB reference. This is a digital albedo reference, not a physical paint formula
 
 `Scripts/lufthansa_colors.py` is the shared color definition. The A319,
 A321neo, A350-1000 and 747-400 painters inherit its `NAVY`; imported A320,
-A321, A330 and A340 atlases are normalized in their converters using inspected
+A321, A330-300 and A340 atlases are normalized in their converters using inspected
 UV paint regions. Neutral shading, panel seams, antialiasing and other artwork
 are preserved. Apply `normalize_texture` only to freshly exported source paint.
 The A320neo, A350-900 and 787-9 solid materials use the same color converted to
@@ -292,7 +292,7 @@ property of their owners.
 python3 Scripts/paint_brussels.py
 ```
 
-Pass an airframe ID to rebuild a single livery. Use `A330` for the A330-300.
+Pass an airframe ID to rebuild a single livery.
 All four are available in **Aircraft and Liveries** and the offline demo's
 **Brussels Airlines** column.
 

@@ -40,7 +40,6 @@ class Profile:
     group_x: int
     slots: tuple[int, ...]
     tip: tuple = ()  # Inner x limit, red band lower and upper y in meters
-    reference: str = ""
 
 
 PROFILES = {
@@ -50,7 +49,7 @@ PROFILES = {
     "A320neo": Profile(2.04, .67, (201, 252), (202, 222, 433, 281), 122, 843, tuple(range(66, 78)), (17.1, 1.33, 2.45)),
     "A321": Profile(2.17, .71, (201, 253), (202, 222, 433, 280), 123, 1072, (0, 1, 12, 15, 16)),
     "A321neo": Profile(2.17, .71, (201, 253), (202, 222, 433, 280), 123, 1072, (0, 5, 14, 16, 17, 18, 20), (17.6, 1.28, 2.39)),
-    "A330": Profile(2.92, .78, (283, 352), (228, 310, 568, 391), 131, 1556, (0,), (28.1, 1.97, 2.88), "A330-300"),
+    "A330-300": Profile(2.92, .78, (283, 352), (228, 310, 568, 391), 131, 1556, (0,), (28.1, 1.97, 2.88)),
     "A340-300": Profile(3.79, 1.61, (283, 352), (228, 310, 568, 391), 131, 1556, (0, 1), (29.0, 2.55, 3.58)),
     "A350-900": Profile(4.79, 2.48, (289, 372), (274, 322, 670, 411), 154, 1586, (0, 4, 9, 23, 24, 25), (29.4, 5.87, 7.12)),
     "B777-300ER": Profile(3.12, .37, (275, 351), (232, 311, 572, 383), 120, 1584, (0, 1, 2)),
@@ -90,7 +89,7 @@ def shared_wordmark(images):
     masks = []
     with tempfile.TemporaryDirectory(prefix="aerotrack-swiss-title-") as folder:
         source = Path(folder) / "mask.png"
-        for airframe in ("A220-100", "A320neo", "A321neo", "A330", "A350-900", "B777-300ER"):
+        for airframe in ("A220-100", "A320neo", "A321neo", "A330-300", "A350-900", "B777-300ER"):
             mask, _ = title_crop(images[airframe], PROFILES[airframe])
             png(source, np.repeat(mask[:, :, None], 3, axis=2))
             data = subprocess.check_output(["magick", str(source), "-resize", "720x171!", "PNG24:-"])
@@ -415,8 +414,8 @@ def main():
     if unknown := set(airframes) - PROFILES.keys():
         parser.error(f"Unknown airframes: {', '.join(sorted(unknown))}")
     images = {airframe: read_png(subprocess.check_output(
-        ["magick", str(REFERENCES / f"{profile.reference or airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
-              for airframe, profile in PROFILES.items()}
+        ["magick", str(REFERENCES / f"{airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
+              for airframe in PROFILES}
     wordmark = shared_wordmark(images)
     badges = (read_png(ALLIANCE.read_bytes(), 4)[:, :, 3], lettering("Member of"), lettering("LUFTHANSA GROUP", True))
     with tempfile.TemporaryDirectory(prefix="aerotrack-swiss-") as temporary:

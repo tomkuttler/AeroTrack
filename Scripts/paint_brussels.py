@@ -37,7 +37,6 @@ GROUP = (101, 117, 126)
 
 @dataclass(frozen=True)
 class Profile:
-    reference: str
     # Aircraft bounds and the positions of the crown and windows on the mesh.
     length: float
     crown: float
@@ -58,25 +57,25 @@ class Profile:
 
 
 PROFILES = {
-    "A319": Profile("A319", 33.84, 2.08, .65, 8.06, (0, 1), 201, 250,
+    "A319": Profile(33.84, 2.08, .65, 8.06, (0, 1), 201, 250,
                     (207, 210, 467, 261), (207, 268, 311, 283), 139, (713, 221),
                     (899, 240), -8, ("Part0", 16.48, 4.11, .55, .123)),
-    "A320": Profile("A320", 37.57, 1.98, .72, 8.01, (0,), 201, 250,
+    "A320": Profile(37.57, 1.98, .72, 8.01, (0,), 201, 250,
                     (245, 210, 505, 261), (245, 268, 349, 283), 139, (839, 221),
                     (1025, 241), -2, ("Part27", 16.95, 3.08, .49, .103)),
-    "A320neo": Profile("A320neo", 37.57, 2.04, .67, 7.92, tuple(range(66, 78)), 201, 250,
+    "A320neo": Profile(37.57, 2.04, .67, 7.92, tuple(range(66, 78)), 201, 250,
                        (245, 210, 505, 261), (245, 268, 349, 283), 139, (857, 221),
                        (1025, 241), -8, ("Part8", 17.10, 3.82, 1.55, .147)),
-    "A330": Profile("A330-300", 63.66, 2.92, .78, 11.31, (0,), 283, 350,
-                    (381, 299, 795, 369), (381, 382, 547, 405), 162, (1517, 310),
-                    (1761, 344), -4, ("Part0", 28.60, 9.16, 2.36, .183)),
+    "A330-300": Profile(63.66, 2.92, .78, 11.31, (0,), 283, 350,
+                        (381, 299, 795, 369), (381, 382, 547, 405), 162, (1517, 310),
+                        (1761, 344), -4, ("Part0", 28.60, 9.16, 2.36, .183)),
 }
 
 
 def body_dots(airframe):
     # Centers and elliptical radii traced from the side profiles. The rear
     # pattern on the shorter A319 moves forward as the cabin gets shorter.
-    if airframe == "A330":
+    if airframe == "A330-300":
         return [
             (140, 330, 10, 7, LIGHT), (202, 326, 9, 7, LIGHT), (259, 320, 12, 10, PALE),
             (198, 372, 10, 10, PALE), (259, 372, 15, 15, SILVER), (325, 372, 12, 12, SKY),
@@ -113,7 +112,7 @@ def body_dots(airframe):
 
 
 def fin_dots(airframe):
-    if airframe == "A330":
+    if airframe == "A330-300":
         return [
             (2057, 10, 15, 14, LIGHT), (2125, 9, 19, 19, PALE),
             (1990, 75, 15, 15, RED_LIGHT), (2057, 75, 19, 19, RED), (2125, 76, 18, 18, PALE),
@@ -146,7 +145,7 @@ def resize_mask(mask, size):
 
 def wordmarks(images):
     masks = []
-    for airframe in ("A319", "A320", "A330"):
+    for airframe in ("A319", "A320", "A330-300"):
         left, top, right, bottom = PROFILES[airframe].title
         masks.append(resize_mask(ink_mask(images[airframe][top:bottom, left:right]), "780x150!"))
     # The different door and window positions expose different parts of the
@@ -154,8 +153,8 @@ def wordmarks(images):
     title = np.maximum.reduce(masks)
     data = subprocess.check_output(["magick", "-size", "780x150", "-depth", "8", "gray:-",
                                     "-morphology", "Close", "Disk:5", "PNG24:-"], input=title.tobytes())
-    left, top, right, bottom = PROFILES["A330"].subtitle
-    subtitle = ink_mask(images["A330"][top:bottom, left:right])
+    left, top, right, bottom = PROFILES["A330-300"].subtitle
+    subtitle = ink_mask(images["A330-300"][top:bottom, left:right])
     return read_png(data, 3)[:, :, 0], subtitle
 
 
@@ -196,13 +195,13 @@ class Paint:
         title, subtitle, alliance, member, group, belgian, european = artwork
         gx, gy = p.group
         fx, fy = p.flags
-        scale = 1.3 if airframe == "A330" else 1.
+        scale = 1.3 if airframe == "A330-300" else 1.
         self.marks = [
             (title, p.title, NAVY), (subtitle, p.subtitle, NAVY),
             (alliance, (p.alliance-8*scale, p.glazing-12*scale, p.alliance+8*scale, p.glazing+4*scale), GROUP),
         ]
         self.group_decal = None
-        if airframe == "A330":
+        if airframe == "A330-300":
             # The A330's 1K shared atlas has too few texels at this spot for
             # the small lettering. Give both lines a dedicated texture.
             self.group_decal = [
@@ -234,7 +233,7 @@ class Paint:
         fin = (y>p.crown) & (z>p.length*.27) & (abs(x)<fin_width)
         ref_y[fin] = p.roof*(p.fin_height-y[fin])/(p.fin_height-p.crown)
         ref_x[fin] += p.fin_offset*np.clip((y[fin]-p.crown)*1.5, 0, 1)
-        body_width = 3.09 if self.airframe == "A330" else 2.27
+        body_width = 3.09 if self.airframe == "A330-300" else 2.27
         body = (abs(x)>.48) & (abs(x)<body_width) & (y<=p.crown+.02)
         painted = fin | body
         # The same atlas also covers a few fairings. Limit the projection
@@ -357,8 +356,8 @@ def main():
     if unknown := set(args.airframes)-PROFILES.keys():
         parser.error(f"Unknown airframes: {', '.join(sorted(unknown))}")
     images = {airframe: read_png(subprocess.check_output(
-        ["magick", str(REFERENCES / f"{profile.reference}.png"), "-trim", "+repage", "PNG32:-"]), 4)
-        for airframe, profile in PROFILES.items()}
+        ["magick", str(REFERENCES / f"{airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
+        for airframe in PROFILES}
     artwork = (*wordmarks(images), read_png(ALLIANCE.read_bytes(), 4)[:, :, 3],
                lettering("Member of"), lettering("LUFTHANSA GROUP", True), *flag_images())
     with tempfile.TemporaryDirectory(prefix="aerotrack-brussels-") as temporary:

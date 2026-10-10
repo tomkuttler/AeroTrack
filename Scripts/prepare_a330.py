@@ -17,8 +17,8 @@ from prepare_open_source_a320 import align, merge_material_parts
 
 
 SOURCE = ROOT / "AssetSources/Models/A330"
-AIRFRAME = "A330.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A330/lufthansa")
+AIRFRAME = "A330-300.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A330-300/lufthansa")
 
 
 def white_atlas(source, folder):
@@ -106,7 +106,7 @@ def convert():
         livery = folder / LUFTHANSA_PAINT
         livery.mkdir(parents=True)
         write_texture(source, 0, livery / "basecolor.png", normalize_png=True)
-        normalize_texture(livery / "basecolor.png", "A330")
+        normalize_texture(livery / "basecolor.png", "A330-300")
         recipe = {"M0": {"baseColor": "basecolor.png"}}
         (livery / "materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
         shutil.copyfile(package, RUNTIME / AIRFRAME)
