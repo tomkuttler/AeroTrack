@@ -4,6 +4,7 @@ import simd
 import MapKit
 import SceneKit
 import Metal
+import ImageIO
 @testable import AeroTrack
 
 struct FlightTests {
@@ -210,6 +211,36 @@ struct MapLifecycleTests {
 }
 
 struct AircraftAssetTests {
+    @MainActor @Test func mapAircraftUseReducedAirframeAndLiveryTextures() throws {
+        let map = AircraftModelLibrary(textureResolution: .map)
+        let original = AircraftModelLibrary()
+        let white = AircraftAppearance(airframe: .a3501000)
+        let painted = AircraftAppearance(airframe: .a3501000, liveryID: "lufthansa")
+
+        func textureURL(for appearance: AircraftAppearance, in library: AircraftModelLibrary) throws -> URL {
+            let node = library.makeNode(for: appearance)
+            let geometry = try #require(AircraftModelLibrary.airframeGeometry(in: node))
+            return try #require(geometry.firstMaterial?.diffuse.contents as? URL)
+        }
+
+        let mapAirframe = try textureURL(for: white, in: map)
+        let originalAirframe = try textureURL(for: white, in: original)
+        #expect(mapAirframe.deletingLastPathComponent().lastPathComponent == "MapAircraft")
+        #expect(mapAirframe.lastPathComponent == originalAirframe.lastPathComponent)
+        #expect(mapAirframe != originalAirframe)
+
+        func textureEdge(at url: URL) throws -> Int {
+            let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+            let properties = try #require(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
+            let width = try #require(properties[kCGImagePropertyPixelWidth] as? Int)
+            let height = try #require(properties[kCGImagePropertyPixelHeight] as? Int)
+            return max(width, height)
+        }
+
+        #expect(try textureEdge(at: textureURL(for: painted, in: map)) == 1024)
+        #expect(try textureEdge(at: textureURL(for: painted, in: original)) == 4096)
+    }
+
     @MainActor @Test func importedA380VariantsRetainMaterialsScaleAndSharedGeometry() throws {
         let library = AircraftModelLibrary()
         let lufthansaAtlas = try #require(Bundle.main.url(forResource: "texture-0", withExtension: "jpg",

@@ -21,6 +21,16 @@ targets:
       - path: AeroTrack.icon
         type: file
         buildPhase: resources
+    postBuildScripts:
+      - name: Build map aircraft textures
+        script: |
+          /usr/bin/python3 "$SRCROOT/Scripts/build_map_aircraft.py" "$SRCROOT/AeroTrack/Runtime" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/MapAircraft"
+        inputFiles:
+          - $(SRCROOT)/Scripts/build_map_aircraft.py
+          - $(SRCROOT)/AeroTrack/Runtime
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MapAircraft
+        basedOnDependencyAnalysis: false
     settings:
       base:
         TARGETED_DEVICE_FAMILY: 1

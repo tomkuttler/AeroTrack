@@ -6,6 +6,8 @@ An iOS 26+ proof of concept for spatial aircraft visualization over Apple Maps. 
 
 The app bundles base aircraft from `AeroTrack/Runtime/` and liveries from `AeroTrack/Runtime/Liveries/`. Source models and conversion notes can be kept locally in the gitignored `AssetSources/Models/` directory.
 
+The Xcode build generates map variants for PNG and JPEG textures larger than 1,024 pixels on either edge, including textures in airframe and decal USDZ packages. The demo and live map use those variants. The standalone aircraft preview uses the original assets.
+
 Follow [Adding aircraft liveries](LIVERIES.md) for the material format, reference-image workflow, authoring examples, verification steps, and a prompt for continuing in a new chat. This guide is tracked alongside the code.
 
 In a debug build, open **Display → Debug → Aircraft and Liveries**. You can also run **Aircraft and Liveries** in Xcode’s Live Preview from `AircraftPreview.swift`. Press and hold the canvas to choose an aircraft and livery or change the background color. Drag with one finger to orbit, drag with two fingers to pan, and pinch to zoom.

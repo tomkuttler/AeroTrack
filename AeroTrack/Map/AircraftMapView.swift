@@ -25,7 +25,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private let hud = AircraftHUDView()
     private let scene = SCNScene()
     private let camera = SCNNode()
-    private let models = AircraftModelLibrary()
+    private let models = AircraftModelLibrary(textureResolution: .map)
     private var nodes: [String: (appearance: AircraftAppearance, node: SCNNode)] = [:]
     private var displayLink: CADisplayLink?
     private var displayTarget: DisplayTarget?

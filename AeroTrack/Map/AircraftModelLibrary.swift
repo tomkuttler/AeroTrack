@@ -5,15 +5,21 @@ import os
 /// Flight nodes clone cached templates and share their geometry and materials.
 @MainActor
 final class AircraftModelLibrary {
+    enum TextureResolution {
+        case original, map
+    }
+
     private let bundle: Bundle
     private let catalog: LiveryCatalog
+    private let textureResolution: TextureResolution
     private let genericJet = AircraftModel.make()
     private var airframeTemplates: [AircraftModelKind: SCNNode] = [:]
     private var liveryTemplates: [AircraftAppearance: SCNNode] = [:]
 
-    init(bundle: Bundle = .main, catalog: LiveryCatalog? = nil) {
+    init(bundle: Bundle = .main, catalog: LiveryCatalog? = nil, textureResolution: TextureResolution = .original) {
         self.bundle = bundle
         self.catalog = catalog ?? (bundle.bundleURL == Bundle.main.bundleURL ? .bundled : LiveryCatalog(bundle: bundle))
+        self.textureResolution = textureResolution
     }
 
     func makeNode(for appearance: AircraftAppearance) -> SCNNode {
@@ -125,7 +131,7 @@ final class AircraftModelLibrary {
     }
 
     private func liveryResource(_ filename: String, in folder: String) throws -> URL {
-        guard let url = bundle.url(forResource: filename, withExtension: nil, subdirectory: folder) else {
+        guard let url = resourceURL(filename, subdirectory: folder) else {
             throw AssetError.missingFile("\(folder)/\(filename)")
         }
         return url
@@ -133,7 +139,11 @@ final class AircraftModelLibrary {
 
     private func loadAirframe(_ name: String) -> SCNNode? {
         do {
-            let node = try Self.load(name, bundle: bundle)
+            let filename = "\(name).usdz"
+            guard let url = resourceURL(filename) ?? resourceURL(filename, subdirectory: "Aircraft") else {
+                throw AssetError.missingFile(filename)
+            }
+            let node = try Self.loadScene(at: url)
             guard Self.airframeGeometry(in: node) != nil else { throw AssetError.missingGeometry }
             return node
         } catch {
@@ -143,12 +153,14 @@ final class AircraftModelLibrary {
         }
     }
 
-    private static func load(_ name: String, bundle: Bundle) throws -> SCNNode {
-        guard let url = bundle.url(forResource: name, withExtension: "usdz")
-            ?? bundle.url(forResource: name, withExtension: "usdz", subdirectory: "Aircraft") else {
-            throw AssetError.missingFile("\(name).usdz")
+    private func resourceURL(_ filename: String, subdirectory: String? = nil) -> URL? {
+        if textureResolution == .map {
+            let folder = subdirectory.map { "MapAircraft/\($0)" } ?? "MapAircraft"
+            if let variant = bundle.url(forResource: filename, withExtension: nil, subdirectory: folder) {
+                return variant
+            }
         }
-        return try loadScene(at: url)
+        return bundle.url(forResource: filename, withExtension: nil, subdirectory: subdirectory)
     }
 
     private static func loadScene(at url: URL) throws -> SCNNode {
