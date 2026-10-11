@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare a shared A319 airframe and Lufthansa paint for AeroTrack."""
+"""Prepare a shared A319-100 airframe and Lufthansa paint for AeroTrack."""
 
 import argparse
 import hashlib
@@ -17,8 +17,8 @@ from prepare_open_source_a320 import align, merge_material_parts, simplify
 
 
 SOURCE = ROOT / "AssetSources/Models/A319"
-AIRFRAME = "A319.usdz"
-LUFTHANSA_PAINT = Path("Liveries/A319/lufthansa")
+AIRFRAME = "A319-100.usdz"
+LUFTHANSA_PAINT = Path("Liveries/A319-100/lufthansa")
 
 
 def sample(mask, u, v):

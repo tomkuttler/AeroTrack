@@ -74,10 +74,10 @@ def flags(color, p, station, elevation):
 
 
 SPECS = {
-    'A319': dict(title=(-10.8, -2.65, .86, 1.76), type=(-10.8, -8.95, -.39, -.20),
-                 crane=(-14.3, -13.7, -.55, .05), alliance=(-13.1, -12.68, .35, .85),
-                 tail=(12.40, 15.30, 3.25, 6.15), edge=8.0, slope=1.02,
-                 flag=(6.0, -.30), group=(5.7, 8.65, 1.15, 1.43), member=(5.7, 6.8, 1.49, 1.65)),
+    'A319-100': dict(title=(-10.8, -2.65, .86, 1.76), type=(-10.8, -8.95, -.39, -.20),
+                     crane=(-14.3, -13.7, -.55, .05), alliance=(-13.1, -12.68, .35, .85),
+                     tail=(12.40, 15.30, 3.25, 6.15), edge=8.0, slope=1.02,
+                     flag=(6.0, -.30), group=(5.7, 8.65, 1.15, 1.43), member=(5.7, 6.8, 1.49, 1.65)),
     'A320neo': dict(title=(-12.9, -3.95, .96, 1.84), type=(-12.9, -11.0, -.27, -.08),
                     crane=(-16.1, -15.48, -.66, -.04), alliance=(-15.04, -14.58, .49, .96),
                     tail=(14.05, 17.10, 2.80, 5.85), edge=8.5, slope=.90,
@@ -128,7 +128,7 @@ def paint(airframe, p, base, art, *, doors=False):
             stamp(c, art, 'member', q, spec['member'], np.array([107., 119., 123.]))
         color[indices] = c
     # Reserved winglet panel in the full-height profile UV layout.
-    if airframe != 'A319':
+    if airframe != 'A319-100':
         stamp(color, art, 'crane', p, (-19.7, -19.1, 5.25, 5.85), nose_facing=True)
     return np.c_[np.rint(np.clip(color, 0, 255)).astype(np.uint8), base[:, 3:]]
 
@@ -138,17 +138,17 @@ def main():
         output = RUNTIME / 'Liveries' / airframe / 'lufthansa-city'
         output.mkdir(parents=True, exist_ok=True)
         package = RUNTIME / f'{airframe}.usdz'
-        if airframe != 'A319':
+        if airframe != 'A319-100':
             prepare(package, airframe)
         art = artwork()
-        art['type'] = lettering('Airbus ' + {'A319': 'A319-100', 'A320neo': 'A320neo', 'A220-300': 'A220-300'}[airframe], True)
+        art['type'] = lettering(f'Airbus {airframe}', True)
         with tempfile.TemporaryDirectory(prefix='aerotrack-city-paint-') as temporary:
             folder = Path(temporary)
             ascii_path = folder / 'aircraft.usda'
             subprocess.run(['usdcat', str(package), '-o', str(ascii_path)], check=True)
             text = ascii_path.read_text()
             with zipfile.ZipFile(package) as archive:
-                if airframe == 'A319':
+                if airframe == 'A319-100':
                     base = clean_a319_identifiers(read_png(archive.read('0/texture-0.png'), 4))
                     recipe = {}
                     for material, filename in ((0, 'basecolor.png'), (1, 'rear-doors-basecolor.png')):

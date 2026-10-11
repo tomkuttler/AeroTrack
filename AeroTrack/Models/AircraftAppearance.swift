@@ -6,7 +6,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case genericJet = "generic-jet"
     case a220100 = "A220-100"
     case a220300 = "A220-300"
-    case a319 = "A319"
+    case a319100 = "A319-100"
     case a320200 = "A320-200"
     case a320neo = "A320neo"
     case a321 = "A321"
@@ -53,7 +53,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         switch self {
         case .a220100: "BCS1"
         case .a220300: "BCS3"
-        case .a319: "A319"
+        case .a319100: "A319"
         case .a320200: "A320"
         case .a320neo: "A20N"
         case .a321: "A321"

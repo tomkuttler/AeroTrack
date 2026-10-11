@@ -246,9 +246,9 @@ struct PrototypeInfo: View {
                     Link("Airbus A321neo Delta Airlines by Omni Studio 3D", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a321neo-delta-airlines-a217b16402584c8a9e97790991293132")!)
                     Text("AeroTrack repainted the A321neo white and converted it to meter-scale USDZ.")
                 }
-                Section("A319 model credits") {
-                    Text("The supplied A319 texture credits Bluescreen. AeroTrack optimized the model and painted the Lufthansa variant using reference photos.")
-                    Link("Lufthansa A319 reference photo", destination: URL(string: "https://www.flugzeug-bild.de/bild/passagierflugzeuge~airbus~a-319/161823/lufthansa-lh-dlh-d-ailk-aschaffenburg-airbus-a.html")!)
+                Section("A319-100 model credits") {
+                    Text("The supplied A319-100 texture credits Bluescreen. AeroTrack optimized the model and painted the Lufthansa variant using reference photos.")
+                    Link("Lufthansa A319-100 reference photo", destination: URL(string: "https://www.flugzeug-bild.de/bild/passagierflugzeuge~airbus~a-319/161823/lufthansa-lh-dlh-d-ailk-aschaffenburg-airbus-a.html")!)
                     Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
                 }
             }

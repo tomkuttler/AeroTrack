@@ -198,7 +198,12 @@ enum DemoFlights {
     static func appearance(forLaunchArguments arguments: [String], catalog: LiveryCatalog = .bundled) -> AircraftAppearance? {
         let aliases = [
             "--a220": "--a220-300-white",
-            "--a319-generic": "--a319-white",
+            "--a319-generic": "--a319-100-white",
+            "--a319-white": "--a319-100-white",
+            "--a319-lufthansa": "--a319-100-lufthansa",
+            "--a319-lufthansa-city": "--a319-100-lufthansa-city",
+            "--a319-eurowings": "--a319-100-eurowings",
+            "--a319-brussels-airlines": "--a319-100-brussels-airlines",
             "--a320-white": "--a320-200-white",
             "--a320-lufthansa": "--a320-200-lufthansa",
             "--a320-eurowings": "--a320-200-eurowings",

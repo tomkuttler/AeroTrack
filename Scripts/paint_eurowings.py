@@ -44,7 +44,7 @@ class Profile:
 
 
 PROFILES = {
-    "A319": Profile("A319-100", 33.84, 8.06, 455, 773, 1431, (0, 1)),
+    "A319-100": Profile("A319-100", 33.84, 8.06, 455, 773, 1431, (0, 1)),
     "A320-200": Profile("A320-200", 37.57, 8.01, 201, 342, 759, (0,)),
     "A320neo": Profile("A320neo", 37.57, 7.96, 201, 342, 759, tuple(range(66, 78))),
     "A321": Profile("A321-200", 44.51, 7.75, 201, 342, 997, (0, 1, 2, 3, 12, 14, 15, 16)),
@@ -219,7 +219,7 @@ def baked_textures(airframe, profile, package, folder, painter, output):
             if base_texture is None:
                 continue
             original = read_png(archive.read(base_texture[1]), 4)
-            base = clean_a319_identifiers(original) if airframe == "A319" else original
+            base = clean_a319_identifiers(original) if airframe == "A319-100" else original
             selected = []
             for mesh in parts:
                 if mesh["material"] != slot:

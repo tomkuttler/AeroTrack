@@ -58,9 +58,9 @@ class Profile:
 
 
 PROFILES = {
-    "A319": Profile(33.84, 2.08, .65, 8.06, (0, 1), 201, 250,
-                    (207, 210, 467, 261), (207, 268, 311, 283), 139, (713, 221),
-                    (899, 240), -8, ("Part0", 16.48, 4.11, .55, .123)),
+    "A319-100": Profile(33.84, 2.08, .65, 8.06, (0, 1), 201, 250,
+                        (207, 210, 467, 261), (207, 268, 311, 283), 139, (713, 221),
+                        (899, 240), -8, ("Part0", 16.48, 4.11, .55, .123), reference="A319"),
     "A320-200": Profile(37.57, 1.98, .72, 8.01, (0,), 201, 250,
                         (245, 210, 505, 261), (245, 268, 349, 283), 139, (839, 221),
                         (1025, 241), -2, ("Part27", 16.95, 3.08, .49, .103), reference="A320"),
@@ -75,7 +75,7 @@ PROFILES = {
 
 def body_dots(airframe):
     # Centers and elliptical radii traced from the side profiles. The rear
-    # pattern on the shorter A319 moves forward as the cabin gets shorter.
+    # pattern on the shorter A319-100 moves forward as the cabin gets shorter.
     if airframe == "A330-300":
         return [
             (140, 330, 10, 7, LIGHT), (202, 326, 9, 7, LIGHT), (259, 320, 12, 10, PALE),
@@ -89,7 +89,7 @@ def body_dots(airframe):
             (1990, 354, 11, 10, PALE), (1990, 278, 16, 17, PALE),
             (1791, 278, 12, 12, LIGHT), (1856, 278, 12, 12, PALE), (1923, 278, 14, 15, PALE),
         ]
-    short = airframe == "A319"
+    short = airframe == "A319-100"
     rear = -72 if short else 0
     tail = -127 if short else 0
     dots = [
@@ -121,7 +121,7 @@ def fin_dots(airframe):
             (1856, 210, 15, 15, LIGHT), (1923, 210, 12.5, 12.5, RED_LIGHT),
             (1990, 210, 21, 21, RED), (2057, 210, 12.5, 12.5, RED_DARK),
         ]
-    shift = -127 if airframe == "A319" else 0
+    shift = -127 if airframe == "A319-100" else 0
     return [(x+shift, y, radius, radius, color) for x, y, radius, color in (
         (1211, 0, 13, PALE), (1159, 52, 10.5, RED_LIGHT), (1211, 52, 14.5, RED_DARK),
         (1107, 104, 14, RED), (1159, 104, 18.5, RED_LIGHT), (1211, 104, 16, RED_DARK),
@@ -146,7 +146,7 @@ def resize_mask(mask, size):
 
 def wordmarks(images):
     masks = []
-    for airframe in ("A319", "A320-200", "A330-300"):
+    for airframe in ("A319-100", "A320-200", "A330-300"):
         left, top, right, bottom = PROFILES[airframe].title
         masks.append(resize_mask(ink_mask(images[airframe][top:bottom, left:right]), "780x150!"))
     # The different door and window positions expose different parts of the

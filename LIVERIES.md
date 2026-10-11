@@ -10,7 +10,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | --- | --- |
 | `A220-100` | `BCS1` |
 | `A220-300` | `BCS3` |
-| `A319` | `A319` |
+| `A319-100` | `A319` |
 | `A320-200` | `A320` |
 | `A320neo` | `A20N` |
 | `A321` | `A321` |
@@ -100,7 +100,7 @@ rg -n 'def Material|material:binding|inputs:file|primvars:st' /tmp/aerotrack-liv
 
 The material bindings connect mesh parts to paint slots. Extract the texture filenames shown in the archive into the temporary folder for inspection.
 
-Some parts share UVs or even the same texture swatch. The A319's rear doors and A321neo's dorsal antenna needed separate material bindings so the livery could paint them independently. When such a conflict exists, adapt the airframe converter and regenerate the shared asset with matching White paint. Verify its geometry and meter-scale bounds after conversion.
+Some parts share UVs or even the same texture swatch. The A319-100's rear doors and A321neo's dorsal antenna needed separate material bindings so the livery could paint them independently. When such a conflict exists, adapt the airframe converter and regenerate the shared asset with matching White paint. Verify its geometry and meter-scale bounds after conversion.
 
 Optional `decals.usdz` is added as a child of the base airframe. Author decals in the same coordinate system and pivot as the base, using meters, +Y up, −Z nose, and +X right wing. Match their surface placement and check for flicker. The A350-900 and B787-9 catalog entries demonstrate this arrangement.
 
@@ -119,7 +119,7 @@ These scripts contain assumptions for their named model and livery. Adapt the mo
 
 When the original GLB is unavailable, the bundled USDZ supplies the mesh, UVs, material bindings, and base textures needed to author another paint. Read those from the USD asset and adapt the painter to them. Artwork or reference images referenced only by an earlier chat must be supplied again or stored at an available path.
 
-The A321neo painter reads `AssetSources/Models/A321/A321neo.glb`, A319 crane/wordmark PNGs from `AssetSources/Models/A319/artwork/`, and the alliance badge from `AssetSources/Models/A321/A321_lufthansa.glb`. The 747-400 painter uses that same artwork plus `AssetSources/Models/B747/boeing_747_400.glb` and the bundled White 747-400 USDZ. Confirm these inputs exist before running either script.
+The A321neo painter reads `AssetSources/Models/A321/A321neo.glb`, A319-100 crane/wordmark PNGs from `AssetSources/Models/A319/artwork/`, and the alliance badge from `AssetSources/Models/A321/A321_lufthansa.glb`. The 747-400 painter uses that same artwork plus `AssetSources/Models/B747/boeing_747_400.glb` and the bundled White 747-400 USDZ. Confirm these inputs exist before running either script.
 
 The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdcat`, `usdzip`, and `usdchecker`. Some geometry converters require Node.js and meshoptimizer, with the module path supplied through `--meshoptimizer`. Inspect the converter's arguments for its specific requirements.
 
@@ -165,7 +165,7 @@ describes the darker blue introduced with the modern identity;
 [the digital brand palette](https://brandfetch.com/lufthansa.com) supplies the
 sRGB reference. This is a digital albedo reference, not a physical paint formula.
 
-`Scripts/lufthansa_colors.py` is the shared color definition. The A319,
+`Scripts/lufthansa_colors.py` is the shared color definition. The A319-100,
 A321neo, A350-1000 and 747-400 painters inherit its `NAVY`; imported A320-200,
 A321, A330-300 and A340 atlases are normalized in their converters using inspected
 UV paint regions. Neutral shading, panel seams, antialiasing and other artwork
@@ -192,9 +192,9 @@ xcodegen generate
 
 The painter retains the two-tone Lufthansa City titles, navy tail bands, crane
 logos, Star Alliance badges, German/EU flags, aircraft-type labels, and the
-group membership titles shown on the A319/A320neo references. Registrations,
+group membership titles shown on the A319-100/A320neo references. Registrations,
 fleet codes and aircraft names are omitted, including identifiers inherited
-from the A319 White texture. City and small labels are rasterized from local
+from the A319-100 White texture. City and small labels are rasterized from local
 system fonts; this is a generic repaint rather than an individual registration.
 
 `Scripts/Artwork/lufthansa-city/` contains the project's existing Lufthansa
@@ -208,10 +208,10 @@ invoke this preparation, and the painter can prepare an older bundled base.
 Existing material names, geometry, dimensions and triangle counts are retained;
 White keeps its glazing/seams and the existing A320neo Lufthansa solid-color
 overrides still work. A root `paintUVLayout` marker makes preparation idempotent.
-The A319 uses its existing `M0` body and `M1` rear-door UVs.
+The A319-100 uses its existing `M0` body and `M1` rear-door UVs.
 
 Horizontal stabilizers and elevators are excluded as complete mesh components,
-including their inboard roots. The A319 painter preserves their White atlas
+including their inboard roots. The A319-100 painter preserves their White atlas
 islands; the A320neo UV preparation maps them to the white swatch. A separate
 `stabilizerPaintUVLayout` marker upgrades older A320neo profile UVs once, so
 rebuilding does not reintroduce blue paint on these surfaces.
@@ -227,7 +227,7 @@ swiftc Scripts/render_aircraft.swift -o /tmp/render-aircraft
 The renderer writes port/starboard, front, top, underside and perspective views.
 The app discovers all three paints in **Aircraft and Liveries** and the offline
 demo. Focus arguments are `--a220-300-lufthansa-city`, `--a320neo-lufthansa-city`
-and `--a319-lufthansa-city`, paired with `--demo`.
+and `--a319-100-lufthansa-city`, paired with `--demo`.
 
 ### Eurowings
 
@@ -290,7 +290,7 @@ and the offline demo's **Austrian** column.
 
 ### Brussels Airlines
 
-The four `brussels-airlines` liveries use the A319, A320-200, A320neo and A330-300
+The four `brussels-airlines` liveries use the A319-100, A320-200, A320neo and A330-300
 profiles in `AssetSources/Airlines/Brussels/`. The painter extracts the two-line
 wordmark, traces the fuselage and fin dots, and reproduces the winglet marks,
 Belgian and EU flags, Star Alliance badge, and Lufthansa Group marking. The
