@@ -318,7 +318,7 @@ struct AircraftAssetTests {
             "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
             "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879,
-            "E295": .e195e2, "B738": .genericJet
+            "E190": .e190, "E295": .e195e2, "B738": .genericJet
         ]
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
@@ -357,6 +357,8 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .a330800neo))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-900neo-white"])
                 == AircraftAppearance(airframe: .a330900neo))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--e190-white"])
+                == AircraftAppearance(airframe: .e190))
 
         let a320200White = AircraftAppearance(airframe: .a320200)
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a320-200-white"]) == a320200White)
@@ -433,6 +435,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b772\n") == .b777200er)
         #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
+        #expect(AircraftModelKind(icaoType: " e190\n") == .e190)
         #expect(AircraftModelKind(icaoType: " e295\n") == .e195e2)
         for type in ["A19N", "A342", "A345", "A346",
                      "B738", "B788", "B78X", "Aircraft", ""] {
@@ -503,6 +506,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
             (.init(airframe: .b7879), "B789", 62.80, 164_153),
             (.init(airframe: .b7879, liveryID: "austrian"), "B789", 62.80, 182_795),
+            (.init(airframe: .e190), "E190", 36.24, 10_837),
             (.init(airframe: .e195e2), "E295", 41.60, 10_190),
             (.init(airframe: .e195e2, liveryID: "austrian"), "E295", 41.60, 10_190)
         ]
@@ -532,6 +536,9 @@ struct AircraftAssetTests {
             }
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)
+            }
+            if appearance.airframe == .e190 {
+                #expect(abs(bounds.max.x - bounds.min.x - 28.72) < 0.05)
             }
             let expectsStaticGeometry = appearance.airframe == .b767300 || appearance.airframe == .e195e2
             if expectsStaticGeometry { #expect(node.animationKeys.isEmpty) }

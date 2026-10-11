@@ -150,12 +150,17 @@ struct DisplaySettings: View {
 struct PrototypeInfo: View {
     let pollingInterval: TimeInterval
     @Environment(\.dismiss) private var dismiss
+    private static let dedicatedAircraftTypes = AircraftModelKind.allCases
+        .filter { $0 != .genericJet }
+        .map(\.icaoType)
+        .formatted(.list(type: .and))
+
     var body: some View {
         NavigationStack {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("Below a 70 km camera distance, BCS1, BCS3, A319, A320, A20N, A321, A21N, A333, A343, A359, A35K, A388, B38M, B744, B748, B763, B772, B77W, B789 and E295 flights use their dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
+                    Text("Below a 70 km camera distance, \(Self.dedicatedAircraftTypes) flights use dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
                     Text("Yaw uses true heading when reported; otherwise it follows ground track. Magnetic heading is not substituted for true heading.")
