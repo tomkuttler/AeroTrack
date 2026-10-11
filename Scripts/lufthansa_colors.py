@@ -62,7 +62,7 @@ def normalize_texture(path, airframe, index=0):
     def box(left, top, right, bottom):
         return (x >= left) & (x < right) & (y >= top) & (y < bottom)
 
-    if airframe == "A320":
+    if airframe == "A320-200":
         original = (0, 25, 70)
         for bounds in ((0, 0, 604, 281), (610, 771, 874, 840),
                        (115, 288, 130, 328), (513, 271, 530, 312)):

@@ -1,6 +1,6 @@
 [
   { "airframe": "A319", "id": "eurowings", "displayName": "Eurowings", "materials": "A319/eurowings/materials.json" },
-  { "airframe": "A320", "id": "eurowings", "displayName": "Eurowings", "materials": "A320/eurowings/materials.json" },
+  { "airframe": "A320-200", "id": "eurowings", "displayName": "Eurowings", "materials": "A320-200/eurowings/materials.json" },
   {
     "airframe": "A320neo",
     "id": "eurowings",
@@ -15,7 +15,7 @@
   { "airframe": "A319", "id": "lufthansa-city", "displayName": "Lufthansa City", "materials": "A319/lufthansa-city/materials.json" },
   { "airframe": "A320neo", "id": "lufthansa-city", "displayName": "Lufthansa City", "materials": "A320neo/lufthansa-city/materials.json" },
   { "airframe": "A319", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A319/lufthansa/materials.json" },
-  { "airframe": "A320", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320/lufthansa/materials.json" },
+  { "airframe": "A320-200", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320-200/lufthansa/materials.json" },
   { "airframe": "A320neo", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320neo/lufthansa/materials.json" },
   { "airframe": "A321", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A321/lufthansa/materials.json" },
   { "airframe": "A321neo", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A321neo/lufthansa/materials.json" },
@@ -41,7 +41,7 @@
   },
   { "airframe": "A220-100", "id": "swiss", "displayName": "SWISS", "materials": "A220-100/swiss/materials.json" },
   { "airframe": "A220-300", "id": "swiss", "displayName": "SWISS", "materials": "A220-300/swiss/materials.json" },
-  { "airframe": "A320", "id": "swiss", "displayName": "SWISS", "materials": "A320/swiss/materials.json" },
+  { "airframe": "A320-200", "id": "swiss", "displayName": "SWISS", "materials": "A320-200/swiss/materials.json" },
   { "airframe": "A320neo", "id": "swiss", "displayName": "SWISS", "materials": "A320neo/swiss/materials.json" },
   { "airframe": "A321", "id": "swiss", "displayName": "SWISS", "materials": "A321/swiss/materials.json" },
   { "airframe": "A321neo", "id": "swiss", "displayName": "SWISS", "materials": "A321neo/swiss/materials.json" },
@@ -55,7 +55,7 @@
     "decals": "decals.usdz"
   },
   { "airframe": "B777-300ER", "id": "swiss", "displayName": "SWISS", "materials": "B777-300ER/swiss/materials.json" },
-  { "airframe": "A320", "id": "austrian", "displayName": "Austrian", "materials": "A320/austrian/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320-200", "id": "austrian", "displayName": "Austrian", "materials": "A320-200/austrian/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320neo", "id": "austrian", "displayName": "Austrian", "materials": "A320neo/austrian/materials.json" },
   { "airframe": "A321", "id": "austrian", "displayName": "Austrian", "materials": "A321/austrian/materials.json", "decals": "decals.usdz" },
   { "airframe": "B767-300", "id": "austrian", "displayName": "Austrian", "materials": "B767-300/austrian/materials.json", "decals": "decals.usdz" },
@@ -63,7 +63,7 @@
   { "airframe": "B787-9", "id": "austrian", "displayName": "Austrian", "materials": "B787-9/austrian/materials.json", "decals": "decals.usdz" },
   { "airframe": "E195-E2", "id": "austrian", "displayName": "Austrian", "materials": "E195-E2/austrian/materials.json" },
   { "airframe": "A319", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A319/brussels-airlines/materials.json", "decals": "decals.usdz" },
-  { "airframe": "A320", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320/brussels-airlines/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320-200", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320-200/brussels-airlines/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320neo", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320neo/brussels-airlines/materials.json" },
   { "airframe": "A330-300", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A330-300/brussels-airlines/materials.json", "decals": "decals.usdz" }
 ]

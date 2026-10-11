@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the A320 and A320neo airframes and Lufthansa liveries for SceneKit."""
+"""Prepare the A320-200 and A320neo airframes and Lufthansa liveries for SceneKit."""
 
 import argparse
 import hashlib
@@ -224,7 +224,7 @@ def convert(filename, runtime, barrel_range, meshoptimizer=None, *, display_name
             overrides = a320_white_atlas(source, package.parent)
             write_texture(source, 0, livery / "basecolor.png", normalize_png=True,
                           max_texture_size=max_texture_size)
-            normalize_texture(livery / "basecolor.png", "A320")
+            normalize_texture(livery / "basecolor.png", "A320-200")
             recipe = {"M0": {"baseColor": "basecolor.png"}}
         write_package(source, visible, package, normalize_png=True, max_texture_size=max_texture_size,
                       texture_overrides=overrides)
@@ -254,8 +254,8 @@ def main():
     if not args.meshoptimizer.is_file():
         parser.error("--meshoptimizer must point to the installed simplifier module")
     records = [
-        convert("A320_lufthansa.glb", "A320.usdz", (0.18, 0.28),
-                display_name="A320 · White", livery_folder="Liveries/A320/lufthansa",
+        convert("A320_lufthansa.glb", "A320-200.usdz", (0.18, 0.28),
+                display_name="A320-200 · White", livery_folder="Liveries/A320-200/lufthansa",
                 max_texture_size=2048),
         convert("A320neo_lufthansa.glb", "A320neo.usdz", (0.18, 0.25),
                 args.meshoptimizer, display_name="A320neo · White",

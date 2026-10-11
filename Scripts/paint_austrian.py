@@ -48,8 +48,8 @@ class Profile:
 
 
 PROFILES = {
-    "A320": Profile(201, 249, 1.98, .72, (204, 212, 486, 264), 130, (932, 275),
-                    (0,), 16.73, (842, 221, 95)),
+    "A320-200": Profile(201, 249, 1.98, .72, (204, 212, 486, 264), 130, (932, 275),
+                        (0,), 16.73, (842, 221, 95), reference="A320"),
     "A320neo": Profile(201, 249, 2.04, .67, (203, 211, 486, 263), 130, (950, 275),
                        tuple(range(66, 78)), 17.1, (861, 221, 95)),
     "A321": Profile(201, 254, 2.17, .71, (203, 207, 539, 266), 79, (1167, 230),
@@ -66,7 +66,7 @@ PROFILES = {
 
 OVERLAYS = {"B767-300", "B787-9"}
 TIP_OVERLAYS = {
-    "A320": (0,), "A321": (14,), "B767-300": (3, 9, 91), "B787-9": (1,),
+    "A320-200": (0,), "A321": (14,), "B767-300": (3, 9, 91), "B787-9": (1,),
 }
 
 
@@ -288,7 +288,7 @@ def bake_textures(design, parts, text, archive, output):
         for mesh in parts:
             if mesh["material"] != slot or mesh["uv"] is None:
                 continue
-            if design.airframe == "A320" and mesh["name"] not in ("Part0", "Part10"):
+            if design.airframe == "A320-200" and mesh["name"] not in ("Part0", "Part10"):
                 continue
             mesh = dict(mesh, uv=mesh["uv"]*[1, -1]+[0, 1])
             if np.ptp(mesh["p"][:, 0]) > 5:
@@ -413,7 +413,7 @@ def write_decals(design, parts, folder, output):
                                              uv.reshape(-1, 3, 2)[painted].reshape(-1, 2), 0))
         if slot in tip_slots:
             tip = (abs(x)>design.profile.tip-.30) & (abs(p[:, :, 0]).max(1)>design.profile.tip-.02)
-            if airframe == "A320":
+            if airframe == "A320-200":
                 tip &= mesh["name"] == "Part27"
             if airframe == "A321":
                 tip &= (z>2.1)&(y>.08)

@@ -40,12 +40,13 @@ class Profile:
     group_x: int
     slots: tuple[int, ...]
     tip: tuple = ()  # Inner x limit, red band lower and upper y in meters
+    reference: str = ""
 
 
 PROFILES = {
     "A220-100": Profile(1.98, .86, (200, 243), (215, 217, 421, 268), 122, 751, (1, 6), (16.6, 1.43, 2.53)),
     "A220-300": Profile(1.98, .86, (200, 244), (215, 217, 421, 268), 122, 880, (1, 6), (15.2, 1.43, 2.53)),
-    "A320": Profile(1.98, .72, (201, 252), (202, 222, 433, 281), 122, 840, (0,)),
+    "A320-200": Profile(1.98, .72, (201, 252), (202, 222, 433, 281), 122, 840, (0,), reference="A320"),
     "A320neo": Profile(2.04, .67, (201, 252), (202, 222, 433, 281), 122, 843, tuple(range(66, 78)), (17.1, 1.33, 2.45)),
     "A321": Profile(2.17, .71, (201, 253), (202, 222, 433, 280), 123, 1072, (0, 1, 12, 15, 16)),
     "A321neo": Profile(2.17, .71, (201, 253), (202, 222, 433, 280), 123, 1072, (0, 5, 14, 16, 17, 18, 20), (17.6, 1.28, 2.39)),
@@ -301,7 +302,7 @@ def bake_atlases(airframe, profile, design, archive, parts, text, output):
         for mesh in parts:
             if mesh["material"] != slot or mesh["uv"] is None:
                 continue
-            if airframe == "A320" and mesh["name"] not in ("Part0", "Part10"):
+            if airframe == "A320-200" and mesh["name"] not in ("Part0", "Part10"):
                 continue
             mesh = dict(mesh, uv=mesh["uv"] * [1, -1] + [0, 1])
             if airframe == "B777-300ER":
@@ -414,8 +415,8 @@ def main():
     if unknown := set(airframes) - PROFILES.keys():
         parser.error(f"Unknown airframes: {', '.join(sorted(unknown))}")
     images = {airframe: read_png(subprocess.check_output(
-        ["magick", str(REFERENCES / f"{airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
-              for airframe in PROFILES}
+        ["magick", str(REFERENCES / f"{profile.reference or airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
+              for airframe, profile in PROFILES.items()}
     wordmark = shared_wordmark(images)
     badges = (read_png(ALLIANCE.read_bytes(), 4)[:, :, 3], lettering("Member of"), lettering("LUFTHANSA GROUP", True))
     with tempfile.TemporaryDirectory(prefix="aerotrack-swiss-") as temporary:

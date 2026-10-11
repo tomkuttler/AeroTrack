@@ -199,6 +199,12 @@ enum DemoFlights {
         let aliases = [
             "--a220": "--a220-300-white",
             "--a319-generic": "--a319-white",
+            "--a320-white": "--a320-200-white",
+            "--a320-lufthansa": "--a320-200-lufthansa",
+            "--a320-eurowings": "--a320-200-eurowings",
+            "--a320-swiss": "--a320-200-swiss",
+            "--a320-austrian": "--a320-200-austrian",
+            "--a320-brussels-airlines": "--a320-200-brussels-airlines",
             "--a321-generic": "--a321-white",
             "--a330-white": "--a330-300-white",
             "--a330-lufthansa": "--a330-300-lufthansa",

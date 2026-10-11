@@ -249,12 +249,12 @@ enum TrackerTheme {
     ContentView(previewAircraft: .init(airframe: .e195e2))
 }
 
-#Preview("A320 · White") {
-    ContentView(previewAircraft: .init(airframe: .a320))
+#Preview("A320-200 · White") {
+    ContentView(previewAircraft: .init(airframe: .a320200))
 }
 
-#Preview("A320 · Lufthansa") {
-    ContentView(previewAircraft: .init(airframe: .a320, liveryID: "lufthansa"))
+#Preview("A320-200 · Lufthansa") {
+    ContentView(previewAircraft: .init(airframe: .a320200, liveryID: "lufthansa"))
 }
 
 #Preview("A320neo · Lufthansa") {

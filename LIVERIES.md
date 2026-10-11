@@ -11,7 +11,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A220-100` | `BCS1` |
 | `A220-300` | `BCS3` |
 | `A319` | `A319` |
-| `A320` | `A320` |
+| `A320-200` | `A320` |
 | `A320neo` | `A20N` |
 | `A321` | `A321` |
 | `A321neo` | `A21N` |
@@ -166,7 +166,7 @@ describes the darker blue introduced with the modern identity;
 sRGB reference. This is a digital albedo reference, not a physical paint formula.
 
 `Scripts/lufthansa_colors.py` is the shared color definition. The A319,
-A321neo, A350-1000 and 747-400 painters inherit its `NAVY`; imported A320,
+A321neo, A350-1000 and 747-400 painters inherit its `NAVY`; imported A320-200,
 A321, A330-300 and A340 atlases are normalized in their converters using inspected
 UV paint regions. Neutral shading, panel seams, antialiasing and other artwork
 are preserved. Apply `normalize_texture` only to freshly exported source paint.
@@ -290,7 +290,7 @@ and the offline demo's **Austrian** column.
 
 ### Brussels Airlines
 
-The four `brussels-airlines` liveries use the A319, A320, A320neo and A330-300
+The four `brussels-airlines` liveries use the A319, A320-200, A320neo and A330-300
 profiles in `AssetSources/Airlines/Brussels/`. The painter extracts the two-line
 wordmark, traces the fuselage and fin dots, and reproduces the winglet marks,
 Belgian and EU flags, Star Alliance badge, and Lufthansa Group marking. The

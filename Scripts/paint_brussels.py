@@ -54,15 +54,16 @@ class Profile:
     fin_offset: int
     # Winglet mesh and minimum span, center (z, y), and dot spacing in meters.
     winglet: tuple[str, float, float, float, float]
+    reference: str = ""
 
 
 PROFILES = {
     "A319": Profile(33.84, 2.08, .65, 8.06, (0, 1), 201, 250,
                     (207, 210, 467, 261), (207, 268, 311, 283), 139, (713, 221),
                     (899, 240), -8, ("Part0", 16.48, 4.11, .55, .123)),
-    "A320": Profile(37.57, 1.98, .72, 8.01, (0,), 201, 250,
-                    (245, 210, 505, 261), (245, 268, 349, 283), 139, (839, 221),
-                    (1025, 241), -2, ("Part27", 16.95, 3.08, .49, .103)),
+    "A320-200": Profile(37.57, 1.98, .72, 8.01, (0,), 201, 250,
+                        (245, 210, 505, 261), (245, 268, 349, 283), 139, (839, 221),
+                        (1025, 241), -2, ("Part27", 16.95, 3.08, .49, .103), reference="A320"),
     "A320neo": Profile(37.57, 2.04, .67, 7.92, tuple(range(66, 78)), 201, 250,
                        (245, 210, 505, 261), (245, 268, 349, 283), 139, (857, 221),
                        (1025, 241), -8, ("Part8", 17.10, 3.82, 1.55, .147)),
@@ -145,7 +146,7 @@ def resize_mask(mask, size):
 
 def wordmarks(images):
     masks = []
-    for airframe in ("A319", "A320", "A330-300"):
+    for airframe in ("A319", "A320-200", "A330-300"):
         left, top, right, bottom = PROFILES[airframe].title
         masks.append(resize_mask(ink_mask(images[airframe][top:bottom, left:right]), "780x150!"))
     # The different door and window positions expose different parts of the
@@ -356,8 +357,8 @@ def main():
     if unknown := set(args.airframes)-PROFILES.keys():
         parser.error(f"Unknown airframes: {', '.join(sorted(unknown))}")
     images = {airframe: read_png(subprocess.check_output(
-        ["magick", str(REFERENCES / f"{airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
-        for airframe in PROFILES}
+        ["magick", str(REFERENCES / f"{profile.reference or airframe}.png"), "-trim", "+repage", "PNG32:-"]), 4)
+        for airframe, profile in PROFILES.items()}
     artwork = (*wordmarks(images), read_png(ALLIANCE.read_bytes(), 4)[:, :, 3],
                lettering("Member of"), lettering("LUFTHANSA GROUP", True), *flag_images())
     with tempfile.TemporaryDirectory(prefix="aerotrack-brussels-") as temporary:

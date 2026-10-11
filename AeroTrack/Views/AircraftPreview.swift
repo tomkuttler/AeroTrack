@@ -30,7 +30,7 @@ private struct AircraftPreview: View {
         grouping: DemoFlights.appearances(in: .bundled), by: \.airframe
     )
 
-    @State private var appearance = AircraftAppearance(airframe: .a320)
+    @State private var appearance = AircraftAppearance(airframe: .a320200)
     @State private var background = Color(white: 0.18)
     @State private var showsBackgroundPicker = false
 

@@ -232,7 +232,7 @@ struct PrototypeInfo: View {
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                     Text("Converted to USDZ, aligned and rescaled for AeroTrack. Alternate engine-fan states removed; original artwork retained.")
                 }
-                Section("A320 and A320neo model credits") {
+                Section("A320-200 and A320neo model credits") {
                     Text("Both A320-200 variants use the Lufthansa Airbus A320-200 by Blue Mesh. AeroTrack repainted the white variant.")
                     Link("A320-200 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a320-200-lufthansa-d78fe1ede1f7483cb9fd7734d055b417")!)
                     Text("Lufthansa Airbus A320neo (A320-271N) by car66254, licensed under Creative Commons Attribution 4.0.")
