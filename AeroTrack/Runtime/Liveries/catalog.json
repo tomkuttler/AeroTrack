@@ -65,5 +65,14 @@
   { "airframe": "A319-100", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A319-100/brussels-airlines/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320-200", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320-200/brussels-airlines/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320neo", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320neo/brussels-airlines/materials.json" },
-  { "airframe": "A330-300", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A330-300/brussels-airlines/materials.json", "decals": "decals.usdz" }
+  { "airframe": "A330-300", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A330-300/brussels-airlines/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A220-100", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A220-100/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A220-300", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A220-300/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A319-100", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A319-100/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320-200", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A320-200/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320neo", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A320neo/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A321neo", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A321neo/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A330-200", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A330-200/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A330-900neo", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A330-900neo/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A350-900", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A350-900/ita-airways/materials.json", "decals": "decals.usdz" }
 ]

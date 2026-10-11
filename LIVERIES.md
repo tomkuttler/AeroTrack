@@ -305,6 +305,25 @@ Pass an airframe ID to rebuild a single livery.
 All four are available in **Aircraft and Liveries** and the offline demo's
 **Brussels Airlines** column.
 
+### ITA Airways
+
+The nine `ita-airways` liveries use the supplied profiles in
+`AssetSources/Airlines/ITA/`. The painter derives the fuselage titles,
+Lufthansa Group marking, alliance badge, aircraft-type labels where shown,
+and nacelle emblems from those images. It fits the Italian tricolor to each
+tail and redraws the repeating aft pattern. The generic paints omit individual
+registrations, fleet codes, and aircraft names. Airline marks remain the
+property of their owners.
+
+```sh
+python3 Scripts/paint_ita.py
+```
+
+Pass an airframe ID to rebuild one livery. The painter uses the bundled White
+USDZs and the nine local reference profiles. The paints are available in
+**Aircraft and Liveries** and the offline demo's **ITA Airways** column.
+To focus on the A350, launch with `--demo --a350-900-ita-airways`.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.
