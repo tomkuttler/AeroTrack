@@ -363,6 +363,22 @@ Pass an airframe ID to rebuild one livery. The A350-900 uses projected surface
 decals on its solid-color airframe. All four are available in **Aircraft and
 Liveries** and in the offline demo's **Edelweiss** column.
 
+### Discover Airlines
+
+The A320-200 and A330-300 `discover` liveries use the side profiles in
+`AssetSources/Airlines/Discover/`. The painter traces the blue wordmark and
+its yellow dot, fits the reference tail bands and circle to each fin, and
+carries the blue diagonal around the aft fuselage. Surface decals carry the
+German and EU flags and the Lufthansa Group marking. The generic paints omit
+individual registrations. Airline marks remain the property of their owners.
+
+```sh
+python3 Scripts/paint_discover.py
+```
+
+Pass an airframe ID to rebuild one livery. Both are available in **Aircraft and
+Liveries** and in the offline demo's **Discover Airlines** column.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

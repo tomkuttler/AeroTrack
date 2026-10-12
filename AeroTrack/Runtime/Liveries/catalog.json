@@ -80,5 +80,7 @@
   { "airframe": "A320-200", "id": "edelweiss", "displayName": "Edelweiss", "materials": "A320-200/edelweiss/materials.json" },
   { "airframe": "A320neo", "id": "edelweiss", "displayName": "Edelweiss", "materials": "A320neo/edelweiss/materials.json" },
   { "airframe": "A340-300", "id": "edelweiss", "displayName": "Edelweiss", "materials": "A340-300/edelweiss/materials.json" },
-  { "airframe": "A350-900", "id": "edelweiss", "displayName": "Edelweiss", "materials": "A350-900/edelweiss/materials.json", "decals": "decals.usdz" }
+  { "airframe": "A350-900", "id": "edelweiss", "displayName": "Edelweiss", "materials": "A350-900/edelweiss/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320-200", "id": "discover", "displayName": "Discover Airlines", "materials": "A320-200/discover/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A330-300", "id": "discover", "displayName": "Discover Airlines", "materials": "A330-300/discover/materials.json", "decals": "decals.usdz" }
 ]
