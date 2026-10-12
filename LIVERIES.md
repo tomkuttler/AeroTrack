@@ -345,6 +345,24 @@ python3 Scripts/paint_air_dolomiti.py
 Pass `E190` or `E195` to rebuild one livery. Both are available in **Aircraft
 and Liveries** and in the offline demo's **Air Dolomiti** column.
 
+### Edelweiss
+
+The four `edelweiss` liveries use the supplied profiles in
+`AssetSources/Airlines/Edelweiss/`. The painter traces the wordmark and nose
+paint, fits the flower artwork to each fin, and reproduces the Swiss flags
+and Lufthansa Group markings shown in the profiles. The A340-300 uses the
+brighter red, blue titles, red Switzerland lettering, and flower winglets
+from its profile. The generic paints omit aircraft names and registrations.
+Airline marks remain the property of their owners.
+
+```sh
+python3 Scripts/paint_edelweiss.py
+```
+
+Pass an airframe ID to rebuild one livery. The A350-900 uses projected surface
+decals on its solid-color airframe. All four are available in **Aircraft and
+Liveries** and in the offline demo's **Edelweiss** column.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.
