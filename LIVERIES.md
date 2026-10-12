@@ -330,6 +330,21 @@ USDZs and the nine local reference profiles. The paints are available in
 **Aircraft and Liveries** and the offline demo's **ITA Airways** column.
 To focus on the A350, launch with `--demo --a350-900-ita-airways`.
 
+### Air Dolomiti
+
+The E190 and E195 `air-dolomiti` liveries use the supplied profiles in
+`AssetSources/Airlines/AirDolomiti/`. The painter fits the turquoise diagonal
+to each tail, extracts the airline titles and emblems, and reproduces the
+Lufthansa Group marking and the EU and Italian flags. The generic paints omit
+individual registrations. Airline marks remain the property of their owners.
+
+```sh
+python3 Scripts/paint_air_dolomiti.py
+```
+
+Pass `E190` or `E195` to rebuild one livery. Both are available in **Aircraft
+and Liveries** and in the offline demo's **Air Dolomiti** column.
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

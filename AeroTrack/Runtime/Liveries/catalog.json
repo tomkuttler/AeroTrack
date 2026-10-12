@@ -74,5 +74,7 @@
   { "airframe": "A321neo", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A321neo/ita-airways/materials.json", "decals": "decals.usdz" },
   { "airframe": "A330-200", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A330-200/ita-airways/materials.json", "decals": "decals.usdz" },
   { "airframe": "A330-900neo", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A330-900neo/ita-airways/materials.json", "decals": "decals.usdz" },
-  { "airframe": "A350-900", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A350-900/ita-airways/materials.json", "decals": "decals.usdz" }
+  { "airframe": "A350-900", "id": "ita-airways", "displayName": "ITA Airways", "materials": "A350-900/ita-airways/materials.json", "decals": "decals.usdz" },
+  { "airframe": "E190", "id": "air-dolomiti", "displayName": "Air Dolomiti", "materials": "E190/air-dolomiti/materials.json", "decals": "decals.usdz" },
+  { "airframe": "E195", "id": "air-dolomiti", "displayName": "Air Dolomiti", "materials": "E195/air-dolomiti/materials.json", "decals": "decals.usdz" }
 ]
