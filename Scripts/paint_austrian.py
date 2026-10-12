@@ -60,8 +60,8 @@ PROFILES = {
                           (0, 1, 2, 4), 28.9),
     "B787-9": Profile(359, 446, 3.10, .60, (334, 367, 902, 474), 153, (1981, 482),
                       (10, 25, 35, 51, 90), 27.97, (1812, 407, 208)),
-    "E195-E2": Profile(175, 211, 1.86, .54, (218, 177, 505, 225), 130, (986, 198),
-                       (0,), 16.45, reference="E195"),
+    "E195": Profile(175, 211, 1.86, .54, (218, 177, 505, 225), 130, (986, 198),
+                    (0,), 13.78),
 }
 
 OVERLAYS = {"B767-300", "B787-9"}
@@ -297,7 +297,7 @@ def bake_textures(design, parts, text, archive, output):
                 mesh = wrap_u(mesh)
             candidates.append(mesh)
         painted = bake(slot, base, candidates, None, paint=lambda _, p, b, a: design.color(
-            p, b, paint_tips=design.airframe in ("B777-200ER", "E195-E2")))
+            p, b, paint_tips=design.airframe in ("B777-200ER", "E195")))
         if not np.array_equal(painted, base):
             filename = f"paint-{slot}.{'jpg' if jpeg else 'png'}"
             if jpeg:

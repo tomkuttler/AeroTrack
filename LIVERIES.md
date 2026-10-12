@@ -31,6 +31,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `B777-300ER` | `B77W` |
 | `B787-9` | `B789` |
 | `E190` | `E190` |
+| `E195` | `E195` |
 | `E195-E2` | `E295` |
 
 Use the airframe ID exactly, including capitalization, in filenames and the catalog. The base asset is `<airframe-id>.usdz`. Choose a livery ID using lowercase letters, digits, and single hyphens between words, such as `my-airline`. The combination of airframe ID and livery ID must be unique. White is the base appearance and reserves the ID `white`.
@@ -139,6 +140,8 @@ The [767-300 converter](Scripts/prepare_b767_300.py) uses `AssetSources/Models/B
 The original is by car66254 under Creative Commons Attribution 4.0. [Icelandair Boeing 767-319 source](https://sketchfab.com/3d-models/icelandair-boeing-767-319-123b5a5c3337487d9187cf3f026f61e2), [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
 
 Run `python3 Scripts/prepare_e190.py` to rebuild the white first-generation E190 from the bundled E195-E2. The converter shortens the fuselage to 36.24 m, reshapes the wings to a 28.72 m span with upright winglets, approximates the slimmer CF34 nacelles, and repaints the cabin windows and exits. [Embraer E190 airport planning dimensions](https://embraer.com/media/jwsj1u1u/e190apm_apm_190-1.pdf)
+
+Run `python3 Scripts/prepare_e195.py` to rebuild the white first-generation E195 from the bundled E195-E2. It uses the E190 converter's wing and nacelle geometry with the E195's longer 38.66 m fuselage and a 28.72 m wingspan. [EASA type certificate](https://www.easa.europa.eu/en/downloads/7382/en)
 
 The [E195-E2 converter](Scripts/prepare_e195_e2.py) reads `AssetSources/Models/Embraer195/Embraer_E195_E-2_Luxair.glb`. Supply `--meshoptimizer` with the path to `meshopt_simplifier.js`. It flattens the source’s gear-up pose to a static mesh, omits the enclosed landing gear, and repaints the exterior atlas white. The model is scaled to Embraer’s published 41.60 m length. [Embraer E195-E2 airport planning dimensions](https://www.embraer.com/media/vmsjxvk5/e-jets-e2_apm_e-jetse2.pdf)
 
@@ -279,8 +282,8 @@ surface decals on its solid-color airframe. The ten paints appear in
 The seven `austrian` liveries use the profiles in `AssetSources/Airlines/Austrian/`.
 They carry the Austrian titles, tail arrow, Austrian and EU flags, and the
 alliance and Lufthansa Group marks shown in each reference. The generic paints
-omit registrations and aircraft names. The E195 reference is adapted to the
-E195-E2's swept wingtips. The 767-300ER artwork uses the app's B767-300 airframe.
+omit registrations and aircraft names. The E195 paint follows the reference's
+red winglets, tail arrow and fuselage titles. The 767-300ER artwork uses the app's B767-300 airframe.
 Airline marks remain the property of their owners.
 
 ```sh

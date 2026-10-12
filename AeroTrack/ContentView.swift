@@ -249,6 +249,14 @@ enum TrackerTheme {
     ContentView(previewAircraft: .init(airframe: .e190))
 }
 
+#Preview("Embraer 195 · White") {
+    ContentView(previewAircraft: .init(airframe: .e195))
+}
+
+#Preview("Embraer 195 · Austrian") {
+    ContentView(previewAircraft: .init(airframe: .e195, liveryID: "austrian"))
+}
+
 #Preview("E195-E2 · White") {
     ContentView(previewAircraft: .init(airframe: .e195e2))
 }

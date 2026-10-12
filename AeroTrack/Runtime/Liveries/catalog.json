@@ -61,7 +61,7 @@
   { "airframe": "B767-300", "id": "austrian", "displayName": "Austrian", "materials": "B767-300/austrian/materials.json", "decals": "decals.usdz" },
   { "airframe": "B777-200ER", "id": "austrian", "displayName": "Austrian", "materials": "B777-200ER/austrian/materials.json" },
   { "airframe": "B787-9", "id": "austrian", "displayName": "Austrian", "materials": "B787-9/austrian/materials.json", "decals": "decals.usdz" },
-  { "airframe": "E195-E2", "id": "austrian", "displayName": "Austrian", "materials": "E195-E2/austrian/materials.json" },
+  { "airframe": "E195", "id": "austrian", "displayName": "Austrian", "materials": "E195/austrian/materials.json" },
   { "airframe": "A319-100", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A319-100/brussels-airlines/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320-200", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320-200/brussels-airlines/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320neo", "id": "brussels-airlines", "displayName": "Brussels Airlines", "materials": "A320neo/brussels-airlines/materials.json" },

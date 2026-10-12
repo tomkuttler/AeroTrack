@@ -112,9 +112,9 @@ def reshape_wings(mesh):
     n[stabilizer, 0] /= stretch
 
 
-def shorten_shell(mesh, tail_end, tail_shortening):
-    fore_start, fore_end = cabin_band(FORWARD_PAINT)
-    aft_start, aft_end = cabin_band(AFT_PAINT)
+def shorten_shell(mesh, forward_paint, aft_paint, tail_end, tail_shortening):
+    fore_start, fore_end = cabin_band(forward_paint)
+    aft_start, aft_end = cabin_band(aft_paint)
     planes = (-np.inf, fore_start, fore_end, aft_start, aft_end, TAIL_START, np.inf)
     # Only the fuselage reaches these cabin stations. Split spanning faces so
     # the paint follows the shortened cylinders cleanly at the boundaries.
@@ -124,14 +124,14 @@ def shorten_shell(mesh, tail_end, tail_shortening):
                                   axis=0, return_inverse=True)
     p, n, uv = vertices[:, :3], vertices[:, 3:6], vertices[:, 6:]
     z = p[:, 2].copy()
-    p[:, 2] += (FORWARD_SHORTENING * np.interp(z, (fore_start, fore_end), (1, 0))
-                - AFT_SHORTENING * np.interp(z, (aft_start, aft_end), (0, 1))
+    p[:, 2] += (forward_paint[3] * np.interp(z, (fore_start, fore_end), (1, 0))
+                - aft_paint[3] * np.interp(z, (aft_start, aft_end), (0, 1))
                 - tail_shortening * np.interp(z, (TAIL_START, tail_end), (0, 1)))
     n[z > TAIL_START, 2] /= 1 - tail_shortening / (tail_end - TAIL_START)
     return dict(p=p, n=n, uv=uv, f=indices.reshape(-1, 3))
 
 
-def repaint(path):
+def repaint(path, forward_paint, aft_paint):
     size = 2048
     panels = ((961, 987, 974), (1041, 1067, 1054))
     source = jpeg_pixels(path.read_bytes(), size)
@@ -150,20 +150,23 @@ def repaint(path):
         strip[:] = np.rint(strip * (1 - glass) + np.array([52, 61, 68]) * glass)
         rows = slice(px(top), px(bottom))
         painted[rows] = source[rows]
-        for left, right, seam, shortening in (FORWARD_PAINT, AFT_PAINT):
+        for left, right, seam, shortening in (forward_paint, aft_paint):
+            if seam is None:
+                continue
             shorten_texture_strip(painted, source, rows, px(left), px(right), px(seam),
                                   shortening * TEXELS_PER_METER * size / 1080)
 
     # Reuse the existing fan and inlet UVs. Neutralize the green swatch on
-    # the donor's inlet rim to give the E190 its bare-metal finish.
+    # the donor's inlet rim to give it a bare-metal finish.
     inlet = painted[px(916):px(997), px(785):px(853)]
     gray = np.rint(inlet.mean(2, keepdims=True))
     inlet[:] = gray
     path.write_bytes(encode_jpeg(painted))
 
 
-def main():
-    with tempfile.TemporaryDirectory(prefix="aerotrack-e190-") as temporary:
+def convert(airframe, length, forward_paint, aft_paint):
+    forward_shortening, aft_shortening = forward_paint[3], aft_paint[3]
+    with tempfile.TemporaryDirectory(prefix="aerotrack-ejet-") as temporary:
         folder = Path(temporary)
         with zipfile.ZipFile(SOURCE) as archive:
             archive.extractall(folder)
@@ -174,16 +177,16 @@ def main():
         parts = list(meshes(text))
         exterior = next(mesh for _, mesh in parts if mesh["material"] == 0)
         tail_end = exterior["p"][:, 2].max()
-        tail_cut = np.ptp(exterior["p"][:, 2]) - LENGTH - FORWARD_SHORTENING - AFT_SHORTENING
-        center = (exterior["p"][:, 2].min() + FORWARD_SHORTENING + tail_end - AFT_SHORTENING - tail_cut) / 2
+        tail_cut = np.ptp(exterior["p"][:, 2]) - length - forward_shortening - aft_shortening
+        center = (exterior["p"][:, 2].min() + forward_shortening + tail_end - aft_shortening - tail_cut) / 2
         count = 0
         for match, mesh in reversed(parts):
             if mesh["material"] == 0:
                 resize_engines(mesh)
                 reshape_wings(mesh)
-                mesh = shorten_shell(mesh, tail_end, tail_cut)
+                mesh = shorten_shell(mesh, forward_paint, aft_paint, tail_end, tail_cut)
             else:
-                mesh["p"][:, 2] += FORWARD_SHORTENING
+                mesh["p"][:, 2] += forward_shortening
             mesh["p"][:, 2] -= center
             mesh["n"] /= np.linalg.norm(mesh["n"], axis=1, keepdims=True)
             a, b, c = mesh["p"][mesh["f"]].transpose(1, 0, 2)
@@ -191,15 +194,15 @@ def main():
             mesh["f"] = mesh["f"][has_area]
             text = text[:match.start()] + replace_geometry(match[0], mesh) + text[match.end():]
             count += len(mesh["f"])
-        repaint(folder / "0/texture-0.jpg")
+        repaint(folder / "0/texture-0.jpg", forward_paint, aft_paint)
         ascii_path.write_text(text)
-        package = folder / AIRFRAME
+        package = folder / airframe
         subprocess.run(["usdcat", str(ascii_path), "-o", str(root)], check=True)
-        subprocess.run(["usdzip", AIRFRAME, "--asset", root.name], cwd=folder, check=True)
+        subprocess.run(["usdzip", airframe, "--asset", root.name], cwd=folder, check=True)
         subprocess.run(["usdchecker", "--arkit", str(package)], check=True)
-        shutil.copyfile(package, RUNTIME / AIRFRAME)
-    print(f"{AIRFRAME}: {LENGTH:.2f} m length, {SPAN:.2f} m span, {count:,} triangles")
+        shutil.copyfile(package, RUNTIME / airframe)
+    print(f"{airframe}: {length:.2f} m length, {SPAN:.2f} m span, {count:,} triangles")
 
 
 if __name__ == "__main__":
-    main()
+    convert(AIRFRAME, LENGTH, FORWARD_PAINT, AFT_PAINT)

@@ -27,6 +27,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case b777300er = "B777-300ER"
     case b7879 = "B787-9"
     case e190 = "E190"
+    case e195 = "E195"
     case e195e2 = "E195-E2"
 
     private static let airframesByICAOType = Dictionary(uniqueKeysWithValues: allCases.map { ($0.icaoType, $0) })
@@ -46,6 +47,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .b777300er: "777-300ER"
         case .b7879: "787-9"
         case .e190: "Embraer 190"
+        case .e195: "Embraer 195"
         case .genericJet: "Generic jet model"
         default: rawValue
         }
@@ -76,6 +78,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .b777300er: "B77W"
         case .b7879: "B789"
         case .e190: "E190"
+        case .e195: "E195"
         case .e195e2: "E295"
         case .genericJet: "B738"
         }
