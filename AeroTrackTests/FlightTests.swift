@@ -317,7 +317,8 @@ struct AircraftAssetTests {
             "A338": .a330800neo, "A339": .a330900neo,
             "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
-            "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er, "B789": .b7879,
+            "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er,
+            "B77L": .b777f, "B789": .b7879,
             "E190": .e190, "E195": .e195, "E295": .e195e2, "B738": .genericJet
         ]
         let now = Date.now
@@ -437,6 +438,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b763\n") == .b767300)
         #expect(AircraftModelKind(icaoType: " b772\n") == .b777200er)
         #expect(AircraftModelKind(icaoType: " b77w\n") == .b777300er)
+        #expect(AircraftModelKind(icaoType: " b77l\n") == .b777f)
         #expect(AircraftModelKind(icaoType: " b789\n") == .b7879)
         #expect(AircraftModelKind(icaoType: " e190\n") == .e190)
         #expect(AircraftModelKind(icaoType: " e195\n") == .e195)
@@ -507,6 +509,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b777200er, liveryID: "austrian"), "B772", 63.73, 35_748),
             (.init(airframe: .b777300er), "B77W", 73.90, 35_451),
             (.init(airframe: .b777300er, liveryID: "swiss"), "B77W", 73.90, 35_451),
+            (.init(airframe: .b777f), "B77L", 63.73, 35_748),
             (.init(airframe: .b7879, liveryID: "lufthansa"), "B789", 62.80, 164_170),
             (.init(airframe: .b7879), "B789", 62.80, 164_153),
             (.init(airframe: .b7879, liveryID: "austrian"), "B789", 62.80, 182_795),
@@ -541,6 +544,9 @@ struct AircraftAssetTests {
             }
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)
+            }
+            if appearance.airframe == .b777f {
+                #expect(abs(bounds.max.x - bounds.min.x - 64.80) < 0.05)
             }
             if appearance.airframe == .e190 || appearance.airframe == .e195 {
                 #expect(abs(bounds.max.x - bounds.min.x - 28.72) < 0.05)

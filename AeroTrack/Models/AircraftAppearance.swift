@@ -25,6 +25,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case b767300 = "B767-300"
     case b777200er = "B777-200ER"
     case b777300er = "B777-300ER"
+    case b777f = "B777F"
     case b7879 = "B787-9"
     case e190 = "E190"
     case e195 = "E195"
@@ -45,6 +46,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .b767300: "767-300"
         case .b777200er: "777-200ER"
         case .b777300er: "777-300ER"
+        case .b777f: "777 Freighter"
         case .b7879: "787-9"
         case .e190: "Embraer 190"
         case .e195: "Embraer 195"
@@ -76,6 +78,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .b767300: "B763"
         case .b777200er: "B772"
         case .b777300er: "B77W"
+        case .b777f: "B77L" // ICAO uses this code for both the 777F and 777-200LR.
         case .b7879: "B789"
         case .e190: "E190"
         case .e195: "E195"
@@ -87,7 +90,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     var isWidebody: Bool {
         switch self {
         case .a330200, .a330300, .a330800neo, .a330900neo, .a340300, .a350900, .a3501000,
-             .a380, .b747400, .b7478, .b767300, .b777200er, .b777300er, .b7879: true
+             .a380, .b747400, .b7478, .b767300, .b777200er, .b777300er, .b777f, .b7879: true
         default: false
         }
     }

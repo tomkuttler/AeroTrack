@@ -29,6 +29,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `B767-300` | `B763` |
 | `B777-200ER` | `B772` |
 | `B777-300ER` | `B77W` |
+| `B777F` | `B77L` |
 | `B787-9` | `B789` |
 | `E190` | `E190` |
 | `E195` | `E195` |
@@ -146,6 +147,8 @@ Run `python3 Scripts/prepare_e195.py` to rebuild the white first-generation E195
 The [E195-E2 converter](Scripts/prepare_e195_e2.py) reads `AssetSources/Models/Embraer195/Embraer_E195_E-2_Luxair.glb`. Supply `--meshoptimizer` with the path to `meshopt_simplifier.js`. It flattens the source’s gear-up pose to a static mesh, omits the enclosed landing gear, and repaints the exterior atlas white. The model is scaled to Embraer’s published 41.60 m length. [Embraer E195-E2 airport planning dimensions](https://www.embraer.com/media/vmsjxvk5/e-jets-e2_apm_e-jetse2.pdf)
 
 Run `python3 Scripts/prepare_b777_200er.py` to rebuild the white 777-200ER from the bundled 777-300ER. It removes cabin sections ahead of and behind the wing, reshapes the wingtips, and repaints the extra overwing door as a row of windows. The nacelles reuse the source geometry. The derived model is 63.73 m long with a 60.93 m wingspan and a 25.88 m wheelbase. [Boeing 777-200 airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/777-200-200ER-300_Rev_E.pdf)
+
+Run `python3 Scripts/prepare_b777f.py` to rebuild the white 777 Freighter from the bundled 777-200ER fuselage and 777-300ER wings. It removes the passenger window rows and doors and adds the port main-deck cargo door and starboard lower-deck doors. The model is 63.73 m long with a 64.80 m wingspan. Live flights with the shared `B77L` designator use this model. [Boeing 777F airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/777-200LR-300ER-F_Rev_G.pdf), [ICAO designators](https://cfapps.icao.int/doc8643/reports/Part3-By%20Model%20Number_Name.pdf)
 
 The A340-300 converter applies a longitudinal correction to 63.69 m. Use its final aligned runtime coordinates when positioning paint. The 747-400's base includes the lighter upper wings. Reading paint from the bundled base carries those existing edits into the new livery.
 
@@ -378,6 +381,24 @@ python3 Scripts/paint_discover.py
 
 Pass an airframe ID to rebuild one livery. Both are available in **Aircraft and
 Liveries** and in the offline demo's **Discover Airlines** column.
+
+### Lufthansa Cargo
+
+The `B777F` livery uses the supplied profile in
+`AssetSources/Airlines/LufthansaCargo/B777F.png`. The painter traces the tail
+diagonal and extracts the Lufthansa Cargo wordmark. It uses the tracked
+Lufthansa crane artwork for the fin and nose emblems, plus the shared LH Deep
+Blue palette. The generic paint includes the Boeing 777 Freighter label and
+German flag and omits the individual aircraft name and registration. Airline
+marks remain the property of their owners.
+
+```sh
+python3 Scripts/paint_lufthansa_cargo.py
+```
+
+The paint is available in **Aircraft and Liveries** and the offline demo's
+**Lufthansa Cargo** column. Focus the freighter with
+`--demo --b777f-lufthansa-cargo`.
 
 ## Prompt for a new chat
 
