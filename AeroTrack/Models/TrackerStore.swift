@@ -102,9 +102,7 @@ final class TrackerStore {
                 }
                 selectedTrail.append(flight, transition: transition)
             } else {
-                self.selectedID = nil
-                isFollowing = false
-                clearTrail()
+                deselect()
             }
         }
     }
@@ -173,10 +171,14 @@ final class TrackerStore {
         select(DemoFlights.id(for: appearance))
     }
 
-    func overview() {
+    func deselect() {
         isFollowing = false
         selectedID = nil
         clearTrail()
+    }
+
+    func overview() {
+        deselect()
         cameraRevision += 1
     }
 

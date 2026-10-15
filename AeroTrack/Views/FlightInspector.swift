@@ -21,7 +21,7 @@ struct FlightInspector: View {
                             .font(.system(size: 9, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
                     }
                     Spacer()
-                    Button { store.overview() } label: {
+                    Button(action: store.deselect) {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                             .frame(width: 28, height: 28).background(.white.opacity(0.08), in: Circle())
                     }.accessibilityLabel("Deselect aircraft")

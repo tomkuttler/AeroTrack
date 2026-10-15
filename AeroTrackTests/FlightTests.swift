@@ -338,6 +338,32 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
+    @MainActor @Test func deselectingAnAircraftPreservesTheCurrentMapCamera() throws {
+        let store = TrackerStore(previewDemo: true)
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        let aircraft = try #require(store.renderTracks(at: .now).first)
+        store.select(aircraft.id)
+        view.applyCameraCommand()
+        let camera = view.map.camera
+
+        store.deselect()
+        view.applyCameraCommand()
+
+        #expect(store.selectedID == nil)
+        #expect(!store.isFollowing)
+        #expect(view.map.camera.centerCoordinate.latitude == camera.centerCoordinate.latitude)
+        #expect(view.map.camera.centerCoordinate.longitude == camera.centerCoordinate.longitude)
+        #expect(view.map.camera.centerCoordinateDistance == camera.centerCoordinateDistance)
+        #expect(view.map.camera.heading == camera.heading)
+        #expect(view.map.camera.pitch == camera.pitch)
+
+        store.overview()
+        view.applyCameraCommand()
+        #expect(view.map.camera.centerCoordinateDistance > camera.centerCoordinateDistance)
+    }
+
     @MainActor @Test func initialLayoutKeepsTheScanAndCameraAtFrankfurt() async throws {
         let store = TrackerStore()
         let view = AircraftMapContainer(store: store)
