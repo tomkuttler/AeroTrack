@@ -70,6 +70,51 @@ struct FlightTests {
         #expect(trace.trail(through: Date(timeIntervalSince1970: 999)).points.isEmpty)
     }
 
+    @Test func fullTraceRetainsRecordedDepartureAcrossUTCDateBoundaryAndAddsRecentTail() throws {
+        let fullJSON = #"""
+        {"icao":"abc001","timestamp":86370,"trace":[
+          [0,48,8,10000,200,30,0],
+          [10,50,8,"ground",10,30,2],
+          [20,50.01,8,"ground",20,30,0],
+          [40,50.1,8,4000,200,30,0],
+          [60,50.2,8,8000,250,30,0]
+        ]}
+        """#
+        let recentJSON = #"""
+        {"icao":"abc001","timestamp":86420,"trace":[
+          [10.004,50.2,8,8000,250,30,0],
+          [20,50.3,8,10000,250,30,0],
+          [40,50.4,8,12000,250,30,2]
+        ]}
+        """#
+        let decoder = JSONDecoder()
+        let full = try decoder.decode(ADSBTrace.self, from: Data(fullJSON.utf8))
+        let recent = try decoder.decode(ADSBTrace.self, from: Data(recentJSON.utf8))
+        let trail = full.trail(through: Date(timeIntervalSince1970: 86450), continuingWith: recent)
+
+        #expect(full.latestObservation == Date(timeIntervalSince1970: 86430))
+        #expect(trail.points.map(\.position.latitude) == [50, 50.01, 50.1, 50.2, 50.3])
+        #expect(trail.points.first?.observedAt == Date(timeIntervalSince1970: 86380))
+        #expect(trail.points.first?.altitudeMeters == 0)
+        #expect(trail.segments.count == 1)
+    }
+
+    @Test func fullTraceUsesMostRecentDepartureWhenLegMarkerIsMissing() throws {
+        let json = #"""
+        {"icao":"abc001","timestamp":1000,"trace":[
+          [0,48,8,10000,200,30,0],
+          [10,50,8,"ground",10,30,0],
+          [240,50.01,8,"ground",20,30,0],
+          [250,50.02,8,"ground",30,30,0],
+          [260,50.1,8,4000,200,30,0],
+          [270,50.2,8,8000,250,30,0]
+        ]}
+        """#
+        let trace = try JSONDecoder().decode(ADSBTrace.self, from: Data(json.utf8))
+        let trail = trace.trail(through: Date(timeIntervalSince1970: 1270))
+        #expect(trail.points.map(\.position.latitude) == [50.01, 50.02, 50.1, 50.2])
+    }
+
     @Test func trailEasesNewFixAndKeepsCoverageGapsOpen() throws {
         let now = Date(timeIntervalSince1970: 1000)
         let start = GeoPoint(latitude: 50, longitude: 179.75)

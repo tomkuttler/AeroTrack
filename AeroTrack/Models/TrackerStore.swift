@@ -126,9 +126,11 @@ final class TrackerStore {
         }
         do {
             try await Task.sleep(for: .milliseconds(250))
-            guard let trace = try await service.fetchTrace(for: id), !Task.isCancelled,
+            guard selectedID == id, let observedAt = selected?.flight.observedAt else { return }
+            let (full, recent) = try await service.fetchTrace(for: id, through: observedAt)
+            guard let trace = full ?? recent, !Task.isCancelled,
                   !isDemo, selectedID == id, let flight = selected?.flight else { return }
-            var trail = trace.trail(through: flight.observedAt)
+            var trail = trace.trail(through: flight.observedAt, continuingWith: full == nil ? nil : recent)
             for point in selectedTrail.points { trail.append(point) }
             selectedTrail = trail
         } catch {

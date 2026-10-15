@@ -229,18 +229,45 @@ struct ADSBTrace: Decodable, Sendable {
     let timestamp: Double
     private let trace: [Row]
 
-    func trail(through observation: Date) -> FlightTrail {
-        let latestOffset = observation.timeIntervalSince1970 - timestamp
-        let rows = trace.compactMap(\.sample).filter { $0.offset <= latestOffset }.sorted { $0.offset < $1.offset }
-        let first = rows.lastIndex { $0.flags & 2 != 0 } ?? rows.startIndex
+    var latestObservation: Date? {
+        trace.lazy.compactMap(\.sample?.offset).max().map { Date(timeIntervalSince1970: timestamp + $0) }
+    }
+
+    private typealias Observation = (date: Date, sample: Row.Sample)
+
+    func trail(through observation: Date, continuingWith recent: ADSBTrace? = nil) -> FlightTrail {
+        var rows = observations(through: observation)
+        if let recent, recent.icao.caseInsensitiveCompare(icao) == .orderedSame {
+            // Trace files use different reference times and round offsets to centiseconds.
+            let cutoff = rows.last?.date.addingTimeInterval(0.01) ?? .distantPast
+            rows.append(contentsOf: recent.observations(through: observation).filter { $0.date > cutoff })
+        }
+        let first = rows.lastIndex { $0.sample.flags & 2 != 0 } ?? departureIndex(in: rows) ?? rows.startIndex
         var trail = FlightTrail()
         for row in rows[first...] {
-            trail.append(FlightTrail.Point(position: row.position,
-                                           observedAt: Date(timeIntervalSince1970: timestamp + row.offset),
-                                           altitudeMeters: row.altitudeMeters,
-                                           startsSegment: row.flags & 1 != 0))
+            trail.append(FlightTrail.Point(position: row.sample.position,
+                                           observedAt: row.date,
+                                           altitudeMeters: row.sample.altitudeMeters,
+                                           startsSegment: row.sample.flags & 1 != 0))
         }
         return trail
+    }
+
+    private func observations(through observation: Date) -> [Observation] {
+        let latestOffset = observation.timeIntervalSince1970 - timestamp
+        return trace.lazy.compactMap(\.sample).filter { $0.offset <= latestOffset }
+            .sorted { $0.offset < $1.offset }
+            .map { (Date(timeIntervalSince1970: timestamp + $0.offset), $0) }
+    }
+
+    private func departureIndex(in rows: [Observation]) -> Int? {
+        guard let airborne = rows.lastIndex(where: { !$0.sample.onGround && $0.sample.altitudeMeters != nil }),
+              var ground = rows[..<airborne].lastIndex(where: { $0.sample.onGround }) else { return nil }
+        while ground > 0, rows[ground - 1].sample.onGround,
+              rows[ground].date.timeIntervalSince(rows[ground - 1].date) <= 120 {
+            ground -= 1
+        }
+        return ground
     }
 
     private struct Row: Decodable, Sendable {
@@ -248,6 +275,7 @@ struct ADSBTrace: Decodable, Sendable {
             let offset: Double
             let position: GeoPoint
             let altitudeMeters: Double?
+            let onGround: Bool
             let flags: Int
         }
 
@@ -270,7 +298,7 @@ struct ADSBTrace: Decodable, Sendable {
             let geometricFeet = try? values.decode(Double.self)
             let feet = onGround ? 0 : geometricFeet ?? reportedFeet
             sample = Sample(offset: offset, position: GeoPoint(latitude: latitude, longitude: longitude),
-                            altitudeMeters: feet.map { max(0, $0) * 0.3048 }, flags: flags)
+                            altitudeMeters: feet.map { max(0, $0) * 0.3048 }, onGround: onGround, flags: flags)
         }
     }
 }

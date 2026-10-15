@@ -32,13 +32,22 @@ struct RequestBudget: Sendable {
 
 /// Live scans share a persisted request budget. Scans and trace downloads never overlap.
 actor ADSBService {
+    private enum TraceScope: String {
+        case full, recent
+    }
+
+    private struct TraceKey: Hashable {
+        let hex: String
+        let scope: TraceScope
+    }
+
     static let shared = ADSBService()
     private static let attemptKey = "adsb.lastRequestAttempt"
     private var budget: RequestBudget
     private var inFlight = false
     private var lastMonotonicAttempt: ContinuousClock.Instant?
     private let session: URLSession
-    private var traceCache: [String: (trace: ADSBTrace?, expires: ContinuousClock.Instant)] = [:]
+    private var traceCache: [TraceKey: (trace: ADSBTrace?, expires: ContinuousClock.Instant)] = [:]
 
     init() {
         let previous = UserDefaults.standard.double(forKey: Self.attemptKey)
@@ -80,19 +89,34 @@ actor ADSBService {
         return try JSONDecoder().decode(ADSBResponse.self, from: data).flights()
     }
 
-    func fetchTrace(for aircraftID: String) async throws -> ADSBTrace? {
+    func fetchTrace(for aircraftID: String, through observation: Date) async throws -> (full: ADSBTrace?, recent: ADSBTrace?) {
         let hex = aircraftID.lowercased()
-        guard hex.wholeMatch(of: /[0-9a-f]{6}/) != nil else { return nil }
+        guard hex.wholeMatch(of: /[0-9a-f]{6}/) != nil else { return (nil, nil) }
+        let full = try await fetchTrace(TraceKey(hex: hex, scope: .full))
+        if let latest = full?.latestObservation, observation.timeIntervalSince(latest) <= 30 {
+            return (full, nil)
+        }
+        do {
+            let recent = try await fetchTrace(TraceKey(hex: hex, scope: .recent))
+            return (full, recent)
+        } catch {
+            try Task.checkCancellation()
+            if let full { return (full, nil) }
+            throw error
+        }
+    }
+
+    private func fetchTrace(_ key: TraceKey) async throws -> ADSBTrace? {
         try Task.checkCancellation()
         let now = ContinuousClock.now
         traceCache = traceCache.filter { $0.value.expires > now }
-        if let cached = traceCache[hex] { return cached.trace }
+        if let cached = traceCache[key] { return cached.trace }
         while inFlight { try await Task.sleep(for: .milliseconds(250)) }
         try Task.checkCancellation()
 
         inFlight = true
         defer { inFlight = false }
-        let url = URL(string: "https://api.adsb.lol/1/trace/recent/\(hex)")!
+        let url = URL(string: "https://api.adsb.lol/1/trace/\(key.scope.rawValue)/\(key.hex)")!
         let (data, response) = try await session.data(for: URLRequest(url: url, timeoutInterval: 8))
         try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse else { throw ServiceError.http(0) }
@@ -101,10 +125,13 @@ actor ADSBService {
         case 404: trace = nil
         case 200..<300:
             let decoded = try JSONDecoder().decode(ADSBTrace.self, from: data)
-            trace = decoded.icao.lowercased() == hex ? decoded : nil
+            trace = decoded.icao.lowercased() == key.hex ? decoded : nil
         default: throw ServiceError.http(http.statusCode)
         }
-        traceCache[hex] = (trace, .now + .seconds(60))
+        if traceCache.count >= 16, let oldest = traceCache.min(by: { $0.value.expires < $1.value.expires })?.key {
+            traceCache.removeValue(forKey: oldest)
+        }
+        traceCache[key] = (trace, .now + .seconds(60))
         return trace
     }
 
