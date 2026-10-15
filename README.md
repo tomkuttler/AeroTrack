@@ -50,7 +50,9 @@ As an engineering starting point, use **5 seconds** for live tracking, compare *
 
 ## API budget
 
-The only live flight endpoint is `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/100`. One shared actor reserves a request slot **before** starting network work. It counts failures and cancellation, checks both a monotonic interval and wall time, and persists the attempt timestamp across relaunches. Region changes, selecting aircraft, switching modes and returning from the background do not bypass the selected interval. The live update slider ranges from 1 to 60 seconds (default 5 seconds), persists across launches, and reuses the last attempt timestamp when changed. Requests never overlap. There is no manual refresh or automatic immediate retry. Map tiles are supplied independently by MapKit.
+Live area scans use `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/100`. The service reserves a scan slot **before** starting network work. It counts failures and cancellation, checks both a monotonic interval and wall time, and persists the attempt timestamp across relaunches. Region changes, selecting aircraft, switching modes and returning from the background do not bypass the scan interval. The live update slider ranges from 1 to 60 seconds (default 5 seconds), persists across launches, and reuses the last attempt timestamp when changed. There is no manual scan refresh or automatic immediate retry. Map tiles are supplied independently by MapKit.
+
+Selecting a live aircraft loads its recent track from `https://api.adsb.lol/1/trace/recent/{icao_hex}`. The app caches trace responses for one minute and serializes trace requests with area scans. The map extends the trail with fresh position reports while the aircraft is selected. Tap **Fit path** to zoom out to the available trail in 2D.
 
 - [adsb.lol API documentation](https://api.adsb.lol/docs)
 - [readsb telemetry field definitions](https://github.com/wiedehopf/readsb/blob/dev/README-json.md)

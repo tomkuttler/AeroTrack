@@ -9,8 +9,12 @@ struct ContentView: View {
     }
 
     var body: some View {
+        let selected = store.selected
+        let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
+        let trailSegments = selected == nil ? [] : store.selectedTrail.segments
         ZStack {
-            AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview)
+            AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
+                            trailSegments: trailSegments, trailFitRevision: store.trailFitRevision)
                 .ignoresSafeArea()
                 .accessibilityLabel("Aircraft map. Use the Flights button to select an aircraft.")
             VStack(spacing: 14) {
@@ -29,7 +33,9 @@ struct ContentView: View {
                     }
                 }
                 Spacer(minLength: 8)
-                if let track = store.selected { FlightInspector(track: track, store: store) }
+                if let selected {
+                    FlightInspector(track: selected, store: store, hasFlightTrail: !trailSegments.isEmpty)
+                }
                 else if !store.isDemo { emptyInspector }
                 footer
             }
@@ -37,6 +43,7 @@ struct ContentView: View {
         }
         .foregroundStyle(.white).preferredColorScheme(.dark).tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
+        .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
         .sheet(isPresented: $store.showFlights) { FlightList(store: store) }
         .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
         .sheet(isPresented: $store.showHelp) { PrototypeInfo(pollingInterval: store.pollingInterval) }

@@ -30,7 +30,7 @@ struct RequestBudget: Sendable {
     }
 }
 
-/// All flight requests, including failures and region changes, pass through this single gate.
+/// Live scans share a persisted request budget. Scans and trace downloads never overlap.
 actor ADSBService {
     static let shared = ADSBService()
     private static let attemptKey = "adsb.lastRequestAttempt"
@@ -38,6 +38,7 @@ actor ADSBService {
     private var inFlight = false
     private var lastMonotonicAttempt: ContinuousClock.Instant?
     private let session: URLSession
+    private var traceCache: [String: (trace: ADSBTrace?, expires: ContinuousClock.Instant)] = [:]
 
     init() {
         let previous = UserDefaults.standard.double(forKey: Self.attemptKey)
@@ -77,6 +78,34 @@ actor ADSBService {
             throw ServiceError.http((response as? HTTPURLResponse)?.statusCode ?? 0)
         }
         return try JSONDecoder().decode(ADSBResponse.self, from: data).flights()
+    }
+
+    func fetchTrace(for aircraftID: String) async throws -> ADSBTrace? {
+        let hex = aircraftID.lowercased()
+        guard hex.wholeMatch(of: /[0-9a-f]{6}/) != nil else { return nil }
+        try Task.checkCancellation()
+        let now = ContinuousClock.now
+        traceCache = traceCache.filter { $0.value.expires > now }
+        if let cached = traceCache[hex] { return cached.trace }
+        while inFlight { try await Task.sleep(for: .milliseconds(250)) }
+        try Task.checkCancellation()
+
+        inFlight = true
+        defer { inFlight = false }
+        let url = URL(string: "https://api.adsb.lol/1/trace/recent/\(hex)")!
+        let (data, response) = try await session.data(for: URLRequest(url: url, timeoutInterval: 8))
+        try Task.checkCancellation()
+        guard let http = response as? HTTPURLResponse else { throw ServiceError.http(0) }
+        let trace: ADSBTrace?
+        switch http.statusCode {
+        case 404: trace = nil
+        case 200..<300:
+            let decoded = try JSONDecoder().decode(ADSBTrace.self, from: data)
+            trace = decoded.icao.lowercased() == hex ? decoded : nil
+        default: throw ServiceError.http(http.statusCode)
+        }
+        traceCache[hex] = (trace, .now + .seconds(60))
+        return trace
     }
 
     enum ServiceError: LocalizedError {

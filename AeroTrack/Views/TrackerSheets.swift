@@ -43,7 +43,7 @@ struct FlightList: View {
                             store.toggleDemo()
                             dismiss()
                         }
-                    } footer: { Text("Live requests share the update interval selected in Display across all map areas. Selecting a flight makes no additional request.") }
+                    } footer: { Text("Area scans follow the update interval set in Display. Selecting a flight loads its recent path when available.") }
                 }
             }
             .searchable(text: $search, prompt: store.isDemo ? "Model or livery" : "Callsign or registration")
@@ -84,7 +84,7 @@ struct DisplaySettings: View {
                                 .frame(maxWidth: .infinity)
                         }
                     }.font(.caption.bold()).buttonStyle(.borderless)
-                    LabeledContent("Requests per minute", value: (60 / store.pollingInterval).formatted(.number.precision(.fractionLength(0...1))))
+                    LabeledContent("Area scans per minute", value: (60 / store.pollingInterval).formatted(.number.precision(.fractionLength(0...1))))
                 } header: { Text("Live flight updates") }
                 footer: { Text("Start at 5 seconds. Try 1–2 seconds for turns, or 10 seconds for cruising. Shorter intervals reduce prediction drift when fresh telemetry is available. The setting is saved and takes effect automatically; the offline demo is unaffected.") }
                 Section {
@@ -122,7 +122,7 @@ struct DisplaySettings: View {
                 Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")
                     LabeledContent("Live scan radius", value: "100 nautical miles")
-                    LabeledContent("Minimum request interval", value: "\(Int(store.pollingInterval)) seconds")
+                    LabeledContent("Minimum scan interval", value: "\(Int(store.pollingInterval)) seconds")
                     LabeledContent("Correction smoothing", value: "\(store.correctionDuration.formatted(.number.precision(.fractionLength(0...1)))) seconds")
                 }
                 if store.isDemo {
@@ -160,6 +160,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
+                    Text("A cyan line shows the selected aircraft’s recent path. Tap Fit path to see the available track in 2D.")
                     Text("Below a 70 km camera distance, \(Self.dedicatedAircraftTypes) flights use dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {
@@ -176,7 +177,7 @@ struct PrototypeInfo: View {
                 }
                 Section("Data") {
                     Link("adsb.lol API documentation", destination: URL(string: "https://api.adsb.lol/docs")!)
-                    Text("The selected update interval (currently \(Int(pollingInterval)) seconds) limits requests, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
+                    Text("The selected update interval (currently \(Int(pollingInterval)) seconds) limits area scans, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
                 }
                 Section("A220 model credits") {
                     Text("Airbus A220 by BlueMesh, licensed under Creative Commons Attribution 3.0. AeroTrack converted it to the white A220-300 and derived the A220-100 by shortening the fuselage, adjusting the wingspan, and redrawing the cabin windows and doors.")

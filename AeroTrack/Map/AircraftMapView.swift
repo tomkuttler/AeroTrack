@@ -5,6 +5,8 @@ import SwiftUI
 struct AircraftMapView: UIViewRepresentable {
     let store: TrackerStore
     var isActive: Bool
+    let trailSegments: [[GeoPoint]]
+    let trailFitRevision: Int
 
     func makeUIView(context: Context) -> AircraftMapContainer {
         AircraftMapContainer(store: store)
@@ -12,6 +14,7 @@ struct AircraftMapView: UIViewRepresentable {
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
         view.setActive(isActive)
+        view.updateTrail(trailSegments, fitRevision: trailFitRevision)
     }
 
     static func dismantleUIView(_ uiView: AircraftMapContainer, coordinator: ()) { uiView.setActive(false) }
@@ -34,9 +37,13 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var lastFollowUpdate: CFTimeInterval = 0
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
+    private var trailSegments: [[GeoPoint]] = []
+    private var trailOverlay: MKMultiPolyline?
+    private var lastTrailFitRevision: Int
 
     init(store: TrackerStore) {
         self.store = store
+        lastTrailFitRevision = store.trailFitRevision
         super.init(frame: .zero)
         map.delegate = self
         let config = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
@@ -96,6 +103,45 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.frame = bounds
         sceneView.frame = bounds
         hud.frame = bounds
+    }
+
+    func updateTrail(_ segments: [[GeoPoint]], fitRevision: Int) {
+        if trailSegments != segments {
+            trailSegments = segments
+            if let trailOverlay { map.removeOverlay(trailOverlay) }
+            let lines: [MKPolyline] = segments.map { segment in
+                let coordinates = segment.map(\.coordinate)
+                return MKGeodesicPolyline(coordinates: coordinates, count: coordinates.count)
+            }
+            trailOverlay = lines.isEmpty ? nil : MKMultiPolyline(lines)
+            if let trailOverlay { map.addOverlay(trailOverlay, level: .aboveLabels) }
+        }
+        if lastTrailFitRevision != fitRevision {
+            lastTrailFitRevision = fitRevision
+            fitTrail()
+        }
+    }
+
+    private func fitTrail() {
+        guard let last = trailSegments.last?.last, !bounds.isEmpty else { return }
+        let anchor = MKMapPoint(last.coordinate).x
+        let worldWidth = MKMapRect.world.width
+        let rect = trailSegments.joined().reduce(MKMapRect.null) { rect, position in
+            let point = MKMapPoint(position.coordinate)
+            // Include points on either side of the antimeridian in the same view.
+            let x = anchor + (point.x - anchor).remainder(dividingBy: worldWidth)
+            return rect.union(MKMapRect(x: x, y: point.y, width: 1, height: 1))
+        }
+        let minimumSpan = MKMapPointsPerMeterAtLatitude(last.latitude) * 2_000
+        let framedRect = rect.insetBy(dx: -max(0, minimumSpan - rect.width) / 2,
+                                      dy: -max(0, minimumSpan - rect.height) / 2)
+        userMovedMap = false
+        followDistance = nil
+        map.camera = MKMapCamera(lookingAtCenter: map.centerCoordinate,
+                                 fromDistance: map.camera.centerCoordinateDistance, pitch: 0, heading: 0)
+        let padding = UIEdgeInsets(top: min(120, bounds.height * 0.2), left: 36,
+                                   bottom: min(330, bounds.height * 0.45), right: 36)
+        map.setVisibleMapRect(framedRect, edgePadding: padding, animated: true)
     }
 
     func setActive(_ active: Bool) {
@@ -267,6 +313,16 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
         if userMovedMap, !store.isFollowing { store.queryCenter = GeoPoint(latitude: mapView.centerCoordinate.latitude, longitude: mapView.centerCoordinate.longitude) }
         if store.isFollowing { followDistance = mapView.camera.centerCoordinateDistance }
+    }
+
+    func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
+        guard let trail = overlay as? MKMultiPolyline else { return MKOverlayRenderer(overlay: overlay) }
+        let renderer = MKMultiPolylineRenderer(multiPolyline: trail)
+        renderer.strokeColor = UIColor(TrackerTheme.accent)
+        renderer.lineWidth = 4
+        renderer.lineJoin = .round
+        renderer.lineCap = .round
+        return renderer
     }
 
     @MainActor private final class DisplayTarget: NSObject {

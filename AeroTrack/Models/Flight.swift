@@ -24,6 +24,10 @@ extension Double {
     func angleDelta(to other: Double) -> Double { (other - self + 540).truncatingRemainder(dividingBy: 360) - 180 }
 }
 
+enum EmergencyStatus: String, Sendable {
+    case none, general, lifeguard, minfuel, nordo, unlawful, downed, reserved, unknown
+}
+
 struct Flight: Identifiable, Sendable {
     let id: String
     var callsign: String
@@ -43,6 +47,8 @@ struct Flight: Identifiable, Sendable {
     var onGround: Bool
     var hasTrack = true
     var hasVerticalRate = true
+    var squawk: String? = nil
+    var emergencyStatus: EmergencyStatus? = nil
 
     var pitchEstimate: Double {
         guard !onGround, speedKnots > 30 else { return 0 }
@@ -125,6 +131,87 @@ struct ADSBResponse: Decodable, Sendable {
     func flights() -> [Flight] { ac.compactMap { $0.flight(timestamp: timestamp) } }
 }
 
+struct FlightTrail: Sendable {
+    struct Point: Sendable {
+        let position: GeoPoint
+        let observedAt: Date
+        var startsSegment = false
+    }
+
+    private(set) var points: [Point] = []
+
+    var segments: [[GeoPoint]] {
+        var segments: [[GeoPoint]] = []
+        var segment: [GeoPoint] = []
+        for point in points {
+            if point.startsSegment {
+                if segment.count > 1 { segments.append(segment) }
+                segment = []
+            }
+            if segment.last != point.position { segment.append(point.position) }
+        }
+        if segment.count > 1 { segments.append(segment) }
+        return segments
+    }
+
+    mutating func append(_ point: Point) {
+        var point = point
+        if let last = points.last {
+            let gap = point.observedAt.timeIntervalSince(last.observedAt)
+            guard gap > 0 else { return }
+            point.startsSegment = point.startsSegment || gap > 120
+        }
+        points.append(point)
+    }
+
+    mutating func append(_ flight: Flight) {
+        append(Point(position: flight.position, observedAt: flight.observedAt))
+    }
+}
+
+struct ADSBTrace: Decodable, Sendable {
+    let icao: String
+    let timestamp: Double
+    private let trace: [Row]
+
+    func trail(through observation: Date) -> FlightTrail {
+        let latestOffset = observation.timeIntervalSince1970 - timestamp
+        let rows = trace.compactMap(\.sample).filter { $0.offset <= latestOffset }.sorted { $0.offset < $1.offset }
+        let first = rows.lastIndex { $0.flags & 2 != 0 } ?? rows.startIndex
+        var trail = FlightTrail()
+        for row in rows[first...] {
+            trail.append(FlightTrail.Point(position: row.position,
+                                           observedAt: Date(timeIntervalSince1970: timestamp + row.offset),
+                                           startsSegment: row.flags & 1 != 0))
+        }
+        return trail
+    }
+
+    private struct Row: Decodable, Sendable {
+        struct Sample: Sendable {
+            let offset: Double
+            let position: GeoPoint
+            let flags: Int
+        }
+
+        let sample: Sample?
+
+        init(from decoder: any Decoder) throws {
+            guard var values = try? decoder.unkeyedContainer(),
+                  let offset = try? values.decode(Double.self), offset.isFinite, offset >= 0,
+                  let latitude = try? values.decode(Double.self), (-90...90).contains(latitude),
+                  let longitude = try? values.decode(Double.self), (-180...180).contains(longitude) else {
+                sample = nil
+                return
+            }
+            // Altitude, speed and track may be null or use mixed types.
+            for _ in 0..<3 { _ = try? values.superDecoder() }
+            sample = Sample(offset: offset, position: GeoPoint(latitude: latitude, longitude: longitude),
+                            flags: (try? values.decode(Int.self)) ?? 0)
+        }
+    }
+}
+
 /// Optional telemetry is intentionally tolerant: one malformed field mustn't discard a region.
 struct AircraftRecord: Decodable, Sendable {
     let hex: String?
@@ -144,6 +231,8 @@ struct AircraftRecord: Decodable, Sendable {
     let airspeed: Double?
     let seenPosition: Double?
     let onGround: Bool
+    let squawk: String?
+    let emergencyStatus: EmergencyStatus?
 
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: Key.self)
@@ -171,6 +260,12 @@ struct AircraftRecord: Decodable, Sendable {
         airspeed = number("tas")
         seenPosition = number("seen_pos")
         onGround = string("alt_baro") == "ground"
+        squawk = string("squawk").flatMap { code in
+            code.wholeMatch(of: /[0-7]{4}/) == nil ? nil : code
+        }
+        emergencyStatus = string("emergency").flatMap { status in
+            status.isEmpty ? nil : (EmergencyStatus(rawValue: status) ?? .unknown)
+        }
     }
 
     func flight(timestamp: Date) -> Flight? {
@@ -186,7 +281,8 @@ struct AircraftRecord: Decodable, Sendable {
                       track: track ?? heading ?? 0, trueHeading: heading, roll: roll, trackRate: trackRate,
                       verticalRate: verticalRate ?? 0, trueAirspeed: airspeed,
                       observedAt: timestamp.addingTimeInterval(-age), onGround: onGround,
-                      hasTrack: track != nil || heading != nil, hasVerticalRate: verticalRate != nil)
+                      hasTrack: track != nil || heading != nil, hasVerticalRate: verticalRate != nil,
+                      squawk: squawk, emergencyStatus: emergencyStatus)
     }
 
     private struct Key: CodingKey {

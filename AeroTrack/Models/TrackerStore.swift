@@ -27,6 +27,9 @@ final class TrackerStore {
     var showFlights = false
     var showHelp = false
     var showSettings = false
+    private(set) var selectedTrail = FlightTrail()
+    private(set) var isLoadingTrail = false
+    private(set) var trailFitRevision = 0
 
     private var demoEpoch = Date.now
     private let service = ADSBService.shared
@@ -92,17 +95,53 @@ final class TrackerStore {
         }.sorted { $0.flight.callsign < $1.flight.callsign }
         lastUpdate = date
         errorMessage = nil
-        if let selectedID, !tracks.contains(where: { $0.id == selectedID }) {
-            self.selectedID = nil
-            isFollowing = false
+        if let selectedID {
+            if let flight = unique[selectedID] {
+                selectedTrail.append(flight)
+            } else {
+                self.selectedID = nil
+                isFollowing = false
+                clearTrail()
+            }
         }
     }
 
     func select(_ id: String) {
+        if selectedID != id { clearTrail() }
         selectedID = id
+        if !isDemo, let flight = selected?.flight { selectedTrail.append(flight) }
         isFollowing = true
         cameraRevision += 1
         showFlights = false
+    }
+
+    func loadSelectedTrail(for id: String) async {
+        guard !isPreview, !isDemo, selectedID == id else { return }
+        isLoadingTrail = true
+        defer {
+            if !Task.isCancelled, selectedID == id { isLoadingTrail = false }
+        }
+        do {
+            try await Task.sleep(for: .milliseconds(250))
+            guard let trace = try await service.fetchTrace(for: id), !Task.isCancelled,
+                  !isDemo, selectedID == id, let flight = selected?.flight else { return }
+            var trail = trace.trail(through: flight.observedAt)
+            for point in selectedTrail.points { trail.append(point) }
+            selectedTrail = trail
+        } catch {
+            // Live observations still extend the trail if the history request fails.
+        }
+    }
+
+    func fitSelectedTrail() {
+        isFollowing = false
+        is3D = false
+        trailFitRevision += 1
+    }
+
+    private func clearTrail() {
+        selectedTrail = FlightTrail()
+        isLoadingTrail = false
     }
 
     func toggle3D() { is3D.toggle(); cameraRevision += 1 }
@@ -132,6 +171,7 @@ final class TrackerStore {
     func overview() {
         isFollowing = false
         selectedID = nil
+        clearTrail()
         cameraRevision += 1
     }
 

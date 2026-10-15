@@ -11,11 +11,11 @@ struct FlightTests {
     @Test func decodingSparseAndGroundTelemetry() throws {
         let json = #"""
         {"now": 1794250000000, "ac": [
-          {"hex":"abc001","flight":" DLH123 ","lat":50,"lon":8,"alt_baro":12000,"alt_geom":12500,"gs":250,"true_heading":359,"roll":-12.5,"seen_pos":3},
-          {"hex":"abc002","lat":50,"lon":8,"alt_baro":"ground","gs":0,"seen_pos":0},
+          {"hex":"abc001","flight":" DLH123 ","lat":50,"lon":8,"alt_baro":12000,"alt_geom":12500,"gs":250,"true_heading":359,"roll":-12.5,"seen_pos":3,"squawk":"0123","emergency":"minfuel"},
+          {"hex":"abc002","lat":50,"lon":8,"alt_baro":"ground","gs":0,"seen_pos":0,"emergency":"none"},
           {"hex":"abc003","lat":50,"lon":8,"alt_baro":12000,"seen_pos":70},
           {"hex":"abc004","lat":95,"lon":8,"alt_baro":12000,"seen_pos":0},
-          {"hex":"abc005","lat":50,"lon":8,"alt_baro":"10000","gs":"bad","roll":"invalid","seen_pos":0}
+          {"hex":"abc005","lat":50,"lon":8,"alt_baro":"10000","gs":"bad","roll":"invalid","seen_pos":0,"squawk":"8888"}
         ]}
         """#
         let response = try JSONDecoder().decode(ADSBResponse.self, from: Data(json.utf8))
@@ -25,11 +25,60 @@ struct FlightTests {
         #expect(abs(flights[0].altitudeMeters - 3810) < 0.001)
         #expect(flights[0].geometricAltitude)
         #expect(flights[0].roll == -12.5)
+        #expect(flights[0].squawk == "0123")
+        #expect(flights[0].emergencyStatus == .minfuel)
         #expect(flights[0].observedAt == response.timestamp.addingTimeInterval(-3))
         #expect(flights[1].onGround && flights[1].altitudeMeters == 0)
+        #expect(flights[1].squawk == nil)
+        #expect(flights[1].emergencyStatus == EmergencyStatus.none)
         #expect(flights[2].speedKnots == 0 && flights[2].roll == nil)
+        #expect(flights[2].squawk == nil)
+        #expect(flights[2].emergencyStatus == nil)
         #expect(!flights[2].hasTrack && !flights[2].hasVerticalRate)
         #expect(response.timestamp.timeIntervalSince1970 == 1794250000)
+    }
+
+    @Test func recentTraceCombinesWithLivePositionsWithoutBridgingGaps() throws {
+        let json = #"""
+        {"icao":"abc001", "timestamp":1000, "trace":[
+          [0,49,8,10000,250,30,0],
+          [10,49.1,8,1000,100,30,0],
+          [20,49.2,8,"ground",null,null,2],
+          [30,49.3,8,1000,100,30,0],
+          [35,95,8,null,null,null,0],
+          [40,49.4,8,2000,150,30,1],
+          [50,49.5,8,3000,180,30,0],
+          [200,49.6,8,12000,250,30,0],
+          [240,49.7,8,"ground",null,null,2]
+        ]}
+        """#
+        let trace = try JSONDecoder().decode(ADSBTrace.self, from: Data(json.utf8))
+        let observedAt = Date(timeIntervalSince1970: 1210)
+        var trail = trace.trail(through: observedAt)
+        trail.append(FlightTrail.Point(position: GeoPoint(latitude: 49.65, longitude: 8),
+                                       observedAt: observedAt))
+        trail.append(FlightTrail.Point(position: GeoPoint(latitude: 49.68, longitude: 8),
+                                       observedAt: observedAt))
+
+        #expect(trace.icao == "abc001")
+        #expect(trail.points.first?.observedAt == Date(timeIntervalSince1970: 1020))
+        #expect(trail.segments.map { $0.map(\.latitude) } == [[49.2, 49.3], [49.4, 49.5], [49.6, 49.65]])
+        #expect(trace.trail(through: Date(timeIntervalSince1970: 999)).points.isEmpty)
+    }
+
+    @MainActor @Test func mapUpdatesOverlayForSelectedFlightTrail() throws {
+        let view = AircraftMapContainer(store: TrackerStore())
+        let path = [[GeoPoint(latitude: 49.2, longitude: 8), GeoPoint(latitude: 49.3, longitude: 8)]]
+        view.updateTrail(path, fitRevision: 0)
+
+        let overlay = try #require(view.map.overlays.first as? MKMultiPolyline)
+        #expect(overlay.polylines.count == 1)
+        #expect(view.mapView(view.map, rendererFor: overlay) is MKMultiPolylineRenderer)
+
+        view.updateTrail(path, fitRevision: 0)
+        #expect(view.map.overlays.first === overlay)
+        view.updateTrail([], fitRevision: 0)
+        #expect(view.map.overlays.isEmpty)
     }
 
     @Test func budgetCountsFailedAttemptsAndRegionChanges() {
