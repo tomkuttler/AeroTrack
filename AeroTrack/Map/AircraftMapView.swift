@@ -5,7 +5,8 @@ import SwiftUI
 struct AircraftMapView: UIViewRepresentable {
     let store: TrackerStore
     var isActive: Bool
-    let trailSegments: [[GeoPoint]]
+    let trail: FlightTrail
+    let trailAircraftID: String?
     let trailFitRevision: Int
 
     func makeUIView(context: Context) -> AircraftMapContainer {
@@ -14,7 +15,7 @@ struct AircraftMapView: UIViewRepresentable {
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
         view.setActive(isActive)
-        view.updateTrail(trailSegments, fitRevision: trailFitRevision)
+        view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
     }
 
     static func dismantleUIView(_ uiView: AircraftMapContainer, coordinator: ()) { uiView.setActive(false) }
@@ -24,6 +25,7 @@ struct AircraftMapView: UIViewRepresentable {
 final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizerDelegate {
     private let store: TrackerStore
     let map = MKMapView()
+    private let trailView = AircraftTrailView()
     private let sceneView = SCNView()
     private let hud = AircraftHUDView()
     private let scene = SCNScene()
@@ -37,8 +39,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var lastFollowUpdate: CFTimeInterval = 0
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
-    private var trailSegments: [[GeoPoint]] = []
-    private var trailOverlay: MKMultiPolyline?
+    private var trail = FlightTrail()
+    private var trailAircraftID: String?
+    private var trailSections: [TrailSection] = []
+    private var trailProjectionNeedsUpdate = true
     private var lastTrailFitRevision: Int
 
     init(store: TrackerStore) {
@@ -55,6 +59,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.isRotateEnabled = true
         map.layoutMargins = UIEdgeInsets(top: 150, left: 16, bottom: 320, right: 16)
         addSubview(map)
+        trailView.isUserInteractionEnabled = false
+        trailView.backgroundColor = .clear
+        trailView.isOpaque = false
+        addSubview(trailView)
 
         sceneView.scene = scene
         sceneView.backgroundColor = .clear
@@ -101,20 +109,18 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     override func layoutSubviews() {
         super.layoutSubviews()
         map.frame = bounds
+        trailView.frame = bounds
         sceneView.frame = bounds
         hud.frame = bounds
+        trailProjectionNeedsUpdate = true
     }
 
-    func updateTrail(_ segments: [[GeoPoint]], fitRevision: Int) {
-        if trailSegments != segments {
-            trailSegments = segments
-            if let trailOverlay { map.removeOverlay(trailOverlay) }
-            let lines: [MKPolyline] = segments.map { segment in
-                let coordinates = segment.map(\.coordinate)
-                return MKGeodesicPolyline(coordinates: coordinates, count: coordinates.count)
-            }
-            trailOverlay = lines.isEmpty ? nil : MKMultiPolyline(lines)
-            if let trailOverlay { map.addOverlay(trailOverlay, level: .aboveLabels) }
+    func updateTrail(_ trail: FlightTrail, aircraftID: String?, fitRevision: Int) {
+        trailAircraftID = aircraftID
+        if self.trail != trail {
+            self.trail = trail
+            trailSections = trail.historySegments.flatMap(Self.trailSections).map(TrailSection.init)
+            trailProjectionNeedsUpdate = true
         }
         if lastTrailFitRevision != fitRevision {
             lastTrailFitRevision = fitRevision
@@ -122,12 +128,77 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
     }
 
+    private static func trailSections(for vertices: [FlightTrail.Vertex]) -> [[FlightTrail.Vertex]] {
+        guard let first = vertices.first else { return [] }
+        var sections: [[FlightTrail.Vertex]] = []
+        var section = [first]
+        for (previous, next) in zip(vertices, vertices.dropFirst()) {
+            let from = previous.position.longitude
+            let to = next.position.longitude
+            if abs(to - from) > 180 {
+                let delta = from.angleDelta(to: to)
+                let edge = from > 0 ? 180.0 : -180.0
+                let fraction = delta == 0 ? 0 : (edge - from) / delta
+                if fraction > 0 {
+                    section.append(previous.interpolated(to: next, fraction: fraction, longitude: edge))
+                }
+                if section.count > 1 { sections.append(section) }
+                section = fraction < 1 ? [previous.interpolated(to: next, fraction: fraction, longitude: -edge)] : []
+            }
+            if section.last?.position == next.position {
+                section[section.count - 1] = next
+            } else {
+                section.append(next)
+            }
+            if section.count == 64 {
+                sections.append(section)
+                section = [next]
+            }
+        }
+        if section.count > 1 { sections.append(section) }
+        return sections
+    }
+
+    private struct TrailSection {
+        let vertices: [(coordinate: CLLocationCoordinate2D, color: UIColor)]
+        let bounds: MKMapRect
+
+        init(_ vertices: [FlightTrail.Vertex]) {
+            self.vertices = vertices.map { ($0.position.coordinate, TrailAltitudePalette.color(at: $0.altitudeMeters)) }
+            bounds = self.vertices.reduce(.null) { rect, vertex in
+                let point = MKMapPoint(vertex.coordinate)
+                return rect.union(MKMapRect(x: point.x, y: point.y, width: 1, height: 1))
+            }
+        }
+    }
+
+    private func updateTrailProjection() {
+        guard trailProjectionNeedsUpdate else { return }
+        trailProjectionNeedsUpdate = false
+        guard !trailSections.isEmpty else {
+            trailView.history = []
+            return
+        }
+        let rect = map.visibleMapRect
+        let visible = rect.insetBy(dx: -rect.width * 0.05, dy: -rect.height * 0.05)
+        let worldWidth = MKMapRect.world.width
+        let west = visible.offsetBy(dx: -worldWidth, dy: 0)
+        let east = visible.offsetBy(dx: worldWidth, dy: 0)
+        trailView.history = trailSections.compactMap { section in
+            guard visible.intersects(section.bounds) || west.intersects(section.bounds) || east.intersects(section.bounds) else { return nil }
+            return section.vertices.map {
+                AircraftTrailView.Vertex(point: map.convert($0.coordinate, toPointTo: map), color: $0.color)
+            }
+        }
+    }
+
     private func fitTrail() {
-        guard let last = trailSegments.last?.last, !bounds.isEmpty else { return }
+        let segments = trail.segments
+        guard let last = segments.last?.last?.position, !bounds.isEmpty else { return }
         let anchor = MKMapPoint(last.coordinate).x
         let worldWidth = MKMapRect.world.width
-        let rect = trailSegments.joined().reduce(MKMapRect.null) { rect, position in
-            let point = MKMapPoint(position.coordinate)
+        let rect = segments.joined().reduce(MKMapRect.null) { rect, vertex in
+            let point = MKMapPoint(vertex.position.coordinate)
             // Include points on either side of the antimeridian in the same view.
             let x = anchor + (point.x - anchor).remainder(dividingBy: worldWidth)
             return rect.union(MKMapRect(x: x, y: point.y, width: 1, height: 1))
@@ -140,7 +211,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.camera = MKMapCamera(lookingAtCenter: map.centerCoordinate,
                                  fromDistance: map.camera.centerCoordinateDistance, pitch: 0, heading: 0)
         let padding = UIEdgeInsets(top: min(120, bounds.height * 0.2), left: 36,
-                                   bottom: min(330, bounds.height * 0.45), right: 36)
+                                   bottom: min(360, bounds.height * 0.45), right: 36)
         map.setVisibleMapRect(framedRect, edgePadding: padding, animated: true)
     }
 
@@ -164,6 +235,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     func applyCameraCommand() {
         guard lastRevision != store.cameraRevision else { return }
         lastRevision = store.cameraRevision
+        trailProjectionNeedsUpdate = true
         userMovedMap = false
         followDistance = nil
         let demoOverview = store.isDemoOverview
@@ -207,9 +279,12 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let distance = followDistance ?? current.centerCoordinateDistance
             map.setCamera(MKMapCamera(lookingAtCenter: target(for: pose, pitch: current.pitch, heading: current.heading),
                                      fromDistance: distance, pitch: current.pitch, heading: current.heading), animated: false)
+            trailProjectionNeedsUpdate = true
             lastFollowUpdate = link.timestamp
         }
         let distance = map.camera.centerCoordinateDistance
+        updateTrailProjection()
+        trailView.lineWidth = AircraftTrailView.lineWidth(cameraDistance: distance)
         if link.timestamp > nextStatusUpdate {
             if abs(store.cameraDistance - distance) > 50 { store.cameraDistance = distance }
             nextStatusUpdate = link.timestamp + 0.3
@@ -239,6 +314,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let ids = Set(tracks.map(\.id))
         for id in Array(nodes.keys) where !ids.contains(id) { nodes.removeValue(forKey: id)?.node.removeFromParentNode() }
         var markers: [AircraftHUDView.Marker] = []
+        var liveTrail: AircraftTrailView.LiveTrail?
         let showDemoLabels = store.isDemoOverview
         for track in tracks {
             let pose = track.pose(at: date)
@@ -247,6 +323,14 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let north = (origin.y - point.y) * metersPerPoint
             let selected = track.id == store.selectedID
             let ground = map.convert(pose.position.coordinate, toPointTo: map)
+            if selected, track.id == trailAircraftID, let tip = trail.tip(at: date) {
+                let lastFix = trailVertex(tip.lastFix)
+                liveTrail = AircraftTrailView.LiveTrail(
+                    start: tip.start.map(trailVertex),
+                    lastFix: lastFix,
+                    head: .init(point: ground, color: TrailAltitudePalette.color(at: pose.altitude))
+                )
+            }
             var screen = ground
             var inFront = true
             let appearance = useModels || showDemoLabels ? store.appearance(for: track.flight) : nil
@@ -280,6 +364,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
         SCNTransaction.commit()
         hud.markers = markers
+        trailView.liveTrail = liveTrail
         hud.columnHeaders = showDemoLabels ? DemoFlights.columnHeaders.compactMap { header in
             let point = MKMapPoint(header.position.coordinate)
             let east = (point.x - origin.x) * metersPerPoint
@@ -294,6 +379,11 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         hud.setNeedsDisplay()
         // A single main-thread frame loop owns SceneKit mutations; no render-delegate races.
         sceneView.setNeedsDisplay()
+    }
+
+    private func trailVertex(_ vertex: FlightTrail.Vertex) -> AircraftTrailView.Vertex {
+        .init(point: map.convert(vertex.position.coordinate, toPointTo: map),
+              color: TrailAltitudePalette.color(at: vertex.altitudeMeters))
     }
 
     @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
@@ -315,14 +405,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         if store.isFollowing { followDistance = mapView.camera.centerCoordinateDistance }
     }
 
-    func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-        guard let trail = overlay as? MKMultiPolyline else { return MKOverlayRenderer(overlay: overlay) }
-        let renderer = MKMultiPolylineRenderer(multiPolyline: trail)
-        renderer.strokeColor = UIColor(TrackerTheme.accent)
-        renderer.lineWidth = 4
-        renderer.lineJoin = .round
-        renderer.lineCap = .round
-        return renderer
+    func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+        trailProjectionNeedsUpdate = true
     }
 
     @MainActor private final class DisplayTarget: NSObject {
@@ -334,6 +418,107 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
 extension GeoPoint {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+}
+
+enum TrailAltitudePalette {
+    struct Stop {
+        let feet: Double
+        let rgb: SIMD3<Double>
+
+        init(_ feet: Double, _ hex: UInt32) {
+            self.feet = feet
+            rgb = SIMD3(Double(hex >> 16), Double((hex >> 8) & 255), Double(hex & 255)) / 255
+        }
+
+        var color: UIColor { TrailAltitudePalette.color(rgb) }
+    }
+
+    static let stops = [
+        Stop(0, 0x667BEF),
+        Stop(10_000, 0x53ADEE),
+        Stop(20_000, 0x50DDD3),
+        Stop(30_000, 0xACEB9D),
+        Stop(40_000, 0xFFE381)
+    ]
+    private static let unknown = Stop(0, 0x9CA6B5)
+
+    static func color(at altitudeMeters: Double?) -> UIColor {
+        guard let altitudeMeters, altitudeMeters.isFinite else { return unknown.color }
+        let feet = max(0, altitudeMeters / 0.3048)
+        guard let upper = stops.firstIndex(where: { $0.feet >= feet }) else { return stops[stops.count - 1].color }
+        guard upper > 0 else { return stops[0].color }
+        let low = stops[upper - 1]
+        let high = stops[upper]
+        let fraction = (feet - low.feet) / (high.feet - low.feet)
+        return color(low.rgb + (high.rgb - low.rgb) * fraction)
+    }
+
+    private static func color(_ rgb: SIMD3<Double>) -> UIColor {
+        UIColor(red: rgb.x, green: rgb.y, blue: rgb.z, alpha: 1)
+    }
+}
+
+@MainActor
+final class AircraftTrailView: UIView {
+    struct Vertex: Equatable {
+        let point: CGPoint
+        let color: UIColor
+    }
+
+    struct LiveTrail: Equatable {
+        let start: Vertex?
+        let lastFix: Vertex
+        let head: Vertex
+    }
+
+    var history: [[Vertex]] = [] {
+        didSet { setNeedsDisplay() }
+    }
+    var liveTrail: LiveTrail? {
+        didSet { if liveTrail != oldValue { setNeedsDisplay() } }
+    }
+    var lineWidth: CGFloat = 2.5 {
+        didSet { if lineWidth != oldValue { setNeedsDisplay() } }
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        for section in history {
+            for (start, end) in zip(section, section.dropFirst()) {
+                drawEdge(from: start, to: end, in: context)
+            }
+        }
+        if let liveTrail {
+            if let start = liveTrail.start { drawEdge(from: start, to: liveTrail.lastFix, in: context) }
+            drawEdge(from: liveTrail.lastFix, to: liveTrail.head, in: context)
+        }
+    }
+
+    static func lineWidth(cameraDistance: Double) -> CGFloat {
+        let zoom = min(1, max(0, log(max(cameraDistance, 35_000) / 35_000) / log(200_000.0 / 35_000)))
+        return CGFloat(2.5 - 1.25 * zoom)
+    }
+
+    private func drawEdge(from start: Vertex, to end: Vertex, in context: CGContext) {
+        let length = hypot(end.point.x - start.point.x, end.point.y - start.point.y)
+        guard length.isFinite, length > 0 else { return }
+        context.saveGState()
+        context.setLineWidth(lineWidth)
+        context.setLineCap(.round)
+        context.move(to: start.point)
+        context.addLine(to: end.point)
+        if start.color != end.color,
+           let gradient = CGGradient(colorsSpace: nil, colors: [start.color.cgColor, end.color.cgColor] as CFArray, locations: [0, 1]) {
+            context.replacePathWithStrokedPath()
+            context.clip()
+            context.drawLinearGradient(gradient, start: start.point, end: end.point,
+                                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        } else {
+            context.setStrokeColor(end.color.cgColor)
+            context.strokePath()
+        }
+        context.restoreGState()
+    }
 }
 
 @MainActor
@@ -360,14 +545,12 @@ final class AircraftHUDView: UIView {
             if marker.selected {
                 context.setStrokeColor(UIColor.cyan.withAlphaComponent(0.4).cgColor)
                 context.setLineWidth(1)
-                context.setLineDash(phase: 0, lengths: [3, 5])
                 if marker.isModel {
                     context.move(to: marker.ground)
                     context.addLine(to: marker.point)
                     context.strokePath()
                     context.strokeEllipse(in: CGRect(x: marker.ground.x - 5, y: marker.ground.y - 5, width: 10, height: 10))
                 }
-                context.setLineDash(phase: 0, lengths: [])
                 context.strokeEllipse(in: CGRect(x: marker.point.x - 31, y: marker.point.y - 31, width: 62, height: 62))
             }
             if !marker.isModel {

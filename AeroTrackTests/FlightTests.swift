@@ -46,8 +46,8 @@ struct FlightTests {
           [20,49.2,8,"ground",null,null,2],
           [30,49.3,8,1000,100,30,0],
           [35,95,8,null,null,null,0],
-          [40,49.4,8,2000,150,30,1],
-          [50,49.5,8,3000,180,30,0],
+          [40,49.4,8,null,150,30,1],
+          [50,49.5,8,3000,180,30,0,null,null,"adsb_icao",3500],
           [200,49.6,8,12000,250,30,0],
           [240,49.7,8,"ground",null,null,2]
         ]}
@@ -62,23 +62,72 @@ struct FlightTests {
 
         #expect(trace.icao == "abc001")
         #expect(trail.points.first?.observedAt == Date(timeIntervalSince1970: 1020))
-        #expect(trail.segments.map { $0.map(\.latitude) } == [[49.2, 49.3], [49.4, 49.5], [49.6, 49.65]])
+        #expect(trail.points[0].altitudeMeters == 0)
+        #expect(trail.points[1].altitudeMeters == 1_000 * 0.3048)
+        #expect(trail.points[2].altitudeMeters == nil)
+        #expect(trail.points[3].altitudeMeters == 3_500 * 0.3048)
+        #expect(trail.segments.map { $0.map(\.position.latitude) } == [[49.2, 49.3], [49.4, 49.5], [49.6, 49.65]])
         #expect(trace.trail(through: Date(timeIntervalSince1970: 999)).points.isEmpty)
     }
 
-    @MainActor @Test func mapUpdatesOverlayForSelectedFlightTrail() throws {
-        let view = AircraftMapContainer(store: TrackerStore())
-        let path = [[GeoPoint(latitude: 49.2, longitude: 8), GeoPoint(latitude: 49.3, longitude: 8)]]
-        view.updateTrail(path, fitRevision: 0)
+    @Test func trailEasesNewFixAndKeepsCoverageGapsOpen() throws {
+        let now = Date(timeIntervalSince1970: 1000)
+        let start = GeoPoint(latitude: 50, longitude: 179.75)
+        let finish = GeoPoint(latitude: 52, longitude: -179.75)
+        var trail = FlightTrail()
+        trail.append(.init(position: start, observedAt: now.addingTimeInterval(-5), altitudeMeters: 1_000))
+        trail.append(.init(position: finish, observedAt: now, altitudeMeters: 3_000,
+                           transition: .init(startedAt: now, duration: 4)))
 
-        let overlay = try #require(view.map.overlays.first as? MKMultiPolyline)
-        #expect(overlay.polylines.count == 1)
-        #expect(view.mapView(view.map, rendererFor: overlay) is MKMultiPolylineRenderer)
+        #expect(trail.tip(at: now)?.lastFix.position == start)
+        let midpoint = try #require(trail.tip(at: now.addingTimeInterval(2))?.lastFix)
+        #expect(midpoint.position == GeoPoint(latitude: 51, longitude: -180))
+        #expect(midpoint.altitudeMeters == 2_000)
+        #expect(trail.tip(at: now.addingTimeInterval(4))?.lastFix.position == finish)
 
-        view.updateTrail(path, fitRevision: 0)
-        #expect(view.map.overlays.first === overlay)
-        view.updateTrail([], fitRevision: 0)
-        #expect(view.map.overlays.isEmpty)
+        let later = now.addingTimeInterval(121)
+        trail.append(.init(position: start, observedAt: later, altitudeMeters: 1_000,
+                           transition: .init(startedAt: later, duration: 4)))
+        #expect(trail.tip(at: later.addingTimeInterval(2)) == nil)
+        let tip = try #require(trail.tip(at: later.addingTimeInterval(4)))
+        #expect(tip.start == nil)
+        #expect(tip.lastFix.position == start)
+    }
+
+    @MainActor @Test func flightTrailDrawsAContinuousThinnerStrokeAtWideZoom() throws {
+        let view = AircraftTrailView(frame: CGRect(x: 0, y: 0, width: 96, height: 24))
+        let colors = TrailAltitudePalette.stops.map(\.color)
+        let join = AircraftTrailView.Vertex(point: CGPoint(x: 32, y: 12), color: colors[2])
+        view.history = [[.init(point: CGPoint(x: 8, y: 12), color: colors[0]), join]]
+        view.liveTrail = .init(start: join,
+                               lastFix: .init(point: CGPoint(x: 56, y: 12), color: colors[4]),
+                               head: .init(point: CGPoint(x: 88, y: 12), color: colors[4]))
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: view.bounds.size, format: format)
+        func renderStroke(cameraDistance: Double) throws -> (center: [UInt8], width: Int) {
+            view.lineWidth = AircraftTrailView.lineWidth(cameraDistance: cameraDistance)
+            let image = try #require(renderer.image { _ in view.draw(view.bounds) }.cgImage)
+            let context = try #require(CGContext(data: nil, width: image.width, height: image.height,
+                                                bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                                space: CGColorSpaceCreateDeviceRGB(),
+                                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+            func alpha(x: Int, y: Int) -> UInt8 { pixels[y * context.bytesPerRow + x * 4 + 3] }
+            let center = (18..<174).map { alpha(x: $0, y: image.height / 2) }
+            let width = (0..<image.height).count { alpha(x: 96, y: $0) > 127 }
+            return (center, width)
+        }
+
+        let near = try renderStroke(cameraDistance: 15_000)
+        let wide = try renderStroke(cameraDistance: 300_000)
+        #expect(near.center.allSatisfy { $0 > 127 })
+        #expect(wide.center.allSatisfy { $0 > 127 })
+        #expect(wide.width < near.width)
+        #expect(wide.width >= 2)
     }
 
     @Test func budgetCountsFailedAttemptsAndRegionChanges() {

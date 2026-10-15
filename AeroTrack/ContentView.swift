@@ -11,10 +11,10 @@ struct ContentView: View {
     var body: some View {
         let selected = store.selected
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
-        let trailSegments = selected == nil ? [] : store.selectedTrail.segments
+        let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
         ZStack {
             AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
-                            trailSegments: trailSegments, trailFitRevision: store.trailFitRevision)
+                            trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
                 .ignoresSafeArea()
                 .accessibilityLabel("Aircraft map. Use the Flights button to select an aircraft.")
             VStack(spacing: 14) {
@@ -34,7 +34,7 @@ struct ContentView: View {
                 }
                 Spacer(minLength: 8)
                 if let selected {
-                    FlightInspector(track: selected, store: store, hasFlightTrail: !trailSegments.isEmpty)
+                    FlightInspector(track: selected, store: store, hasFlightTrail: !trail.segments.isEmpty)
                 }
                 else if !store.isDemo { emptyInspector }
                 footer

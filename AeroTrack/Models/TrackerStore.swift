@@ -97,7 +97,10 @@ final class TrackerStore {
         errorMessage = nil
         if let selectedID {
             if let flight = unique[selectedID] {
-                selectedTrail.append(flight)
+                let transition = previous[selectedID].map { _ in
+                    FlightTrail.Transition(startedAt: date, duration: correctionDuration)
+                }
+                selectedTrail.append(flight, transition: transition)
             } else {
                 self.selectedID = nil
                 isFollowing = false

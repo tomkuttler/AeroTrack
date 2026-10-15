@@ -160,7 +160,7 @@ struct PrototypeInfo: View {
             List {
                 Section("Explore") {
                     Text("Select a plane from the map or Flights list to follow it. Pinch to zoom, rotate with two fingers, and use the 2D/3D button to change perspective. Dragging stops follow mode.")
-                    Text("A cyan line shows the selected aircraft’s recent path. Tap Fit path to see the available track in 2D.")
+                    Text("The selected aircraft’s path changes from blue near ground level to gold at 40,000 feet. Gray marks missing altitude. The tip follows the aircraft’s estimated position between reports. Tap Fit path to see the available track in 2D.")
                     Text("Below a 70 km camera distance, \(Self.dedicatedAircraftTypes) flights use dedicated 3D models. Other types use a generic jet. The offline demo shows every model and livery together.")
                 }
                 Section("Reported and estimated orientation") {

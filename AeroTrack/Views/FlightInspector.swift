@@ -63,6 +63,7 @@ struct FlightInspector: View {
                         Text("\(Int(store.modelScale))× model").font(.system(size: 11, weight: .semibold, design: .monospaced)).padding(12)
                     }.background(.white.opacity(0.07), in: .rect(cornerRadius: 11))
                 }
+                if hasFlightTrail { FlightTrailLegend() }
                 HStack(alignment: .center, spacing: 12) {
                     Text(store.isDemo ? "Demo attitude · scale affects model size only" : "\(max(0, Int(context.date.timeIntervalSince(flight.observedAt))))s since position · pitch is flight path, not measured attitude")
                         .font(.system(size: 9, design: .monospaced))
@@ -119,6 +120,31 @@ struct FlightInspector: View {
             Text("\(value.formatted(.number.precision(.fractionLength(1))))°").font(.system(size: 17, weight: .medium, design: .monospaced)).monospacedDigit()
             Text(source).font(.system(size: 8)).foregroundStyle(TrackerTheme.accent.opacity(0.7))
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct FlightTrailLegend: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Path altitude")
+                .font(.caption2.weight(.semibold))
+            VStack(spacing: 3) {
+                Capsule()
+                    .fill(.linearGradient(colors: TrailAltitudePalette.stops.map { Color(uiColor: $0.color) },
+                                          startPoint: .leading, endPoint: .trailing))
+                    .frame(height: 4)
+                HStack(spacing: 0) {
+                    Text("0").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("20,000").frame(maxWidth: .infinity)
+                    Text("40,000+ ft").frame(maxWidth: .infinity, alignment: .trailing)
+                }
+                .font(.caption2.monospacedDigit())
+            }
+        }
+        .foregroundStyle(.white.opacity(0.72))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight path altitude")
+        .accessibilityValue("Blue at ground level, turquoise at 20,000 feet, gold at 40,000 feet and higher")
     }
 }
 

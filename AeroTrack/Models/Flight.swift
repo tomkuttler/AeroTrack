@@ -22,6 +22,7 @@ extension Double {
     var degrees: Double { self * 180 / .pi }
     var wrappedHeading: Double { (self.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360) }
     func angleDelta(to other: Double) -> Double { (other - self + 540).truncatingRemainder(dividingBy: 360) - 180 }
+    fileprivate var smoothStep: Double { self * self * (3 - 2 * self) }
 }
 
 enum EmergencyStatus: String, Sendable {
@@ -106,8 +107,7 @@ struct FlightTrack: Sendable, Identifiable {
         if let old = correctionFrom {
             let duration = max(0.01, correctionDuration)
             let correctionElapsed = min(duration, max(0, date.timeIntervalSince(receivedAt)))
-            let t = correctionElapsed / duration
-            let blend = t * t * (3 - 2 * t)
+            let blend = (correctionElapsed / duration).smoothStep
             // Advance the old pose too, so the correction doesn't bring motion to a halt.
             let oldPoint = old.position.destination(meters: distancePerSecond * correctionElapsed, bearing: old.track)
             pose.position.latitude = oldPoint.latitude + (pose.position.latitude - oldPoint.latitude) * blend
@@ -131,24 +131,65 @@ struct ADSBResponse: Decodable, Sendable {
     func flights() -> [Flight] { ac.compactMap { $0.flight(timestamp: timestamp) } }
 }
 
-struct FlightTrail: Sendable {
-    struct Point: Sendable {
+struct FlightTrail: Sendable, Equatable {
+    struct Vertex: Sendable, Equatable {
+        let position: GeoPoint
+        let altitudeMeters: Double?
+
+        func interpolated(to end: Vertex, fraction: Double, longitude: Double) -> Vertex {
+            let latitude = position.latitude + (end.position.latitude - position.latitude) * fraction
+            let altitude: Double?
+            if let start = altitudeMeters, let finish = end.altitudeMeters {
+                altitude = start + (finish - start) * fraction
+            } else {
+                altitude = nil
+            }
+            return Vertex(position: GeoPoint(latitude: latitude, longitude: longitude), altitudeMeters: altitude)
+        }
+    }
+
+    struct Transition: Sendable, Equatable {
+        let startedAt: Date
+        let duration: TimeInterval
+
+        func blend(at date: Date) -> Double {
+            min(1, max(0, date.timeIntervalSince(startedAt) / max(0.01, duration))).smoothStep
+        }
+    }
+
+    struct Point: Sendable, Equatable {
         let position: GeoPoint
         let observedAt: Date
+        var altitudeMeters: Double?
         var startsSegment = false
+        var transition: Transition?
+
+        var vertex: Vertex { Vertex(position: position, altitudeMeters: altitudeMeters) }
+    }
+
+    struct Tip {
+        let start: Vertex?
+        let lastFix: Vertex
     }
 
     private(set) var points: [Point] = []
 
-    var segments: [[GeoPoint]] {
-        var segments: [[GeoPoint]] = []
-        var segment: [GeoPoint] = []
+    var segments: [[Vertex]] { segments(in: points[...]) }
+    var historySegments: [[Vertex]] { segments(in: points.dropLast()) }
+
+    private func segments(in points: ArraySlice<Point>) -> [[Vertex]] {
+        var segments: [[Vertex]] = []
+        var segment: [Vertex] = []
         for point in points {
             if point.startsSegment {
                 if segment.count > 1 { segments.append(segment) }
                 segment = []
             }
-            if segment.last != point.position { segment.append(point.position) }
+            if segment.last?.position == point.position {
+                segment[segment.count - 1] = point.vertex
+            } else {
+                segment.append(point.vertex)
+            }
         }
         if segment.count > 1 { segments.append(segment) }
         return segments
@@ -164,8 +205,22 @@ struct FlightTrail: Sendable {
         points.append(point)
     }
 
-    mutating func append(_ flight: Flight) {
-        append(Point(position: flight.position, observedAt: flight.observedAt))
+    mutating func append(_ flight: Flight, transition: Transition? = nil) {
+        append(Point(position: flight.position, observedAt: flight.observedAt,
+                     altitudeMeters: flight.altitudeMeters, transition: transition))
+    }
+
+    func tip(at date: Date) -> Tip? {
+        guard let last = points.last else { return nil }
+        let start = last.startsSegment ? nil : points.dropLast().last?.vertex
+        let blend = last.transition?.blend(at: date) ?? 1
+        guard blend < 1 else { return Tip(start: start, lastFix: last.vertex) }
+        // After a coverage gap, wait for the aircraft to reach the new fix.
+        guard let start else { return nil }
+        if blend == 0 { return Tip(start: start, lastFix: start) }
+        let longitude = start.position.longitude + start.position.longitude.angleDelta(to: last.position.longitude) * blend
+        let wrappedLongitude = (longitude + 180).wrappedHeading - 180
+        return Tip(start: start, lastFix: start.interpolated(to: last.vertex, fraction: blend, longitude: wrappedLongitude))
     }
 }
 
@@ -182,6 +237,7 @@ struct ADSBTrace: Decodable, Sendable {
         for row in rows[first...] {
             trail.append(FlightTrail.Point(position: row.position,
                                            observedAt: Date(timeIntervalSince1970: timestamp + row.offset),
+                                           altitudeMeters: row.altitudeMeters,
                                            startsSegment: row.flags & 1 != 0))
         }
         return trail
@@ -191,6 +247,7 @@ struct ADSBTrace: Decodable, Sendable {
         struct Sample: Sendable {
             let offset: Double
             let position: GeoPoint
+            let altitudeMeters: Double?
             let flags: Int
         }
 
@@ -204,10 +261,16 @@ struct ADSBTrace: Decodable, Sendable {
                 sample = nil
                 return
             }
-            // Altitude, speed and track may be null or use mixed types.
-            for _ in 0..<3 { _ = try? values.superDecoder() }
+            let altitude = try? values.superDecoder().singleValueContainer()
+            let onGround = (try? altitude?.decode(String.self)) == "ground"
+            let reportedFeet = try? altitude?.decode(Double.self)
+            for _ in 0..<2 { _ = try? values.superDecoder() } // Speed and track.
+            let flags = (try? values.decode(Int.self)) ?? 0
+            for _ in 0..<3 { _ = try? values.superDecoder() } // Vertical rate, details and source.
+            let geometricFeet = try? values.decode(Double.self)
+            let feet = onGround ? 0 : geometricFeet ?? reportedFeet
             sample = Sample(offset: offset, position: GeoPoint(latitude: latitude, longitude: longitude),
-                            flags: (try? values.decode(Int.self)) ?? 0)
+                            altitudeMeters: feet.map { max(0, $0) * 0.3048 }, flags: flags)
         }
     }
 }
