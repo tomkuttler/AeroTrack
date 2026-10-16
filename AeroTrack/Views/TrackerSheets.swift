@@ -34,7 +34,7 @@ struct FlightList: View {
                                 }.padding(.vertical, 4)
                             }
                         }
-                    } header: { Text(store.isDemo ? "Demo aircraft" : "Within 100 nautical miles of scan center") }
+                    } header: { flightSectionTitle }
                     if flights.isEmpty {
                         ContentUnavailableView(store.isLoading ? "Scanning airspace" : "No matching aircraft", systemImage: "airplane", description: Text("Move the map to another area for the next scan, or use the demo to test 3D motion."))
                     }
@@ -50,6 +50,12 @@ struct FlightList: View {
             .navigationTitle("Flights")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }.preferredColorScheme(.dark).tint(TrackerTheme.accent)
+    }
+
+    private var flightSectionTitle: Text {
+        if store.isDemo { return Text("Demo aircraft") }
+        guard let coverage = store.scanCoverage else { return Text("Live aircraft") }
+        return Text("Within \(coverage.radius) nautical miles of scan center")
     }
 }
 
