@@ -52,6 +52,10 @@ enum PollingInterval {
     }
 }
 
+enum ScanTrigger: Equatable, Sendable {
+    case scheduled, mapSettled
+}
+
 struct RequestBudget: Sendable {
     private(set) var lastAttempt: Date?
 
@@ -60,8 +64,8 @@ struct RequestBudget: Sendable {
         return max(0, PollingInterval.clamped(interval) - date.timeIntervalSince(lastAttempt))
     }
 
-    mutating func reserve(at date: Date, interval: TimeInterval = 60) -> Bool {
-        guard remaining(at: date, interval: interval) == 0 else { return false }
+    mutating func reserve(at date: Date, interval: TimeInterval = 60, trigger: ScanTrigger = .scheduled) -> Bool {
+        guard trigger == .mapSettled || remaining(at: date, interval: interval) == 0 else { return false }
         lastAttempt = date
         return true
     }
@@ -107,9 +111,11 @@ actor ADSBService {
         return max(monotonic, budget.remaining(at: .now, interval: interval))
     }
 
-    func fetch(area: ScanArea, interval: TimeInterval) async throws -> [Flight]? {
-        guard !inFlight, secondsUntilNextRequest(interval: interval) <= 0, budget.reserve(at: .now, interval: interval) else { return nil }
-        // Persist BEFORE suspension, so cancellation, failure, relaunch and rapid taps cannot bypass it.
+    func fetch(area: ScanArea, interval: TimeInterval, trigger: ScanTrigger) async throws -> [Flight]? {
+        try Task.checkCancellation()
+        guard !inFlight, trigger == .mapSettled || secondsUntilNextRequest(interval: interval) <= 0,
+              budget.reserve(at: .now, interval: interval, trigger: trigger) else { return nil }
+        // A settled-map scan also restarts the normal polling clock, even if the request fails.
         UserDefaults.standard.set(budget.lastAttempt!.timeIntervalSince1970, forKey: Self.attemptKey)
         lastMonotonicAttempt = .now
         inFlight = true

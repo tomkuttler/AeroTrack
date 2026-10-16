@@ -116,6 +116,7 @@ struct ContentView: View {
             HStack(spacing: 5) {
                 Image(systemName: store.isDemo ? "play.circle" : "clock")
                 if store.isDemo { Text("Synthetic telemetry · no API calls") }
+                else if store.mapScanRefresh.isMoving { Text("Scan when map settles") }
                 else if store.isLoading { Text("Receiving flight data…") }
                 else { Text("Next scan \(store.nextRequestIn)s · motion predicted") }
             }.font(.system(size: 9, weight: .medium, design: .monospaced))

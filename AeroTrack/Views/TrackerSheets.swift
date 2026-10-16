@@ -43,7 +43,7 @@ struct FlightList: View {
                             store.toggleDemo()
                             dismiss()
                         }
-                    } footer: { Text("The next area scan adapts to the map zoom, up to 250 NM. Selecting a flight loads its recorded path back to departure when available.") }
+                    } footer: { Text("Moving or zooming the map refreshes traffic once the map settles. Selecting a flight loads its recorded path back to departure when available.") }
                 }
             }
             .searchable(text: $search, prompt: store.isDemo ? "Model or livery" : "Callsign or registration")

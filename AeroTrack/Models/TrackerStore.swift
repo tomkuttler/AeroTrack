@@ -1,6 +1,42 @@
 import Foundation
 import Observation
 
+struct MapScanRefresh {
+    private(set) var revision = 0
+    private(set) var isMoving = false
+    private var needsRefresh = false
+
+    mutating func moved() {
+        guard !isMoving else { return }
+        revision += 1
+        isMoving = true
+        needsRefresh = false
+    }
+
+    mutating func settled() {
+        guard isMoving else { return }
+        isMoving = false
+        needsRefresh = true
+    }
+
+    mutating func cancel() {
+        guard isMoving || needsRefresh else { return }
+        revision += 1
+        isMoving = false
+        needsRefresh = false
+    }
+
+    func trigger(regularScanIsDue: Bool) -> ScanTrigger? {
+        if isMoving { return nil }
+        if needsRefresh { return .mapSettled }
+        return regularScanIsDue ? .scheduled : nil
+    }
+
+    mutating func attempted(revision: Int) {
+        if self.revision == revision { needsRefresh = false }
+    }
+}
+
 @MainActor @Observable
 final class TrackerStore {
     var tracks: [FlightTrack] = []
@@ -22,6 +58,7 @@ final class TrackerStore {
     var overviewCenter = GeoPoint.frankfurt
     @ObservationIgnored private(set) var scanArea = ScanArea.initial
     private(set) var scanCoverage = ScanArea.initial.coverage
+    private(set) var mapScanRefresh = MapScanRefresh()
     var isLoading = false
     var lastUpdate: Date?
     var nextRequestIn: Int = 0
@@ -68,30 +105,46 @@ final class TrackerStore {
         if scanCoverage != area.coverage { scanCoverage = area.coverage }
     }
 
+    func mapMoved() {
+        if !mapScanRefresh.isMoving { mapScanRefresh.moved() }
+    }
+
+    func mapSettled() { mapScanRefresh.settled() }
+
+    func cancelMapRefresh() {
+        if mapScanRefresh.isMoving || mapScanRefresh.trigger(regularScanIsDue: false) != nil {
+            mapScanRefresh.cancel()
+        }
+    }
+
     func run() async {
         guard !isPreview else { return }
         while !Task.isCancelled {
             if !isDemo {
                 nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
-                if nextRequestIn == 0 {
-                    isLoading = true
-                    let area = scanArea
-                    do {
-                        if let flights = try await service.fetch(area: area, interval: pollingInterval) {
-                            try Task.checkCancellation()
-                            if !isDemo { merge(flights, scannedArea: area, at: .now) }
-                        }
-                    } catch is CancellationError {
-                        isLoading = false
-                        return
-                    } catch {
-                        errorMessage = error.localizedDescription
-                    }
-                    isLoading = false
+                if !Task.isCancelled, !isDemo, let trigger = mapScanRefresh.trigger(regularScanIsDue: nextRequestIn == 0) {
+                    await scan(trigger: trigger)
                     nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
                 }
             }
             do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
+        }
+    }
+
+    private func scan(trigger: ScanTrigger) async {
+        let area = scanArea
+        let revision = mapScanRefresh.revision
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            guard let flights = try await service.fetch(area: area, interval: pollingInterval, trigger: trigger),
+                  !Task.isCancelled, !isDemo, revision == mapScanRefresh.revision else { return }
+            mapScanRefresh.attempted(revision: revision)
+            merge(flights, scannedArea: area, at: .now)
+        } catch {
+            guard !Task.isCancelled, !isDemo, revision == mapScanRefresh.revision else { return }
+            mapScanRefresh.attempted(revision: revision)
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -176,6 +229,7 @@ final class TrackerStore {
 
     func showDemo() {
         if !isDemo {
+            cancelMapRefresh()
             demoEpoch = .now
             modelScale = 6
             isDemo = true

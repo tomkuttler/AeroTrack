@@ -196,6 +196,43 @@ struct FlightTests {
         #expect(reservation7)
     }
 
+    @Test func settledMapScanCanRunEarlyAndRestartsThePollingInterval() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let settledAt = start.addingTimeInterval(2)
+        var budget = RequestBudget(lastAttempt: start)
+
+        let earlyScheduled = budget.reserve(at: settledAt, interval: 5)
+        let mapRefresh = budget.reserve(at: settledAt, interval: 5, trigger: .mapSettled)
+        #expect(!earlyScheduled)
+        #expect(mapRefresh)
+        #expect(budget.lastAttempt == settledAt)
+        let originalSchedule = budget.reserve(at: start.addingTimeInterval(5), interval: 5)
+        let updatedSchedule = budget.reserve(at: settledAt.addingTimeInterval(5), interval: 5)
+        #expect(!originalSchedule)
+        #expect(updatedSchedule)
+    }
+
+    @Test func mapRefreshCoalescesMovementAndDiscardsSupersededAttempts() {
+        var refresh = MapScanRefresh()
+        refresh.moved()
+        let firstRevision = refresh.revision
+        refresh.moved()
+        #expect(refresh.revision == firstRevision)
+        #expect(refresh.trigger(regularScanIsDue: true) == nil)
+
+        refresh.settled()
+        #expect(refresh.trigger(regularScanIsDue: false) == .mapSettled)
+        refresh.moved()
+        refresh.settled()
+        refresh.attempted(revision: firstRevision)
+        #expect(refresh.trigger(regularScanIsDue: true) == .mapSettled)
+
+        refresh.attempted(revision: refresh.revision)
+        refresh.settled()
+        #expect(refresh.trigger(regularScanIsDue: false) == nil)
+        #expect(refresh.trigger(regularScanIsDue: true) == .scheduled)
+    }
+
     @Test func scanRadiusBuffersTheFarthestCornerAndReportsPartialCoverage() {
         let center = GeoPoint.frankfurt
         func corner(_ nauticalMiles: Double) -> GeoPoint {
@@ -431,6 +468,37 @@ struct MapLifecycleTests {
         view.mapView(view.map, regionDidChangeAnimated: false)
         #expect(store.scanCoverage.radius == 250)
         #expect(store.scanCoverage.isPartial)
+    }
+
+    @MainActor @Test func viewportMotionQueuesOneScanAfterTheFinalCameraChange() async throws {
+        let store = TrackerStore()
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.setActive(true)
+        defer { view.setActive(false) }
+        view.applyCameraCommand()
+
+        view.mapViewDidChangeVisibleRegion(view.map)
+        #expect(store.mapScanRefresh.isMoving)
+        #expect(store.mapScanRefresh.trigger(regularScanIsDue: true) == nil)
+        try await Task.sleep(for: .milliseconds(75))
+        let finalCenter = GeoPoint(latitude: 51, longitude: 7)
+        view.map.camera = MKMapCamera(lookingAtCenter: finalCenter.coordinate, fromDistance: 6_000, pitch: 0, heading: 0)
+        view.mapViewDidChangeVisibleRegion(view.map)
+        #expect(store.mapScanRefresh.trigger(regularScanIsDue: true) == nil)
+
+        try await Task.sleep(for: .milliseconds(450))
+        #expect(store.mapScanRefresh.trigger(regularScanIsDue: false) == .mapSettled)
+        #expect(store.mapScanRefresh.revision == 1)
+        #expect(store.scanArea.center.distance(to: finalCenter) < 10)
+        #expect(store.scanCoverage.radius == 10)
+
+        store.cancelMapRefresh()
+        store.isFollowing = true
+        view.mapViewDidChangeVisibleRegion(view.map)
+        #expect(!store.mapScanRefresh.isMoving)
+        #expect(store.mapScanRefresh.trigger(regularScanIsDue: false) == nil)
     }
 }
 

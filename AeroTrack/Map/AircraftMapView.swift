@@ -39,6 +39,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var lastFollowUpdate: CFTimeInterval = 0
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
+    private var isApplyingInitialCamera = false
+    private var lastViewportChange: CFTimeInterval?
+    private var activeViewportGestures: Set<ObjectIdentifier> = []
+    private static let viewportSettleTime: CFTimeInterval = 0.18
     private var trail = FlightTrail()
     private var trailAircraftID: String?
     private var trailSections: [TrailSection] = []
@@ -98,21 +102,31 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         tap.cancelsTouchesInView = false
         tap.delegate = self
         map.addGestureRecognizer(tap)
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
-        pan.cancelsTouchesInView = false
-        pan.delegate = self
-        map.addGestureRecognizer(pan)
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(viewportGestureChanged(_:)))
+        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(viewportGestureChanged(_:)))
+        let rotation = UIRotationGestureRecognizer(target: self, action: #selector(viewportGestureChanged(_:)))
+        let zoomIn = UITapGestureRecognizer(target: self, action: #selector(viewportGestureChanged(_:)))
+        zoomIn.numberOfTapsRequired = 2
+        let zoomOut = UITapGestureRecognizer(target: self, action: #selector(viewportGestureChanged(_:)))
+        zoomOut.numberOfTouchesRequired = 2
+        for gesture in [pan, pinch, rotation, zoomIn, zoomOut] as [UIGestureRecognizer] {
+            gesture.cancelsTouchesInView = false
+            gesture.delegate = self
+            map.addGestureRecognizer(gesture)
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        let resized = !map.bounds.isEmpty && map.bounds.size != bounds.size
         map.frame = bounds
         trailView.frame = bounds
         sceneView.frame = bounds
         hud.frame = bounds
         trailProjectionNeedsUpdate = true
+        if resized { noteViewportMovement() }
     }
 
     func updateTrail(_ trail: FlightTrail, aircraftID: String?, fitRevision: Int) {
@@ -225,6 +239,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             link.add(to: .main, forMode: .common)
             displayLink = link
         } else {
+            lastViewportChange = nil
+            activeViewportGestures.removeAll()
+            store.cancelMapRefresh()
             displayLink?.invalidate()
             displayLink = nil
             displayTarget = nil
@@ -234,6 +251,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     func applyCameraCommand() {
         guard lastRevision != store.cameraRevision else { return }
+        isApplyingInitialCamera = lastRevision == -1
+        defer { isApplyingInitialCamera = false }
         lastRevision = store.cameraRevision
         trailProjectionNeedsUpdate = true
         userMovedMap = false
@@ -272,8 +291,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         guard bounds.width > 0, bounds.height > 0 else { return }
         applyCameraCommand()
         let date = Date.now
+        if let lastViewportChange, activeViewportGestures.isEmpty,
+           link.timestamp - lastViewportChange >= Self.viewportSettleTime {
+            self.lastViewportChange = nil
+            updateScanArea(at: date)
+            store.mapSettled()
+        }
         let tracks = store.renderTracks(at: date)
-        if store.isFollowing, let selected = tracks.first(where: { $0.id == store.selectedID }), link.timestamp - lastFollowUpdate > 1 / 30 {
+        if lastViewportChange == nil, store.isFollowing,
+           let selected = tracks.first(where: { $0.id == store.selectedID }), link.timestamp - lastFollowUpdate > 1 / 30 {
             let pose = selected.pose(at: date)
             let current = map.camera
             let distance = followDistance ?? current.centerCoordinateDistance
@@ -395,8 +421,25 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
     }
 
-    @objc private func panned(_ recognizer: UIPanGestureRecognizer) {
-        if recognizer.state == .began { userMovedMap = true; store.isFollowing = false; followDistance = nil }
+    @objc private func viewportGestureChanged(_ recognizer: UIGestureRecognizer) {
+        let id = ObjectIdentifier(recognizer)
+        switch recognizer.state {
+        case .began, .changed:
+            activeViewportGestures.insert(id)
+            if recognizer is UIPanGestureRecognizer, recognizer.state == .began {
+                userMovedMap = true
+                store.isFollowing = false
+                followDistance = nil
+            }
+            noteViewportMovement()
+        case .ended:
+            activeViewportGestures.remove(id)
+            noteViewportMovement()
+        case .cancelled, .failed:
+            if activeViewportGestures.remove(id) != nil { noteViewportMovement() }
+        default:
+            break
+        }
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
@@ -408,10 +451,18 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             if userMovedMap { store.overviewCenter = GeoPoint(mapView.centerCoordinate) }
             updateScanArea(at: .now)
         }
+        if lastViewportChange != nil { noteViewportMovement() }
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
         trailProjectionNeedsUpdate = true
+        if !store.isFollowing || lastViewportChange != nil { noteViewportMovement() }
+    }
+
+    private func noteViewportMovement() {
+        guard displayLink != nil, !store.isDemo, !isApplyingInitialCamera else { return }
+        lastViewportChange = CACurrentMediaTime()
+        store.mapMoved()
     }
 
     private func updateScanArea(at date: Date) {
