@@ -65,7 +65,7 @@ struct ContentView: View {
             }
             HStack(spacing: 7) {
                 Circle().fill(store.isDemo ? .orange : TrackerTheme.accent).frame(width: 5, height: 5)
-                Text(store.isDemo ? "DEMO AIRSPACE" : "ADSB.LOL · 100 NM SCAN")
+                scanLabel
                     .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1)
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -76,6 +76,13 @@ struct ContentView: View {
         }
         .padding(17).background(TrackerTheme.panel, in: .rect(cornerRadius: 23))
         .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.08)))
+    }
+
+    private var scanLabel: Text {
+        if store.isDemo { return Text("DEMO AIRSPACE") }
+        let coverage = store.scanCoverage
+        if coverage.isPartial { return Text("\(coverage.radius) NM SCAN · PARTIAL COVERAGE") }
+        return Text("ADSB.LOL · \(coverage.radius) NM SCAN")
     }
 
     private var emptyInspector: some View {

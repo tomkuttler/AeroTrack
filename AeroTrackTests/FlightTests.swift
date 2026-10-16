@@ -196,6 +196,41 @@ struct FlightTests {
         #expect(reservation7)
     }
 
+    @Test func scanRadiusBuffersTheFarthestCornerAndReportsPartialCoverage() {
+        let center = GeoPoint.frankfurt
+        func corner(_ nauticalMiles: Double) -> GeoPoint {
+            center.destination(meters: nauticalMiles * 1_852, bearing: 45)
+        }
+        #expect(ScanArea(center: center, corners: [corner(2)]).coverage.radius == 10)
+        #expect(ScanArea(center: center, corners: [corner(40), corner(70)]).coverage.radius == 81)
+
+        let bufferedAtLimit = ScanArea(center: center, corners: [corner(240)])
+        #expect(bufferedAtLimit.coverage.radius == 250)
+        #expect(!bufferedAtLimit.coverage.isPartial)
+        let widerThanLimit = ScanArea(center: center, corners: [corner(260)])
+        #expect(widerThanLimit.coverage.radius == 250)
+        #expect(widerThanLimit.coverage.isPartial)
+        #expect(ScanArea(center: center, corners: [center], spansWorld: true).coverage.isPartial)
+    }
+
+    @Test func scanCanPrioritizeAnAircraftOutsideTheCameraTarget() {
+        let center = GeoPoint.frankfurt
+        let aircraft = center.destination(meters: 300 * 1_852, bearing: 90)
+        let earlierFix = aircraft.destination(meters: 6 * 1_852, bearing: 270)
+        let scan = ScanArea(center: center, corners: [center], keeping: [aircraft, earlierFix])
+        #expect(scan.center == aircraft)
+        #expect(scan.contains(aircraft) && scan.contains(earlierFix))
+        #expect(scan.coverage.isPartial)
+    }
+
+    @Test func scanRadiusUsesShortDistancesAcrossTheAntimeridian() {
+        let center = GeoPoint(latitude: 0, longitude: 179.9)
+        let corner = GeoPoint(latitude: 0, longitude: -179.6)
+        let scan = ScanArea(center: center, corners: [corner])
+        #expect(scan.coverage.radius == 35)
+        #expect(!scan.coverage.isPartial)
+    }
+
     @Test func changingPollingIntervalReusesTheLastRequestTimestamp() {
         let start = Date(timeIntervalSince1970: 1000)
         var budget = RequestBudget(lastAttempt: start)
@@ -372,10 +407,30 @@ struct MapLifecycleTests {
         view.setActive(true)
         defer { view.setActive(false) }
         try await Task.sleep(for: .seconds(1))
-        #expect(abs(store.queryCenter.latitude - GeoPoint.frankfurt.latitude) < 0.001)
-        #expect(abs(store.queryCenter.longitude - GeoPoint.frankfurt.longitude) < 0.001)
+        #expect(abs(store.scanArea.center.latitude - GeoPoint.frankfurt.latitude) < 0.001)
+        #expect(abs(store.scanArea.center.longitude - GeoPoint.frankfurt.longitude) < 0.001)
         #expect(abs(view.map.camera.centerCoordinate.latitude - GeoPoint.frankfurt.latitude) < 0.001)
         #expect(abs(view.map.camera.centerCoordinate.longitude - GeoPoint.frankfurt.longitude) < 0.001)
+    }
+
+    @MainActor @Test func zoomingUpdatesTheScheduledScanArea() {
+        let store = TrackerStore()
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+        let center = GeoPoint(latitude: 51, longitude: 7)
+
+        view.map.camera = MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: 6_000, pitch: 0, heading: 0)
+        view.mapView(view.map, regionDidChangeAnimated: false)
+        #expect(store.scanCoverage.radius == 10)
+        #expect(!store.scanCoverage.isPartial)
+        #expect(store.scanArea.center.distance(to: center) < 10)
+
+        view.map.camera = MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: 3_000_000, pitch: 0, heading: 0)
+        view.mapView(view.map, regionDidChangeAnimated: false)
+        #expect(store.scanCoverage.radius == 250)
+        #expect(store.scanCoverage.isPartial)
     }
 }
 

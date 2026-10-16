@@ -19,7 +19,9 @@ final class TrackerStore {
     let isPreview: Bool
     var cameraDistance: Double = 180_000
     var cameraRevision = 0
-    var queryCenter = GeoPoint.frankfurt
+    var overviewCenter = GeoPoint.frankfurt
+    @ObservationIgnored private(set) var scanArea = ScanArea.initial
+    private(set) var scanCoverage = ScanArea.initial.coverage
     var isLoading = false
     var lastUpdate: Date?
     var nextRequestIn: Int = 0
@@ -61,6 +63,11 @@ final class TrackerStore {
         return tracks.filter { date.timeIntervalSince($0.flight.observedAt) < 120 }
     }
 
+    func updateScanArea(_ area: ScanArea) {
+        scanArea = area
+        if scanCoverage != area.coverage { scanCoverage = area.coverage }
+    }
+
     func run() async {
         guard !isPreview else { return }
         while !Task.isCancelled {
@@ -68,10 +75,11 @@ final class TrackerStore {
                 nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
                 if nextRequestIn == 0 {
                     isLoading = true
+                    let area = scanArea
                     do {
-                        if let flights = try await service.fetch(around: queryCenter, interval: pollingInterval) {
+                        if let flights = try await service.fetch(area: area, interval: pollingInterval) {
                             try Task.checkCancellation()
-                            if !isDemo { merge(flights, at: .now) }
+                            if !isDemo { merge(flights, scannedArea: area, at: .now) }
                         }
                     } catch is CancellationError {
                         isLoading = false
@@ -87,24 +95,33 @@ final class TrackerStore {
         }
     }
 
-    private func merge(_ flights: [Flight], at date: Date) {
+    private func merge(_ flights: [Flight], scannedArea: ScanArea, at date: Date) {
         let previous = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
         let unique = Dictionary(flights.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
-        tracks = unique.values.map { flight in
+        var updated = unique.values.map { flight in
             FlightTrack(flight: flight, correctionFrom: previous[flight.id]?.pose(at: date), receivedAt: date, correctionDuration: correctionDuration)
-        }.sorted { $0.flight.callsign < $1.flight.callsign }
-        lastUpdate = date
-        errorMessage = nil
+        }
         if let selectedID {
             if let flight = unique[selectedID] {
                 let transition = previous[selectedID].map { _ in
                     FlightTrail.Transition(startedAt: date, duration: correctionDuration)
                 }
                 selectedTrail.append(flight, transition: transition)
+            } else if let last = previous[selectedID], date.timeIntervalSince(last.flight.observedAt) < 120 {
+                let position = last.pose(at: date).position
+                if !scannedArea.contains(position), isFollowing || scanArea.contains(position) {
+                    // An in-flight scan may still cover the viewport from before the camera moved.
+                    updated.append(last)
+                } else {
+                    deselect()
+                }
             } else {
                 deselect()
             }
         }
+        tracks = updated.sorted { $0.flight.callsign < $1.flight.callsign }
+        lastUpdate = date
+        errorMessage = nil
     }
 
     func select(_ id: String) {
@@ -152,7 +169,8 @@ final class TrackerStore {
     func toggleDemo() {
         guard isDemo else { showDemo(); return }
         isDemo = false
-        queryCenter = .frankfurt
+        overviewCenter = .frankfurt
+        updateScanArea(.initial)
         overview()
     }
 
@@ -162,7 +180,7 @@ final class TrackerStore {
             modelScale = 6
             isDemo = true
         }
-        queryCenter = .frankfurt
+        overviewCenter = .frankfurt
         overview()
     }
 

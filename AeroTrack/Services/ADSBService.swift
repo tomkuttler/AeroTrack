@@ -1,5 +1,42 @@
 import Foundation
 
+struct ScanArea: Sendable {
+    struct Coverage: Equatable, Sendable {
+        let radius: Int // Nautical miles.
+        let isPartial: Bool
+    }
+
+    static let minimumRadius = 10
+    static let maximumRadius = 250
+    private static let metersPerNauticalMile = 1_852.0
+    static let initial = ScanArea(center: .frankfurt, coverage: Coverage(radius: 100, isPartial: false))
+
+    let center: GeoPoint
+    let coverage: Coverage
+
+    private init(center: GeoPoint, coverage: Coverage) {
+        self.center = center
+        self.coverage = coverage
+    }
+
+    init(center: GeoPoint, corners: [GeoPoint], keeping aircraft: [GeoPoint] = [], spansWorld: Bool = false) {
+        let limit = Double(Self.maximumRadius) * Self.metersPerNauticalMile
+        // On very wide, tilted maps the aircraft can lie beyond the camera's ground target.
+        let queryCenter = aircraft.first { center.distance(to: $0) > limit } ?? center
+        let visibleDistance = corners.map { queryCenter.distance(to: $0) }.max() ?? 0
+        let aircraftDistance = aircraft.map { queryCenter.distance(to: $0) }.max() ?? 0
+        let bufferedDistance = max(visibleDistance, aircraftDistance) * 1.15
+        let radius = Int(min(Double(Self.maximumRadius),
+                             max(Double(Self.minimumRadius), ceil(bufferedDistance / Self.metersPerNauticalMile))))
+        self.init(center: queryCenter, coverage: Coverage(radius: spansWorld ? Self.maximumRadius : radius,
+                                                         isPartial: spansWorld || visibleDistance > limit))
+    }
+
+    func contains(_ position: GeoPoint) -> Bool {
+        center.distance(to: position) <= Double(coverage.radius) * Self.metersPerNauticalMile
+    }
+}
+
 enum PollingInterval {
     static let range: ClosedRange<Double> = 1...60
     static let recommended: TimeInterval = 5
@@ -70,16 +107,16 @@ actor ADSBService {
         return max(monotonic, budget.remaining(at: .now, interval: interval))
     }
 
-    func fetch(around point: GeoPoint, interval: TimeInterval) async throws -> [Flight]? {
+    func fetch(area: ScanArea, interval: TimeInterval) async throws -> [Flight]? {
         guard !inFlight, secondsUntilNextRequest(interval: interval) <= 0, budget.reserve(at: .now, interval: interval) else { return nil }
         // Persist BEFORE suspension, so cancellation, failure, relaunch and rapid taps cannot bypass it.
         UserDefaults.standard.set(budget.lastAttempt!.timeIntervalSince1970, forKey: Self.attemptKey)
         lastMonotonicAttempt = .now
         inFlight = true
         defer { inFlight = false }
-        let lat = point.latitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
-        let lon = point.longitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
-        let url = URL(string: "https://api.adsb.lol/v2/lat/\(lat)/lon/\(lon)/dist/100")!
+        let lat = area.center.latitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
+        let lon = area.center.longitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
+        let url = URL(string: "https://api.adsb.lol/v2/lat/\(lat)/lon/\(lon)/dist/\(area.coverage.radius)")!
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)

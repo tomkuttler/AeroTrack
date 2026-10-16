@@ -14,6 +14,14 @@ struct GeoPoint: Sendable, Equatable {
         return GeoPoint(latitude: nextLat.degrees, longitude: (nextLon.degrees + 540).truncatingRemainder(dividingBy: 360) - 180)
     }
 
+    func distance(to point: GeoPoint) -> Double {
+        let halfLatitude = sin((point.latitude - latitude).radians / 2)
+        let halfLongitude = sin(longitude.angleDelta(to: point.longitude).radians / 2)
+        let a = halfLatitude * halfLatitude
+            + cos(latitude.radians) * cos(point.latitude.radians) * halfLongitude * halfLongitude
+        return 2 * 6_371_000 * asin(sqrt(min(1, max(0, a))))
+    }
+
     static let frankfurt = GeoPoint(latitude: 50.05, longitude: 8.57)
 }
 

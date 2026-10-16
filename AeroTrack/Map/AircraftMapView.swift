@@ -252,7 +252,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             // Account for the demo altitude and leave room below the last row for labels.
             let center = demoOverview
                 ? GeoPoint.frankfurt.destination(meters: DemoFlights.referenceAltitude * tan(Double(pitch).radians) - 900, bearing: 0)
-                : store.queryCenter
+                : store.overviewCenter
             let distance = demoOverview ? 32_000.0 : 180_000
             map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
@@ -287,6 +287,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         trailView.lineWidth = AircraftTrailView.lineWidth(cameraDistance: distance)
         if link.timestamp > nextStatusUpdate {
             if abs(store.cameraDistance - distance) > 50 { store.cameraDistance = distance }
+            updateScanArea(at: date)
             nextStatusUpdate = link.timestamp + 0.3
         }
         let origin = MKMapPoint(map.camera.centerCoordinate)
@@ -401,12 +402,51 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
 
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
-        if userMovedMap, !store.isFollowing { store.queryCenter = GeoPoint(latitude: mapView.centerCoordinate.latitude, longitude: mapView.centerCoordinate.longitude) }
-        if store.isFollowing { followDistance = mapView.camera.centerCoordinateDistance }
+        if store.isFollowing {
+            followDistance = mapView.camera.centerCoordinateDistance
+        } else {
+            if userMovedMap { store.overviewCenter = GeoPoint(mapView.centerCoordinate) }
+            updateScanArea(at: .now)
+        }
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
         trailProjectionNeedsUpdate = true
+    }
+
+    private func updateScanArea(at date: Date) {
+        guard !store.isDemo, !map.bounds.isEmpty, CLLocationCoordinate2DIsValid(map.centerCoordinate) else { return }
+        let rect = map.visibleMapRect
+        let world = MKMapRect.world
+        guard !rect.isNull, !rect.isEmpty, rect.width.isFinite, rect.height.isFinite else { return }
+
+        let screen = map.bounds
+        var corners = [
+            CGPoint(x: screen.minX, y: screen.minY),
+            CGPoint(x: screen.maxX, y: screen.minY),
+            CGPoint(x: screen.minX, y: screen.maxY),
+            CGPoint(x: screen.maxX, y: screen.maxY)
+        ].map { map.convert($0, toCoordinateFrom: map) }
+        if !corners.allSatisfy(CLLocationCoordinate2DIsValid) {
+            // A corner can point above the ground when the map is tilted.
+            corners = [rect.minX, rect.maxX].flatMap { x in
+                let wrappedX = x - floor(x / world.width) * world.width
+                return [rect.minY, rect.maxY].map { y in
+                    MKMapPoint(x: wrappedX, y: min(world.maxY, max(world.minY, y))).coordinate
+                }
+            }
+        }
+        guard corners.allSatisfy(CLLocationCoordinate2DIsValid) else { return }
+
+        var aircraft: [GeoPoint] = []
+        if let selected = store.selected {
+            let position = selected.pose(at: date).position
+            if store.isFollowing || screen.contains(map.convert(position.coordinate, toPointTo: map)) {
+                aircraft = [position, selected.flight.position]
+            }
+        }
+        store.updateScanArea(ScanArea(center: GeoPoint(map.centerCoordinate), corners: corners.map(GeoPoint.init),
+                                     keeping: aircraft, spansWorld: rect.width >= world.width / 2))
     }
 
     @MainActor private final class DisplayTarget: NSObject {
@@ -417,6 +457,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 }
 
 extension GeoPoint {
+    init(_ coordinate: CLLocationCoordinate2D) {
+        self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    }
+
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
 }
 

@@ -20,7 +20,7 @@ In a debug build, open **Display → Debug → Aircraft and Liveries**. You can 
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
 5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
 6. Use **Try demo** to see the model grid. Each row is one airframe, the left column is generic/White, and the next columns show Air Dolomiti, Austrian, Brussels Airlines, Discover Airlines, Edelweiss, Eurowings, ITA Airways, Lufthansa, Lufthansa Cargo, Lufthansa City, and SWISS. Missing liveries leave empty cells. Live flights use White paint on supported aircraft.
-7. Choose **Use live flight data** in Display to return to adsb.lol. The initial area is Frankfurt. Panning changes the center for the next scheduled 100 NM scan.
+7. Choose **Use live flight data** in Display to return to adsb.lol. The map starts near Frankfurt. Pan or zoom to change the area covered by the next scheduled scan.
 
 The Debug launch argument `--demo` opens the full lineup. Add `--<airframe-id-in-lowercase>-<livery-id>` to focus one variant, such as `--b747-400-lufthansa`. [Adding aircraft liveries](LIVERIES.md) lists the airframe IDs. `ContentView.swift` also provides named Xcode previews.
 
@@ -50,7 +50,9 @@ As an engineering starting point, use **5 seconds** for live tracking, compare *
 
 ## API budget
 
-Live area scans use `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/100`. The service reserves a scan slot **before** starting network work. It counts failures and cancellation, checks both a monotonic interval and wall time, and persists the attempt timestamp across relaunches. Region changes, selecting aircraft, switching modes and returning from the background do not bypass the scan interval. The live update slider ranges from 1 to 60 seconds (default 5 seconds), persists across launches, and reuses the last attempt timestamp when changed. There is no manual scan refresh or automatic immediate retry. Map tiles are supplied independently by MapKit.
+Live area scans use `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{radius}`. AeroTrack adds a 15% buffer to the visible map radius and clamps the scan to 10–250 nautical miles. The header shows partial coverage when the view extends beyond the 250 NM limit. The scan includes the followed aircraft even when the tilted camera looks ahead of it.
+
+The service reserves a scan slot **before** starting network work. It counts failures and cancellation, checks both a monotonic interval and wall time, and persists the attempt timestamp across relaunches. Region changes, selecting aircraft, switching modes and returning from the background do not bypass the scan interval. The live update slider ranges from 1 to 60 seconds (default 5 seconds), persists across launches, and reuses the last attempt timestamp when changed. There is no manual scan refresh or automatic immediate retry. Map tiles are supplied independently by MapKit.
 
 Selecting a live aircraft loads its full trace from `https://api.adsb.lol/1/trace/full/{icao_hex}` and fills in newer positions from the recent trace when needed. AeroTrack draws the current leg, including any departure positions the feed recorded. The app caches trace responses for one minute and serializes trace requests with area scans. The recorded trail runs from blue at ground level through turquoise to gold at 40,000 ft and above. Gray marks missing altitude. The trail follows the aircraft’s smoothed position between reports and gets thinner as you zoom out. Tap **Fit path** to zoom out to the available trail in 2D.
 
