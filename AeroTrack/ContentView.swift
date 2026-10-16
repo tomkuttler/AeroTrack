@@ -27,7 +27,7 @@ struct ContentView: View {
                             .frame(minHeight: 44)
                             .background(TrackerTheme.panel, in: .rect(cornerRadius: 14))
                     } else if !store.isDemo {
-                        ScanIndicator(activity: store.scanActivity, hasError: store.errorMessage != nil)
+                        ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage)
                     }
                     Spacer()
                     let controls = store.isDemoOverview ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
@@ -122,10 +122,40 @@ struct ContentView: View {
 
 private struct ScanIndicator: View {
     let activity: ScanActivity
-    let hasError: Bool
+    let errorMessage: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var alertMessage: String?
+
+    private var visibleError: String? { activity.isFetching ? nil : errorMessage }
+
+    private var showsErrorAlert: Binding<Bool> {
+        Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })
+    }
 
     var body: some View {
+        ZStack(alignment: .topLeading) {
+            indicator
+                .accessibilityHidden(visibleError != nil)
+                .allowsHitTesting(false)
+            if let visibleError {
+                Button {
+                    alertMessage = visibleError
+                } label: {
+                    Color.clear.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show scan error")
+            }
+        }
+        .frame(width: 44, height: 44, alignment: .topLeading)
+        .alert("Unable to refresh flights", isPresented: showsErrorAlert, presenting: alertMessage) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
+    }
+
+    private var indicator: some View {
         Group {
             if reduceMotion {
                 dot(progress: 1)
@@ -147,7 +177,7 @@ private struct ScanIndicator: View {
     }
 
     private func dot(progress: Double) -> some View {
-        let color: Color = if hasError && !activity.isFetching {
+        let color: Color = if visibleError != nil {
             .red
         } else if activity.isFetching || progress < 1 {
             .green
@@ -167,7 +197,6 @@ private struct ScanIndicator: View {
 
     private var accessibilityStatus: Text {
         if activity.isFetching { return Text("Fetching aircraft") }
-        if hasError { return Text("Last scan failed") }
         return Text("Waiting for the next scan")
     }
 }
