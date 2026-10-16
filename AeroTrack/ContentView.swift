@@ -41,7 +41,6 @@ struct ContentView: View {
                 if let selected {
                     FlightInspector(track: selected, store: store, hasFlightTrail: !trail.segments.isEmpty)
                 }
-                else if !store.isDemo { emptyInspector }
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 8)
         }
@@ -86,28 +85,6 @@ struct ContentView: View {
         guard let coverage = store.scanCoverage else { return Text("ADSB.LOL") }
         if coverage.isPartial { return Text("\(coverage.radius) NM SCAN · PARTIAL COVERAGE") }
         return Text("ADSB.LOL · \(coverage.radius) NM SCAN")
-    }
-
-    private var emptyInspector: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label("AIRSPACE EXPLORER", systemImage: "scope")
-                .font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(1.3).foregroundStyle(TrackerTheme.accent)
-            Text("Choose an aircraft").font(.system(size: 24, weight: .semibold, design: .rounded))
-            Text(store.errorMessage == nil ? "Tap a plane or browse nearby flights. Follow it to explore heading, bank and climb in 3D." : "Flight data is unavailable. The next attempt follows your selected update interval. You can explore the offline demo now.")
-                .font(.subheadline).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) {
-                Button { store.showFlights = true } label: {
-                    Label("Flights", systemImage: "airplane").frame(maxWidth: .infinity).padding(.vertical, 13)
-                }
-                .font(.subheadline.bold()).foregroundStyle(TrackerTheme.ink)
-                .background(TrackerTheme.accent, in: .rect(cornerRadius: 13))
-                Button(action: store.toggleDemo) {
-                    Label(store.isDemo ? "Live data" : "Try demo", systemImage: store.isDemo ? "antenna.radiowaves.left.and.right" : "play.fill")
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                }
-                .font(.subheadline.bold()).background(.white.opacity(0.08), in: .rect(cornerRadius: 13))
-            }
-        }.padding(20).background(TrackerTheme.panel, in: .rect(cornerRadius: 25))
     }
 
     private func mapButton(_ text: String?, symbol: String?, accessibility: String, action: @escaping () -> Void) -> some View {

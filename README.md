@@ -14,12 +14,12 @@ In a debug build, open **Display → Debug → Aircraft and Liveries**. You can 
 
 ## Try the orientation test
 
-1. Tap **Try demo**, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
+1. Choose **Show all demo aircraft** in Display, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
 2. Select an aircraft on the map or in **Flights** to follow it. Rotate the map, switch between 2D and 3D, and inspect its climb, heading and bank.
 3. Open **Display** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
 5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
-6. Use **Try demo** to see the model grid. Each row is one airframe, the left column is generic/White, and the next columns show Air Dolomiti, Austrian, Brussels Airlines, Discover Airlines, Edelweiss, Eurowings, ITA Airways, Lufthansa, Lufthansa Cargo, Lufthansa City, and SWISS. Missing liveries leave empty cells. Live flights use White paint on supported aircraft.
+6. In the demo grid, each row is one airframe, the left column is generic/White, and the next columns show Air Dolomiti, Austrian, Brussels Airlines, Discover Airlines, Edelweiss, Eurowings, ITA Airways, Lufthansa, Lufthansa Cargo, Lufthansa City, and SWISS. Missing liveries leave empty cells. Live flights use White paint on supported aircraft.
 7. Choose **Use live flight data** in Display to return to adsb.lol. The map starts near Frankfurt. After a pan or zoom settles, the app refreshes traffic for the new area.
 
 The Debug launch argument `--demo` opens the full lineup. Add `--<airframe-id-in-lowercase>-<livery-id>` to focus one variant, such as `--b747-400-lufthansa`. [Adding aircraft liveries](LIVERIES.md) lists the airframe IDs. `ContentView.swift` also provides named Xcode previews.
