@@ -212,6 +212,30 @@ struct FlightTests {
         #expect(updatedSchedule)
     }
 
+    @Test func scanPulseSurvivesFastCompletionAndNearbyScans() {
+        let start = ContinuousClock.now
+        let first = UUID()
+        let second = UUID()
+        var activity = ScanActivity()
+        #expect(activity.pulseStartedAt == nil)
+
+        activity.start(first, at: start)
+        activity.finish(second)
+        #expect(activity.isFetching)
+        activity.finish(first)
+        #expect(!activity.isFetching)
+        #expect(activity.pulseStartedAt == start)
+
+        activity.start(second, at: start + .milliseconds(300))
+        #expect(activity.isFetching)
+        #expect(activity.pulseStartedAt == start)
+        activity.finish(second)
+
+        let nextPulse = start + .seconds(ScanActivity.pulseDuration)
+        activity.start(UUID(), at: nextPulse)
+        #expect(activity.pulseStartedAt == nextPulse)
+    }
+
     @Test func mapRefreshCoalescesMovementAndDiscardsSupersededAttempts() {
         var refresh = MapScanRefresh()
         refresh.moved()
@@ -444,30 +468,35 @@ struct MapLifecycleTests {
         view.setActive(true)
         defer { view.setActive(false) }
         try await Task.sleep(for: .seconds(1))
-        #expect(abs(store.scanArea.center.latitude - GeoPoint.frankfurt.latitude) < 0.001)
-        #expect(abs(store.scanArea.center.longitude - GeoPoint.frankfurt.longitude) < 0.001)
+        let scanArea = try #require(store.scanArea)
+        #expect(abs(scanArea.center.latitude - GeoPoint.frankfurt.latitude) < 0.001)
+        #expect(abs(scanArea.center.longitude - GeoPoint.frankfurt.longitude) < 0.001)
         #expect(abs(view.map.camera.centerCoordinate.latitude - GeoPoint.frankfurt.latitude) < 0.001)
         #expect(abs(view.map.camera.centerCoordinate.longitude - GeoPoint.frankfurt.longitude) < 0.001)
     }
 
-    @MainActor @Test func zoomingUpdatesTheScheduledScanArea() {
+    @MainActor @Test func scanAreaWaitsForTheCameraAndThenTracksZoom() throws {
         let store = TrackerStore()
         let view = AircraftMapContainer(store: store)
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         view.layoutIfNeeded()
+        view.mapView(view.map, regionDidChangeAnimated: false)
+        #expect(store.scanArea == nil)
+        #expect(store.scanCoverage == nil)
         view.applyCameraCommand()
         let center = GeoPoint(latitude: 51, longitude: 7)
 
         view.map.camera = MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: 6_000, pitch: 0, heading: 0)
         view.mapView(view.map, regionDidChangeAnimated: false)
-        #expect(store.scanCoverage.radius == 10)
-        #expect(!store.scanCoverage.isPartial)
-        #expect(store.scanArea.center.distance(to: center) < 10)
+        let firstArea = try #require(store.scanArea)
+        #expect(firstArea.coverage.radius == 10)
+        #expect(!firstArea.coverage.isPartial)
+        #expect(firstArea.center.distance(to: center) < 10)
 
         view.map.camera = MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: 3_000_000, pitch: 0, heading: 0)
         view.mapView(view.map, regionDidChangeAnimated: false)
-        #expect(store.scanCoverage.radius == 250)
-        #expect(store.scanCoverage.isPartial)
+        #expect(store.scanCoverage?.radius == 250)
+        #expect(store.scanCoverage?.isPartial == true)
     }
 
     @MainActor @Test func viewportMotionQueuesOneScanAfterTheFinalCameraChange() async throws {
@@ -491,8 +520,9 @@ struct MapLifecycleTests {
         try await Task.sleep(for: .milliseconds(450))
         #expect(store.mapScanRefresh.trigger(regularScanIsDue: false) == .mapSettled)
         #expect(store.mapScanRefresh.revision == 1)
-        #expect(store.scanArea.center.distance(to: finalCenter) < 10)
-        #expect(store.scanCoverage.radius == 10)
+        let scanArea = try #require(store.scanArea)
+        #expect(scanArea.center.distance(to: finalCenter) < 10)
+        #expect(scanArea.coverage.radius == 10)
 
         store.cancelMapRefresh()
         store.isFollowing = true

@@ -20,16 +20,21 @@ struct ContentView: View {
             VStack(spacing: 14) {
                 header
                 HStack(alignment: .top) {
-                    Label(store.modelsVisible ? "3D AIRCRAFT" : "ICON VIEW · ZOOM FOR 3D", systemImage: store.modelsVisible ? "cube" : "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .padding(.horizontal, 12).padding(.vertical, 9)
-                        .background(TrackerTheme.panel, in: Capsule())
+                    if store.isDemoOverview {
+                        Button("Live data", systemImage: "antenna.radiowaves.left.and.right", action: store.toggleDemo)
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(TrackerTheme.panel, in: .rect(cornerRadius: 14))
+                    } else if !store.isDemo {
+                        ScanIndicator(activity: store.scanActivity, hasError: store.errorMessage != nil)
+                    }
                     Spacer()
                     let controls = store.isDemoOverview ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
                     controls {
                         mapButton(store.is3D ? "3D" : "2D", symbol: nil, accessibility: "Toggle map perspective", action: store.toggle3D)
                         mapButton(nil, symbol: "arrow.up.left.and.arrow.down.right", accessibility: "Show airspace overview", action: store.overview)
-                        mapButton(nil, symbol: "slider.horizontal.3", accessibility: "Model display settings") { store.showSettings = true }
+                        mapButton(nil, symbol: "slider.horizontal.3", accessibility: "Display settings") { store.showSettings = true }
                     }
                 }
                 Spacer(minLength: 8)
@@ -37,7 +42,6 @@ struct ContentView: View {
                     FlightInspector(track: selected, store: store, hasFlightTrail: !trail.segments.isEmpty)
                 }
                 else if !store.isDemo { emptyInspector }
-                footer
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 8)
         }
@@ -46,7 +50,6 @@ struct ContentView: View {
         .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
         .sheet(isPresented: $store.showFlights) { FlightList(store: store) }
         .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
-        .sheet(isPresented: $store.showHelp) { PrototypeInfo(pollingInterval: store.pollingInterval) }
     }
 
     private var header: some View {
@@ -80,19 +83,15 @@ struct ContentView: View {
 
     private var scanLabel: Text {
         if store.isDemo { return Text("DEMO AIRSPACE") }
-        let coverage = store.scanCoverage
+        guard let coverage = store.scanCoverage else { return Text("ADSB.LOL") }
         if coverage.isPartial { return Text("\(coverage.radius) NM SCAN · PARTIAL COVERAGE") }
         return Text("ADSB.LOL · \(coverage.radius) NM SCAN")
     }
 
     private var emptyInspector: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("AIRSPACE EXPLORER", systemImage: "scope")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(1.3).foregroundStyle(TrackerTheme.accent)
-                Spacer()
-                if store.isLoading { ProgressView().controlSize(.small) }
-            }
+            Label("AIRSPACE EXPLORER", systemImage: "scope")
+                .font(.system(size: 10, weight: .bold, design: .monospaced)).tracking(1.3).foregroundStyle(TrackerTheme.accent)
             Text("Choose an aircraft").font(.system(size: 24, weight: .semibold, design: .rounded))
             Text(store.errorMessage == nil ? "Tap a plane or browse nearby flights. Follow it to explore heading, bank and climb in 3D." : "Flight data is unavailable. The next attempt follows your selected update interval. You can explore the offline demo now.")
                 .font(.subheadline).foregroundStyle(.white.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
@@ -111,27 +110,6 @@ struct ContentView: View {
         }.padding(20).background(TrackerTheme.panel, in: .rect(cornerRadius: 25))
     }
 
-    private var footer: some View {
-        HStack {
-            HStack(spacing: 5) {
-                Image(systemName: store.isDemo ? "play.circle" : "clock")
-                if store.isDemo { Text("Synthetic telemetry · no API calls") }
-                else if store.mapScanRefresh.isMoving { Text("Scan when map settles") }
-                else if store.isLoading { Text("Receiving flight data…") }
-                else { Text("Next scan \(store.nextRequestIn)s · motion predicted") }
-            }.font(.system(size: 9, weight: .medium, design: .monospaced))
-            Spacer(minLength: 3)
-            if store.isDemoOverview {
-                Button("Live data", action: store.toggleDemo)
-                    .font(.caption.bold())
-            }
-            Button { store.showHelp = true } label: { Image(systemName: "info.circle").font(.system(size: 15)) }
-                .accessibilityLabel("About telemetry and estimates")
-        }
-        .foregroundStyle(.white.opacity(0.75)).padding(.horizontal, 12).padding(.vertical, 9)
-        .background(TrackerTheme.panel, in: Capsule())
-    }
-
     private func mapButton(_ text: String?, symbol: String?, accessibility: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Group {
@@ -139,6 +117,58 @@ struct ContentView: View {
                 else if let symbol { Image(systemName: symbol).font(.system(size: 17, weight: .medium)) }
             }.frame(width: 44, height: 44)
         }.background(TrackerTheme.panel, in: .rect(cornerRadius: 14)).accessibilityLabel(accessibility)
+    }
+}
+
+private struct ScanIndicator: View {
+    let activity: ScanActivity
+    let hasError: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                dot(progress: 1)
+            } else {
+                KeyframeAnimator(initialValue: 1.0, trigger: activity.pulseStartedAt) { progress in
+                    dot(progress: progress)
+                } keyframes: { progress in
+                    let start = progress < 1 ? progress : 0
+                    MoveKeyframe(start)
+                    LinearKeyframe(1.0, duration: (1 - start) * ScanActivity.pulseDuration)
+                }
+            }
+        }
+        .frame(width: 24, height: 24)
+        .background(TrackerTheme.panel, in: Circle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Flight data")
+        .accessibilityValue(accessibilityStatus)
+    }
+
+    private func dot(progress: Double) -> some View {
+        let color: Color = if hasError && !activity.isFetching {
+            .red
+        } else if activity.isFetching || progress < 1 {
+            .green
+        } else {
+            .white.opacity(0.42)
+        }
+        let remaining = 1 - progress
+        return ZStack {
+            Circle()
+                .fill(color)
+                .scaleEffect(1 + 1.5 * (1 - remaining * remaining))
+                .opacity(0.5 * remaining)
+            Circle().fill(color)
+        }
+        .frame(width: 8, height: 8)
+    }
+
+    private var accessibilityStatus: Text {
+        if activity.isFetching { return Text("Fetching aircraft") }
+        if hasError { return Text("Last scan failed") }
+        return Text("Waiting for the next scan")
     }
 }
 

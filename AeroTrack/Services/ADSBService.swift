@@ -9,15 +9,8 @@ struct ScanArea: Sendable {
     static let minimumRadius = 10
     static let maximumRadius = 250
     private static let metersPerNauticalMile = 1_852.0
-    static let initial = ScanArea(center: .frankfurt, coverage: Coverage(radius: 100, isPartial: false))
-
     let center: GeoPoint
     let coverage: Coverage
-
-    private init(center: GeoPoint, coverage: Coverage) {
-        self.center = center
-        self.coverage = coverage
-    }
 
     init(center: GeoPoint, corners: [GeoPoint], keeping aircraft: [GeoPoint] = [], spansWorld: Bool = false) {
         let limit = Double(Self.maximumRadius) * Self.metersPerNauticalMile
@@ -28,8 +21,9 @@ struct ScanArea: Sendable {
         let bufferedDistance = max(visibleDistance, aircraftDistance) * 1.15
         let radius = Int(min(Double(Self.maximumRadius),
                              max(Double(Self.minimumRadius), ceil(bufferedDistance / Self.metersPerNauticalMile))))
-        self.init(center: queryCenter, coverage: Coverage(radius: spansWorld ? Self.maximumRadius : radius,
-                                                         isPartial: spansWorld || visibleDistance > limit))
+        self.center = queryCenter
+        self.coverage = Coverage(radius: spansWorld ? Self.maximumRadius : radius,
+                                 isPartial: spansWorld || visibleDistance > limit)
     }
 
     func contains(_ position: GeoPoint) -> Bool {
@@ -111,7 +105,8 @@ actor ADSBService {
         return max(monotonic, budget.remaining(at: .now, interval: interval))
     }
 
-    func fetch(area: ScanArea, interval: TimeInterval, trigger: ScanTrigger) async throws -> [Flight]? {
+    func fetch(area: ScanArea, interval: TimeInterval, trigger: ScanTrigger,
+               onStart: @MainActor @Sendable () -> Void) async throws -> [Flight]? {
         try Task.checkCancellation()
         guard !inFlight, trigger == .mapSettled || secondsUntilNextRequest(interval: interval) <= 0,
               budget.reserve(at: .now, interval: interval, trigger: trigger) else { return nil }
@@ -125,6 +120,8 @@ actor ADSBService {
         let url = URL(string: "https://api.adsb.lol/v2/lat/\(lat)/lon/\(lon)/dist/\(area.coverage.radius)")!
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        await onStart()
+        try Task.checkCancellation()
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ServiceError.http((response as? HTTPURLResponse)?.statusCode ?? 0)

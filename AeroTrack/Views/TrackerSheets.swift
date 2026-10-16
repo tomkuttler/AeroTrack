@@ -56,6 +56,7 @@ struct FlightList: View {
 struct DisplaySettings: View {
     @Bindable var store: TrackerStore
     @Environment(\.dismiss) private var dismiss
+    @State private var showsAbout = false
     #if DEBUG
     @State private var showsAircraftPreview = false
     #endif
@@ -133,12 +134,18 @@ struct DisplaySettings: View {
                         }
                     }
                 }
+                Section {
+                    Button("About AeroTrack", systemImage: "info.circle") { showsAbout = true }
+                }
             }
             .navigationTitle("Display")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .presentationDetents([.medium, .large]).preferredColorScheme(.dark).tint(TrackerTheme.accent)
+        .sheet(isPresented: $showsAbout) {
+            AboutAeroTrack(pollingInterval: store.pollingInterval)
+        }
         #if DEBUG
         .fullScreenCover(isPresented: $showsAircraftPreview) {
             AircraftPreviewScreen()
@@ -147,7 +154,7 @@ struct DisplaySettings: View {
     }
 }
 
-struct PrototypeInfo: View {
+private struct AboutAeroTrack: View {
     let pollingInterval: TimeInterval
     @Environment(\.dismiss) private var dismiss
     private static let dedicatedAircraftTypes = AircraftModelKind.allCases
@@ -177,7 +184,7 @@ struct PrototypeInfo: View {
                 }
                 Section("Data") {
                     Link("adsb.lol API documentation", destination: URL(string: "https://api.adsb.lol/docs")!)
-                    Text("The selected update interval (currently \(Int(pollingInterval)) seconds) limits area scans, including errors, region changes and app restarts. The demo is synthetic and makes no flight API calls. This is an orientation proof of concept.")
+                    Text("Scheduled scans run every \(Int(pollingInterval)) seconds. Panning or zooming refreshes traffic after the map settles. The offline demo uses synthetic data.")
                 }
                 Section("A220 model credits") {
                     Text("Airbus A220 by BlueMesh, licensed under Creative Commons Attribution 3.0. AeroTrack converted it to the white A220-300 and derived the A220-100 by shortening the fuselage, adjusting the wingspan, and redrawing the cabin windows and doors.")
@@ -258,7 +265,7 @@ struct PrototypeInfo: View {
                     Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
                 }
             }
-            .navigationTitle("About the prototype").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("About AeroTrack").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }.preferredColorScheme(.dark).tint(TrackerTheme.accent)
     }

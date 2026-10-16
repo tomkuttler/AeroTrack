@@ -250,10 +250,13 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func applyCameraCommand() {
-        guard lastRevision != store.cameraRevision else { return }
+        let revision = store.cameraRevision
+        guard lastRevision != revision else { return }
         isApplyingInitialCamera = lastRevision == -1
-        defer { isApplyingInitialCamera = false }
-        lastRevision = store.cameraRevision
+        defer {
+            lastRevision = revision
+            isApplyingInitialCamera = false
+        }
         trailProjectionNeedsUpdate = true
         userMovedMap = false
         followDistance = nil
@@ -289,9 +292,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     fileprivate func frame(_ link: CADisplayLink) {
         guard bounds.width > 0, bounds.height > 0 else { return }
+        let cameraChanged = lastRevision != store.cameraRevision
         applyCameraCommand()
         let date = Date.now
-        if let lastViewportChange, activeViewportGestures.isEmpty,
+        if !cameraChanged, let lastViewportChange, activeViewportGestures.isEmpty,
            link.timestamp - lastViewportChange >= Self.viewportSettleTime {
             self.lastViewportChange = nil
             updateScanArea(at: date)
@@ -311,8 +315,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let distance = map.camera.centerCoordinateDistance
         updateTrailProjection()
         trailView.lineWidth = AircraftTrailView.lineWidth(cameraDistance: distance)
-        if link.timestamp > nextStatusUpdate {
-            if abs(store.cameraDistance - distance) > 50 { store.cameraDistance = distance }
+        // Give the first camera position a frame to update MapKit's visible rectangle.
+        if !cameraChanged, link.timestamp > nextStatusUpdate {
             updateScanArea(at: date)
             nextStatusUpdate = link.timestamp + 0.3
         }
@@ -466,7 +470,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     private func updateScanArea(at date: Date) {
-        guard !store.isDemo, !map.bounds.isEmpty, CLLocationCoordinate2DIsValid(map.centerCoordinate) else { return }
+        guard lastRevision == store.cameraRevision, !store.isDemo, !map.bounds.isEmpty,
+              CLLocationCoordinate2DIsValid(map.centerCoordinate) else { return }
         let rect = map.visibleMapRect
         let world = MKMapRect.world
         guard !rect.isNull, !rect.isEmpty, rect.width.isFinite, rect.height.isFinite else { return }

@@ -50,7 +50,7 @@ As an engineering starting point, use **5 seconds** for live tracking, compare *
 
 ## API budget
 
-Live area scans use `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{radius}`. AeroTrack adds a 15% buffer to the visible map radius and clamps the scan to 10–250 nautical miles. The header shows partial coverage when the view extends beyond the 250 NM limit. The scan includes the followed aircraft even when the tilted camera looks ahead of it.
+Live area scans use `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{radius}`. At launch, the first scan waits for the map viewport. AeroTrack adds a 15% buffer to the visible map radius and clamps the scan to 10–250 nautical miles. The header shows partial coverage when the view extends beyond the 250 NM limit. The scan includes the followed aircraft even when the tilted camera looks ahead of it.
 
 The service reserves each scan **before** starting network work and persists the attempt timestamp across relaunches, including failures and cancellations. Traffic polling pauses while the user moves or zooms the map. Once it settles, one scan uses the final viewport as soon as the current request finishes, and the regular interval starts again from that attempt. Follow-camera movements use regular polling. The live update slider ranges from 1 to 60 seconds (default 5 seconds) and persists across launches. Map tiles are supplied independently by MapKit.
 

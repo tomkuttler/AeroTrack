@@ -1,6 +1,24 @@
 import Foundation
 import Observation
 
+struct ScanActivity {
+    static let pulseDuration: TimeInterval = 0.9
+
+    private(set) var activeRequest: UUID?
+    private(set) var pulseStartedAt: ContinuousClock.Instant?
+    var isFetching: Bool { activeRequest != nil }
+
+    mutating func start(_ request: UUID, at time: ContinuousClock.Instant) {
+        activeRequest = request
+        if let pulseStartedAt, pulseStartedAt.duration(to: time) < .seconds(Self.pulseDuration) { return }
+        pulseStartedAt = time
+    }
+
+    mutating func finish(_ request: UUID) {
+        if activeRequest == request { activeRequest = nil }
+    }
+}
+
 struct MapScanRefresh {
     private(set) var revision = 0
     private(set) var isMoving = false
@@ -53,18 +71,16 @@ final class TrackerStore {
     var correctionDuration: TimeInterval { PollingInterval.correctionDuration(for: pollingInterval) }
     var modelScale: Double = 20
     let isPreview: Bool
-    var cameraDistance: Double = 180_000
     var cameraRevision = 0
     var overviewCenter = GeoPoint.frankfurt
-    @ObservationIgnored private(set) var scanArea = ScanArea.initial
-    private(set) var scanCoverage = ScanArea.initial.coverage
+    @ObservationIgnored private(set) var scanArea: ScanArea?
+    private(set) var scanCoverage: ScanArea.Coverage?
     private(set) var mapScanRefresh = MapScanRefresh()
-    var isLoading = false
+    private(set) var scanActivity = ScanActivity()
+    var isLoading: Bool { scanActivity.isFetching }
     var lastUpdate: Date?
-    var nextRequestIn: Int = 0
     var errorMessage: String?
     var showFlights = false
-    var showHelp = false
     var showSettings = false
     private(set) var selectedTrail = FlightTrail()
     private(set) var isLoadingTrail = false
@@ -91,7 +107,6 @@ final class TrackerStore {
         #endif
     }
 
-    var modelsVisible: Bool { cameraDistance < Self.modelThreshold }
     var isDemoOverview: Bool { isDemo && selectedID == nil }
     var selected: FlightTrack? { renderTracks(at: .now).first { $0.id == selectedID } }
 
@@ -120,24 +135,29 @@ final class TrackerStore {
     func run() async {
         guard !isPreview else { return }
         while !Task.isCancelled {
-            if !isDemo {
-                nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
-                if !Task.isCancelled, !isDemo, let trigger = mapScanRefresh.trigger(regularScanIsDue: nextRequestIn == 0) {
-                    await scan(trigger: trigger)
-                    nextRequestIn = Int(ceil(await service.secondsUntilNextRequest(interval: pollingInterval)))
+            if !isDemo, scanArea != nil {
+                let remaining = await service.secondsUntilNextRequest(interval: pollingInterval)
+                if !Task.isCancelled, !isDemo, let scanArea,
+                   let trigger = mapScanRefresh.trigger(regularScanIsDue: remaining == 0) {
+                    await scan(area: scanArea, trigger: trigger)
                 }
             }
             do { try await Task.sleep(for: .seconds(0.25)) } catch { return }
         }
     }
 
-    private func scan(trigger: ScanTrigger) async {
-        let area = scanArea
+    private func scan(area: ScanArea, trigger: ScanTrigger) async {
         let revision = mapScanRefresh.revision
-        isLoading = true
-        defer { isLoading = false }
+        let request = UUID()
+        defer {
+            if scanActivity.activeRequest == request { scanActivity.finish(request) }
+        }
         do {
-            guard let flights = try await service.fetch(area: area, interval: pollingInterval, trigger: trigger),
+            let flights = try await service.fetch(area: area, interval: pollingInterval, trigger: trigger) {
+                guard !Task.isCancelled, !self.isDemo else { return }
+                self.scanActivity.start(request, at: .now)
+            }
+            guard let flights,
                   !Task.isCancelled, !isDemo, revision == mapScanRefresh.revision else { return }
             mapScanRefresh.attempted(revision: revision)
             merge(flights, scannedArea: area, at: .now)
@@ -162,7 +182,7 @@ final class TrackerStore {
                 selectedTrail.append(flight, transition: transition)
             } else if let last = previous[selectedID], date.timeIntervalSince(last.flight.observedAt) < 120 {
                 let position = last.pose(at: date).position
-                if !scannedArea.contains(position), isFollowing || scanArea.contains(position) {
+                if !scannedArea.contains(position), isFollowing || scanArea?.contains(position) == true {
                     // An in-flight scan may still cover the viewport from before the camera moved.
                     updated.append(last)
                 } else {
@@ -223,7 +243,8 @@ final class TrackerStore {
         guard isDemo else { showDemo(); return }
         isDemo = false
         overviewCenter = .frankfurt
-        updateScanArea(.initial)
+        scanArea = nil
+        scanCoverage = nil
         overview()
     }
 
