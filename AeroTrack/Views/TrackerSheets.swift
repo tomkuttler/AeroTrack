@@ -62,6 +62,7 @@ struct FlightList: View {
 struct DisplaySettings: View {
     @Bindable var store: TrackerStore
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
     @State private var showsAbout = false
     #if DEBUG
     @State private var showsAircraftPreview = false
@@ -71,6 +72,10 @@ struct DisplaySettings: View {
         NavigationStack {
             Form {
                 Section {
+                    Picker("Fetch indicator", selection: $scanIndicatorStyle) {
+                        Text("Compact").tag(ScanIndicatorStyle.compact)
+                        Text("Expanded").tag(ScanIndicatorStyle.expanded)
+                    }
                     HStack {
                         Label("Update every", systemImage: "antenna.radiowaves.left.and.right")
                         Spacer()

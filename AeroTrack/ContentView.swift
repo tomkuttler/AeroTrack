@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var store: TrackerStore
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
 
     init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
         _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft, previewDemo: previewDemo))
@@ -33,13 +34,12 @@ struct ContentView: View {
                             .frame(minHeight: 44)
                             .background(TrackerTheme.panel, in: .rect(cornerRadius: 14))
                     } else if !store.isDemo {
-                        ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage)
+                        scanIndicator
                     }
                     Spacer()
                     let controls = store.isDemoOverview ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
                     controls {
                         mapButton(store.is3D ? "3D" : "2D", symbol: nil, accessibility: "Toggle map perspective", action: store.toggle3D)
-                        mapButton(nil, symbol: "arrow.up.left.and.arrow.down.right", accessibility: "Show airspace overview", action: store.overview)
                         mapButton(nil, symbol: "slider.horizontal.3", accessibility: "Display settings") { store.showSettings = true }
                     }
                 }
@@ -75,9 +75,11 @@ struct ContentView: View {
                 scanLabel
                     .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1)
                 Spacer()
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text("\(store.renderTracks(at: context.date).count) aircraft")
-                        .font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.55))
+                if !showsExpandedScanIndicator {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text("\(store.renderTracks(at: context.date).count) aircraft")
+                            .font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.55))
+                    }
                 }
             }
         }
@@ -88,8 +90,29 @@ struct ContentView: View {
     private var scanLabel: Text {
         if store.isDemo { return Text("DEMO AIRSPACE") }
         guard let coverage = store.scanCoverage else { return Text("ADSB.LOL") }
+        if showsExpandedScanIndicator {
+            return coverage.isPartial ? Text("ADSB.LOL · PARTIAL COVERAGE") : Text("ADSB.LOL")
+        }
         if coverage.isPartial { return Text("\(coverage.radius) NM SCAN · PARTIAL COVERAGE") }
         return Text("ADSB.LOL · \(coverage.radius) NM SCAN")
+    }
+
+    private var showsExpandedScanIndicator: Bool {
+        !store.isDemo && scanIndicatorStyle == .expanded
+    }
+
+    @ViewBuilder private var scanIndicator: some View {
+        if showsExpandedScanIndicator {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                ScanIndicator(
+                    activity: store.scanActivity,
+                    errorMessage: store.errorMessage,
+                    details: .init(aircraftCount: store.renderTracks(at: context.date).count, coverage: store.scanCoverage)
+                )
+            }
+        } else {
+            ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage, details: nil)
+        }
     }
 
     private func mapButton(_ text: String?, symbol: String?, accessibility: String, action: @escaping () -> Void) -> some View {
@@ -102,9 +125,27 @@ struct ContentView: View {
     }
 }
 
+enum ScanIndicatorStyle: String {
+    case compact, expanded
+
+    static let settingsKey = "scanIndicatorStyle"
+    static let defaultStyle: Self = .compact
+}
+
 private struct ScanIndicator: View {
+    struct Details {
+        let aircraftCount: Int
+        let coverage: ScanArea.Coverage?
+
+        var radiusLabel: Text {
+            if let coverage { return Text("\(coverage.radius) NM radius") }
+            return Text("Scan radius unavailable")
+        }
+    }
+
     let activity: ScanActivity
     let errorMessage: String?
+    let details: Details?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var alertMessage: String?
 
@@ -115,29 +156,56 @@ private struct ScanIndicator: View {
     }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            indicator
-                .accessibilityHidden(visibleError != nil)
-                .allowsHitTesting(false)
-            if let visibleError {
-                Button {
-                    alertMessage = visibleError
-                } label: {
-                    Color.clear.contentShape(Rectangle())
+        indicator
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Flight data")
+            .accessibilityValue(accessibilityStatus)
+            .accessibilityHidden(visibleError != nil)
+            .allowsHitTesting(false)
+            .frame(minWidth: 44, minHeight: 44, alignment: .topLeading)
+            .overlay {
+                if let visibleError {
+                    Button {
+                        alertMessage = visibleError
+                    } label: {
+                        Color.clear.contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Show scan error")
+                    .accessibilityValue(accessibilityStatus)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Show scan error")
             }
-        }
-        .frame(width: 44, height: 44, alignment: .topLeading)
-        .alert("Unable to refresh flights", isPresented: showsErrorAlert, presenting: alertMessage) { _ in
-            Button("OK", role: .cancel) {}
-        } message: { message in
-            Text(message)
+            .alert("Unable to refresh flights", isPresented: showsErrorAlert, presenting: alertMessage) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { message in
+                Text(message)
+            }
+    }
+
+    @ViewBuilder private var indicator: some View {
+        if let details {
+            HStack(spacing: 8) {
+                animatedDot.frame(width: 20, height: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(details.aircraftCount) aircraft")
+                        .font(.subheadline.weight(.semibold))
+                    details.radiusLabel
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .monospacedDigit()
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(TrackerTheme.panel, in: .rect(cornerRadius: 12))
+        } else {
+            animatedDot
+                .frame(width: 24, height: 24)
+                .background(TrackerTheme.panel, in: Circle())
         }
     }
 
-    private var indicator: some View {
+    private var animatedDot: some View {
         Group {
             if reduceMotion {
                 dot(progress: 1)
@@ -151,11 +219,6 @@ private struct ScanIndicator: View {
                 }
             }
         }
-        .frame(width: 24, height: 24)
-        .background(TrackerTheme.panel, in: Circle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Flight data")
-        .accessibilityValue(accessibilityStatus)
     }
 
     private func dot(progress: Double) -> some View {
@@ -178,8 +241,15 @@ private struct ScanIndicator: View {
     }
 
     private var accessibilityStatus: Text {
-        if activity.isFetching { return Text("Fetching aircraft") }
-        return Text("Waiting for the next scan")
+        let status: Text = if visibleError != nil {
+            Text("Scan failed")
+        } else if activity.isFetching {
+            Text("Fetching aircraft")
+        } else {
+            Text("Waiting for the next scan")
+        }
+        guard let details else { return status }
+        return Text("\(status), \(details.aircraftCount) aircraft, \(details.radiusLabel)")
     }
 }
 
