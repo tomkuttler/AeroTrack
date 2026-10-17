@@ -61,7 +61,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.showsCompass = true
         map.isPitchEnabled = true
         map.isRotateEnabled = true
-        map.layoutMargins = UIEdgeInsets(top: 150, left: 16, bottom: 320, right: 16)
+        // MapWithBottomSheet already reserves part of the space below the attribution.
+        let attributionInset = BottomSheet.compactHeight - BottomSheet.mapBottomInset + 5
+        map.layoutMargins = UIEdgeInsets(top: 150, left: 16, bottom: attributionInset, right: 16)
         addSubview(map)
         trailView.isUserInteractionEnabled = false
         trailView.backgroundColor = .clear
@@ -261,8 +263,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         userMovedMap = false
         followDistance = nil
         let demoOverview = store.isDemoOverview
-        map.layoutMargins = demoOverview ? UIEdgeInsets(top: 220, left: 16, bottom: 60, right: 16)
-                                          : UIEdgeInsets(top: 150, left: 16, bottom: 320, right: 16)
+        map.layoutMargins.top = demoOverview ? 220 : 150
         let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
         if store.isFollowing, let track = store.selected {
             let pose = track.pose(at: .now)

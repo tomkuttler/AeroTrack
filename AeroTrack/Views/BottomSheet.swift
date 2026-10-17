@@ -4,6 +4,7 @@ import UIKit
 
 struct BottomSheet: View {
     static let compactHeight: CGFloat = 80
+    static let mapBottomInset: CGFloat = 55
 
     @Binding var sheetDetent: PresentationDetent
     @FocusState var isFocused: Bool
@@ -290,7 +291,7 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
                 // Move Apple Maps Legal copyright symbol up
                 Rectangle()
                     .foregroundStyle(.clear)
-                    .frame(height: 55)
+                    .frame(height: BottomSheet.mapBottomInset)
             }
             .sheet(isPresented: $showBottomSheet) {
                 sheet(BottomSheet(sheetDetent: $sheetDetent))
