@@ -49,7 +49,7 @@ struct BottomSheet: View {
             }
             .padding(.horizontal, 18)
             .frame(height: 80)
-            .padding(.top, 5)
+            .padding(.top, 7)
         }
         .animation(
             .interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: 0),
@@ -64,6 +64,7 @@ struct BottomSheet: View {
 private struct SheetToolbarPosition: Equatable {
     let bottom: CGFloat
     let opacity: Double
+    let compactTrailingInset: CGFloat
 }
 
 private struct SheetToolbarPositionReader: UIViewRepresentable {
@@ -110,17 +111,23 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
                 presentedSheet = enclosingSheet()
             }
             guard let presentedSheet, let presentation = presentedSheet.layer.presentation() else { return }
+            let modelSheetFrame = presentedSheet.convert(presentedSheet.bounds, to: window)
+            guard !modelSheetFrame.isEmpty else { return }
 
             // At the compact detent, the content can extend above the native sheet edge.
             let sheetTop = presentation.convert(presentation.bounds, to: windowLayer).minY
             let nextTop = projectedTop(from: sheetTop, displayLink: displayLink)
             let contentScale = convert(bounds, to: window).height / bounds.height
-            let modelSheetTop = presentedSheet.convert(presentedSheet.bounds, to: window).minY
-            let trackingLimit = modelSheetTop + (bounds.height - trackedHeight) * contentScale
+            let trackingLimit = modelSheetFrame.minY + (bounds.height - trackedHeight) * contentScale
             let distancePastLimit = max(trackingLimit - nextTop, 0)
+
+            // The sheet starts at its compact detent. Keep that inset as it widens.
+            let compactTrailingInset = previousPosition?.compactTrailingInset
+                ?? max(window.bounds.maxX - modelSheetFrame.maxX, 0)
             let position = SheetToolbarPosition(
                 bottom: max(nextTop, trackingLimit),
-                opacity: Double(1 - min(distancePastLimit / 50, 1))
+                opacity: Double(1 - min(distancePastLimit / 50, 1)),
+                compactTrailingInset: compactTrailingInset
             )
 
             guard position != previousPosition else { return }
@@ -216,8 +223,8 @@ struct BottomSheetPreview: View {
                     let toolbarBottom = toolbarPosition?.bottom ?? mapBottom
 
                     BottomFloatingToolBar()
-                        .opacity(toolbarPosition?.opacity ?? 1)
-                        .padding(.trailing, 15)
+                        .opacity(toolbarPosition?.opacity ?? 0)
+                        .padding(.trailing, toolbarPosition?.compactTrailingInset ?? 0)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .offset(y: toolbarBottom - mapBottom - toolbarGap)
                 }
