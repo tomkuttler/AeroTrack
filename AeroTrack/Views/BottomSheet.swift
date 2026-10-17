@@ -86,6 +86,7 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
         var onChange: ((SheetToolbarPosition) -> Void)?
 
         private var displayLink: CADisplayLink?
+        private weak var presentedSheet: UIView?
         private var previousSample: (time: CFTimeInterval, top: CGFloat)?
         private var previousPosition: SheetToolbarPosition?
 
@@ -93,6 +94,7 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
             super.didMoveToWindow()
             displayLink?.invalidate()
             displayLink = nil
+            presentedSheet = nil
             previousSample = nil
             previousPosition = nil
             guard window != nil else { return }
@@ -103,13 +105,18 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
         }
 
         @objc private func updatePosition(_ displayLink: CADisplayLink) {
-            guard let window, let presentation = layer.presentation(),
-                  let windowLayer = window.layer.presentation(), bounds.height > 0 else { return }
+            guard let window, let windowLayer = window.layer.presentation(), bounds.height > 0 else { return }
+            if presentedSheet == nil {
+                presentedSheet = enclosingSheet()
+            }
+            guard let presentedSheet, let presentation = presentedSheet.layer.presentation() else { return }
 
-            // The sheet's presentation layer includes its floating inset and detent animation.
+            // At the compact detent, the content can extend above the native sheet edge.
             let sheetTop = presentation.convert(presentation.bounds, to: windowLayer).minY
             let nextTop = projectedTop(from: sheetTop, displayLink: displayLink)
-            let trackingLimit = convert(CGPoint(x: bounds.midX, y: bounds.maxY - trackedHeight), to: window).y
+            let contentScale = convert(bounds, to: window).height / bounds.height
+            let modelSheetTop = presentedSheet.convert(presentedSheet.bounds, to: window).minY
+            let trackingLimit = modelSheetTop + (bounds.height - trackedHeight) * contentScale
             let distancePastLimit = max(trackingLimit - nextTop, 0)
             let position = SheetToolbarPosition(
                 bottom: max(nextTop, trackingLimit),
@@ -119,6 +126,19 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
             guard position != previousPosition else { return }
             previousPosition = position
             onChange?(position)
+        }
+
+        private func enclosingSheet() -> UIView? {
+            var responder = next
+            while let current = responder {
+                if let controller = current as? UIViewController,
+                   let sheet = controller.sheetPresentationController?.presentedView,
+                   isDescendant(of: sheet) {
+                    return sheet
+                }
+                responder = current.next
+            }
+            return nil
         }
 
         private func projectedTop(from sheetTop: CGFloat, displayLink: CADisplayLink) -> CGFloat {
@@ -139,13 +159,13 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
     BottomSheetPreview()
 }
 
-private struct BottomSheetPreview: View {
+struct BottomSheetPreview: View {
     @State private var showBottomSheet = true
     @State private var sheetDetent: PresentationDetent = .height(80)
     @State private var toolbarPosition: SheetToolbarPosition?
     @State private var safeAreaBottomInset: CGFloat = 0
     private let toolbarTrackingLimit: CGFloat = 350
-    private let toolbarGap: CGFloat = 10
+    private let toolbarGap: CGFloat = 15
     
     @ViewBuilder
     func BottomFloatingToolBar() -> some View {
