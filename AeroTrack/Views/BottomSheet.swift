@@ -115,17 +115,17 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
             guard !modelSheetFrame.isEmpty else { return }
 
             // At the compact detent, the content can extend above the native sheet edge.
-            let sheetTop = presentation.convert(presentation.bounds, to: windowLayer).minY
-            let nextTop = projectedTop(from: sheetTop, displayLink: displayLink)
+            let visibleTop = presentation.convert(presentation.bounds, to: windowLayer).minY
+            let sheetTop = nextFrameTop(from: visibleTop, toward: modelSheetFrame.minY, displayLink: displayLink)
             let contentScale = convert(bounds, to: window).height / bounds.height
             let trackingLimit = modelSheetFrame.minY + (bounds.height - trackedHeight) * contentScale
-            let distancePastLimit = max(trackingLimit - nextTop, 0)
+            let distancePastLimit = max(trackingLimit - sheetTop, 0)
 
             // The sheet starts at its compact detent. Keep that inset as it widens.
             let compactTrailingInset = previousPosition?.compactTrailingInset
                 ?? max(window.bounds.maxX - modelSheetFrame.maxX, 0)
             let position = SheetToolbarPosition(
-                bottom: max(nextTop, trackingLimit),
+                bottom: max(sheetTop, trackingLimit),
                 opacity: Double(1 - min(distancePastLimit / 50, 1)),
                 compactTrailingInset: compactTrailingInset
             )
@@ -148,16 +148,104 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
             return nil
         }
 
-        private func projectedTop(from sheetTop: CGFloat, displayLink: CADisplayLink) -> CGFloat {
+        private func nextFrameTop(from visibleTop: CGFloat, toward modelTop: CGFloat, displayLink: CADisplayLink) -> CGFloat {
             let sampleTime = displayLink.timestamp
-            defer { previousSample = (sampleTime, sheetTop) }
-            guard let previousSample, sampleTime > previousSample.time else { return sheetTop }
+            defer { previousSample = (sampleTime, visibleTop) }
+            guard let previousSample, sampleTime > previousSample.time else { return visibleTop }
 
-            // SwiftUI applies the toolbar offset on the next display refresh.
-            let sampleInterval = sampleTime - previousSample.time
-            let nextInterval = displayLink.targetTimestamp - sampleTime
-            let progress = min(nextInterval / sampleInterval, 1)
-            return sheetTop + (sheetTop - previousSample.top) * progress
+            // The toolbar commits on the upcoming refresh. Limit the correction to the sheet's current target.
+            let elapsed = sampleTime - previousSample.time
+            let remaining = displayLink.targetTimestamp - sampleTime
+            let displacement = (visibleTop - previousSample.top) * min(remaining / elapsed, 1)
+            let distanceToTarget = modelTop - visibleTop
+            return visibleTop + min(max(displacement, min(0, distanceToTarget)), max(0, distanceToTarget))
+        }
+    }
+}
+
+@MainActor
+private final class SheetToolbarMotion {
+    weak var overlay: SheetToolbarOverlayView? {
+        didSet { overlay?.position = position }
+    }
+
+    var position: SheetToolbarPosition? {
+        didSet { overlay?.position = position }
+    }
+}
+
+private struct SheetToolbarOverlay<Content: View>: UIViewRepresentable {
+    let content: Content
+    let motion: SheetToolbarMotion
+    let gap: CGFloat
+
+    private var configuration: some UIContentConfiguration {
+        UIHostingConfiguration { content }.margins(.all, 0)
+    }
+
+    func makeUIView(context: Context) -> SheetToolbarOverlayView {
+        let overlay = SheetToolbarOverlayView(configuration: configuration, gap: gap)
+        motion.overlay = overlay
+        return overlay
+    }
+
+    func updateUIView(_ overlay: SheetToolbarOverlayView, context: Context) {
+        overlay.configure(configuration, gap: gap)
+    }
+}
+
+private final class SheetToolbarOverlayView: UIView {
+    var position: SheetToolbarPosition? {
+        didSet { placeToolbar() }
+    }
+
+    private let toolbar: UIView & UIContentView
+    private var gap: CGFloat
+
+    init(configuration: any UIContentConfiguration, gap: CGFloat) {
+        toolbar = configuration.makeContentView()
+        self.gap = gap
+        super.init(frame: .zero)
+        toolbar.alpha = 0
+        addSubview(toolbar)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func configure(_ configuration: any UIContentConfiguration, gap: CGFloat) {
+        toolbar.configuration = configuration
+        self.gap = gap
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        toolbar.bounds.size = toolbar.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize)
+        placeToolbar()
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        toolbar.hitTest(convert(point, to: toolbar), with: event)
+    }
+
+    private func placeToolbar() {
+        guard let position, let window else { return }
+
+        let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let trailingEdge = isRightToLeft
+            ? window.bounds.minX + position.compactTrailingInset
+            : window.bounds.maxX - position.compactTrailingInset
+        let anchor = convert(CGPoint(x: trailingEdge, y: position.bottom - gap), from: window)
+        let halfWidth = toolbar.bounds.width / 2
+
+        // Move the hosted toolbar during the same display-link callback that samples the sheet.
+        UIView.performWithoutAnimation {
+            toolbar.center = CGPoint(
+                x: anchor.x + (isRightToLeft ? halfWidth : -halfWidth),
+                y: anchor.y - toolbar.bounds.height / 2
+            )
+            toolbar.alpha = position.opacity
         }
     }
 }
@@ -169,7 +257,7 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
 struct BottomSheetPreview: View {
     @State private var showBottomSheet = true
     @State private var sheetDetent: PresentationDetent = .height(80)
-    @State private var toolbarPosition: SheetToolbarPosition?
+    @State private var toolbarMotion = SheetToolbarMotion()
     @State private var safeAreaBottomInset: CGFloat = 0
     private let toolbarTrackingLimit: CGFloat = 350
     private let toolbarGap: CGFloat = 15
@@ -211,23 +299,15 @@ struct BottomSheetPreview: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
                         SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit + safeAreaBottomInset) {
-                            toolbarPosition = $0
+                            toolbarMotion.position = $0
                         }
                     }
                     .ignoresSafeArea(edges: .bottom)
                     .interactiveDismissDisabled()
             }
             .overlay {
-                GeometryReader { geometry in
-                    let mapBottom = geometry.frame(in: .global).maxY
-                    let toolbarBottom = toolbarPosition?.bottom ?? mapBottom
-
-                    BottomFloatingToolBar()
-                        .opacity(toolbarPosition?.opacity ?? 0)
-                        .padding(.trailing, toolbarPosition?.compactTrailingInset ?? 0)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                        .offset(y: toolbarBottom - mapBottom - toolbarGap)
-                }
+                SheetToolbarOverlay(content: BottomFloatingToolBar(), motion: toolbarMotion, gap: toolbarGap)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .onGeometryChange(for: CGFloat.self) { geometry in
                 geometry.safeAreaInsets.bottom
