@@ -48,7 +48,7 @@ struct BottomSheet: View {
                 }
             }
             .padding(.horizontal, 18)
-            .frame(height: 80)
+            .frame(height: 64)
             .padding(.top, 7)
         }
         .animation(
@@ -202,7 +202,7 @@ struct BottomSheetPreview: View {
                 // Move Apple Maps Legal copyright symbol up
                 Rectangle()
                     .foregroundStyle(.clear)
-                    .frame(height: 50)
+                    .frame(height: 55)
             }
             .sheet(isPresented: $showBottomSheet) {
                 BottomSheet(sheetDetent: $sheetDetent)
@@ -214,7 +214,7 @@ struct BottomSheetPreview: View {
                             toolbarPosition = $0
                         }
                     }
-                    .ignoresSafeArea()
+                    .ignoresSafeArea(edges: .bottom)
                     .interactiveDismissDisabled()
             }
             .overlay {
