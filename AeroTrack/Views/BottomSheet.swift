@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import UIKit
 
 struct BottomSheet: View {
     @Binding var sheetDetent: PresentationDetent
@@ -60,20 +61,106 @@ struct BottomSheet: View {
     }
 }
 
+private struct SheetToolbarPosition: Equatable {
+    let bottom: CGFloat
+    let opacity: Double
+}
+
+private struct SheetToolbarPositionReader: UIViewRepresentable {
+    let trackedHeight: CGFloat
+    let onChange: (SheetToolbarPosition) -> Void
+
+    func makeUIView(context: Context) -> PositionView {
+        let view = PositionView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: PositionView, context: Context) {
+        view.trackedHeight = trackedHeight
+        view.onChange = onChange
+    }
+
+    final class PositionView: UIView {
+        var trackedHeight: CGFloat = 0
+        var onChange: ((SheetToolbarPosition) -> Void)?
+
+        private var displayLink: CADisplayLink?
+        private var previousSample: (time: CFTimeInterval, top: CGFloat)?
+        private var previousPosition: SheetToolbarPosition?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            displayLink?.invalidate()
+            displayLink = nil
+            previousSample = nil
+            previousPosition = nil
+            guard window != nil else { return }
+
+            let displayLink = CADisplayLink(target: self, selector: #selector(updatePosition(_:)))
+            displayLink.add(to: .main, forMode: .common)
+            self.displayLink = displayLink
+        }
+
+        @objc private func updatePosition(_ displayLink: CADisplayLink) {
+            guard let window, let presentation = layer.presentation(),
+                  let windowLayer = window.layer.presentation(), bounds.height > 0 else { return }
+
+            // The sheet's presentation layer includes its floating inset and detent animation.
+            let sheetTop = presentation.convert(presentation.bounds, to: windowLayer).minY
+            let nextTop = projectedTop(from: sheetTop, displayLink: displayLink)
+            let trackingLimit = convert(CGPoint(x: bounds.midX, y: bounds.maxY - trackedHeight), to: window).y
+            let distancePastLimit = max(trackingLimit - nextTop, 0)
+            let position = SheetToolbarPosition(
+                bottom: max(nextTop, trackingLimit),
+                opacity: Double(1 - min(distancePastLimit / 50, 1))
+            )
+
+            guard position != previousPosition else { return }
+            previousPosition = position
+            onChange?(position)
+        }
+
+        private func projectedTop(from sheetTop: CGFloat, displayLink: CADisplayLink) -> CGFloat {
+            let sampleTime = displayLink.timestamp
+            defer { previousSample = (sampleTime, sheetTop) }
+            guard let previousSample, sampleTime > previousSample.time else { return sheetTop }
+
+            // SwiftUI applies the toolbar offset on the next display refresh.
+            let sampleInterval = sampleTime - previousSample.time
+            let nextInterval = displayLink.targetTimestamp - sampleTime
+            let progress = min(nextInterval / sampleInterval, 1)
+            return sheetTop + (sheetTop - previousSample.top) * progress
+        }
+    }
+}
+
 #Preview {
-    @Previewable @State var showBottomSheet = true
-    @Previewable @State var sheetDetent: PresentationDetent = .height(80)
-    @Previewable @State var sheetHeight: CGFloat = 0
-    @Previewable @State var animationDuration: CGFloat = 0
-    @Previewable @State var toolbarOpacity: CGFloat = 1
-    @Previewable @State var safeAreaBottomInset: CGFloat = 0
+    BottomSheetPreview()
+}
+
+private struct BottomSheetPreview: View {
+    @State private var showBottomSheet = true
+    @State private var sheetDetent: PresentationDetent = .height(80)
+    @State private var toolbarPosition: SheetToolbarPosition?
+    @State private var safeAreaBottomInset: CGFloat = 0
+    private let toolbarTrackingLimit: CGFloat = 350
+    private let toolbarGap: CGFloat = 10
     
     @ViewBuilder
     func BottomFloatingToolBar() -> some View {
         VStack(spacing: 35) {
-            Button("", systemImage: "car.fill", action: {})
+            Button {
+                
+            } label: {
+                Image(systemName: "car.fill")
+            }
             
-            Button("", systemImage: "location", action: {})
+            Button {
+                
+            } label: {
+                Image(systemName: "location")
+            }
         }
         .font(.title3)
         .foregroundStyle(.primary)
@@ -82,54 +169,43 @@ struct BottomSheet: View {
         .glassEffect(.regular, in: .capsule)
     }
     
-    return Map()
-        .safeAreaInset(edge: .bottom) {
-            // Move Apple Maps Legal copyright symbol up
-            Rectangle()
-                .foregroundStyle(.clear)
-                .frame(height: 50)
-        }
-        .sheet(isPresented: $showBottomSheet) {
-            BottomSheet(sheetDetent: $sheetDetent)
-                .presentationDetents([.height(80), .height(350), .large], selection: $sheetDetent)
-                .presentationBackgroundInteraction(.enabled)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onGeometryChange(for: CGFloat.self) { geometry in
-                    max(min(geometry.size.height, 400 + safeAreaBottomInset), 0)
-                } action: { oldValue, newValue in
-                    sheetHeight = min(newValue, 350 + safeAreaBottomInset)
-                    
-                    // Opacity
-                    let progress = max(min((newValue - (350 + safeAreaBottomInset)) / 50, 1), 0)
-                    toolbarOpacity = 1 - progress
-                    
-                    // Animation Duration
-                    let diff = abs(newValue - oldValue)
-                    let duration = max(min(diff / 100, 0.3), 0)
-                    animationDuration = duration
-                }
-                .ignoresSafeArea()
-                .interactiveDismissDisabled()
+    var body: some View {
+        Map()
+            .safeAreaInset(edge: .bottom) {
+                // Move Apple Maps Legal copyright symbol up
+                Rectangle()
+                    .foregroundStyle(.clear)
+                    .frame(height: 50)
+            }
+            .sheet(isPresented: $showBottomSheet) {
+                BottomSheet(sheetDetent: $sheetDetent)
+                    .presentationDetents([.height(80), .height(toolbarTrackingLimit), .large], selection: $sheetDetent)
+                    .presentationBackgroundInteraction(.enabled)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background {
+                        SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit + safeAreaBottomInset) {
+                            toolbarPosition = $0
+                        }
+                    }
+                    .ignoresSafeArea()
+                    .interactiveDismissDisabled()
+            }
+            .overlay {
+                GeometryReader { geometry in
+                    let mapBottom = geometry.frame(in: .global).maxY
+                    let toolbarBottom = toolbarPosition?.bottom ?? mapBottom
 
-        }
-        .overlay(alignment: .bottomTrailing) {
-            BottomFloatingToolBar()
-                .opacity(toolbarOpacity)
-                .offset(y: -sheetHeight)
-                .animation(
-                    .interpolatingSpring(
-                        duration: animationDuration,
-                        bounce: 0,
-                        initialVelocity: 0
-                    ),
-                    value: sheetHeight
-                )
-                .padding(.trailing, 15)
-                .offset(y: safeAreaBottomInset - 10)
-        }
-        .onGeometryChange(for: CGFloat.self) { geometry in
-            geometry.safeAreaInsets.bottom
-        } action: { newValue in
-            safeAreaBottomInset = newValue
-        }
+                    BottomFloatingToolBar()
+                        .opacity(toolbarPosition?.opacity ?? 1)
+                        .padding(.trailing, 15)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .offset(y: toolbarBottom - mapBottom - toolbarGap)
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                geometry.safeAreaInsets.bottom
+            } action: { newValue in
+                safeAreaBottomInset = newValue
+            }
+    }
 }
