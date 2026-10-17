@@ -3,6 +3,8 @@ import MapKit
 import UIKit
 
 struct BottomSheet: View {
+    static let compactHeight: CGFloat = 80
+
     @Binding var sheetDetent: PresentationDetent
     @FocusState var isFocused: Bool
     
@@ -250,20 +252,18 @@ private final class SheetToolbarOverlayView: UIView {
     }
 }
 
-#Preview {
-    BottomSheetPreview()
-}
+struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
+    @ViewBuilder let map: MapContent
+    @ViewBuilder let sheet: (BottomSheet) -> SheetContent
 
-struct BottomSheetPreview: View {
     @State private var showBottomSheet = true
-    @State private var sheetDetent: PresentationDetent = .height(80)
+    @State private var sheetDetent: PresentationDetent = .height(BottomSheet.compactHeight)
     @State private var toolbarMotion = SheetToolbarMotion()
     @State private var safeAreaBottomInset: CGFloat = 0
     private let toolbarTrackingLimit: CGFloat = 350
     private let toolbarGap: CGFloat = 15
     
-    @ViewBuilder
-    func BottomFloatingToolBar() -> some View {
+    private var floatingToolbar: some View {
         VStack(spacing: 35) {
             Button {
                 
@@ -285,7 +285,7 @@ struct BottomSheetPreview: View {
     }
     
     var body: some View {
-        Map()
+        map
             .safeAreaInset(edge: .bottom) {
                 // Move Apple Maps Legal copyright symbol up
                 Rectangle()
@@ -293,8 +293,8 @@ struct BottomSheetPreview: View {
                     .frame(height: 55)
             }
             .sheet(isPresented: $showBottomSheet) {
-                BottomSheet(sheetDetent: $sheetDetent)
-                    .presentationDetents([.height(80), .height(toolbarTrackingLimit), .large], selection: $sheetDetent)
+                sheet(BottomSheet(sheetDetent: $sheetDetent))
+                    .presentationDetents([.height(BottomSheet.compactHeight), .height(toolbarTrackingLimit), .large], selection: $sheetDetent)
                     .presentationBackgroundInteraction(.enabled)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
@@ -306,7 +306,7 @@ struct BottomSheetPreview: View {
                     .interactiveDismissDisabled()
             }
             .overlay {
-                SheetToolbarOverlay(content: BottomFloatingToolBar(), motion: toolbarMotion, gap: toolbarGap)
+                SheetToolbarOverlay(content: floatingToolbar, motion: toolbarMotion, gap: toolbarGap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .onGeometryChange(for: CGFloat.self) { geometry in
@@ -314,5 +314,17 @@ struct BottomSheetPreview: View {
             } action: { newValue in
                 safeAreaBottomInset = newValue
             }
+    }
+}
+
+extension MapWithBottomSheet where SheetContent == BottomSheet {
+    init(@ViewBuilder map: () -> MapContent) {
+        self.init(map: map, sheet: { $0 })
+    }
+}
+
+#Preview {
+    MapWithBottomSheet {
+        Map()
     }
 }

@@ -13,10 +13,16 @@ struct ContentView: View {
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
         ZStack {
-            AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
-                            trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
-                .ignoresSafeArea()
-                .accessibilityLabel("Aircraft map. Use the Flights button to select an aircraft.")
+            MapWithBottomSheet {
+                AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
+                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
+                    .ignoresSafeArea()
+                    .accessibilityLabel("Aircraft map. Use the Flights button to select an aircraft.")
+            } sheet: { bottomSheet in
+                bottomSheet
+                    .sheet(isPresented: $store.showFlights) { FlightList(store: store) }
+                    .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
+            }
             VStack(spacing: 14) {
                 header
                 HStack(alignment: .top) {
@@ -40,6 +46,7 @@ struct ContentView: View {
                 Spacer(minLength: 8)
                 if let selected {
                     FlightInspector(track: selected, store: store, hasFlightTrail: !trail.segments.isEmpty)
+                        .padding(.bottom, BottomSheet.compactHeight)
                 }
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 8)
@@ -47,8 +54,6 @@ struct ContentView: View {
         .foregroundStyle(.white).preferredColorScheme(.dark).tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
         .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
-        .sheet(isPresented: $store.showFlights) { FlightList(store: store) }
-        .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
     }
 
     private var header: some View {
