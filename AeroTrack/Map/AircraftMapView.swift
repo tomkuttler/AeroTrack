@@ -642,9 +642,12 @@ final class AircraftHUDView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
+        let labelColor = UIColor.label.resolvedColor(with: traitCollection)
+        let labelBackground = TrackerTheme.panelColor.resolvedColor(with: traitCollection)
+        let selectionColor = TrackerTheme.accentColor.resolvedColor(with: traitCollection)
         for marker in markers {
             if marker.selected {
-                context.setStrokeColor(UIColor.cyan.withAlphaComponent(0.4).cgColor)
+                context.setStrokeColor(selectionColor.withAlphaComponent(0.4).cgColor)
                 context.setLineWidth(1)
                 if marker.isModel {
                     context.move(to: marker.ground)
@@ -666,13 +669,13 @@ final class AircraftHUDView: UIView {
                 let text = marker.label as NSString
                 let font = marker.showLabel ? UIFont.systemFont(ofSize: 9, weight: .semibold)
                                             : UIFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
-                let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.white]
+                let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: labelColor]
                 let size = text.size(withAttributes: attributes)
                 let width = size.width + 12
                 let left = marker.point.x - width / 2
                 let x = marker.showLabel ? min(max(left, bounds.minX + 8), bounds.maxX - width - 8) : left
                 let box = CGRect(x: x, y: marker.point.y + marker.labelOffset, width: width, height: marker.showLabel ? 18 : 20)
-                UIColor(red: 0.03, green: 0.07, blue: 0.12, alpha: 0.88).setFill()
+                labelBackground.withAlphaComponent(0.88).setFill()
                 UIBezierPath(roundedRect: box, cornerRadius: 5).fill()
                 text.draw(at: CGPoint(x: box.minX + 6, y: box.minY + 4), withAttributes: attributes)
             }
@@ -681,12 +684,12 @@ final class AircraftHUDView: UIView {
             let text = header.title as NSString
             let attributes: [NSAttributedString.Key: Any] = [
                 .font: UIFont.systemFont(ofSize: 10, weight: .bold),
-                .foregroundColor: UIColor.white
+                .foregroundColor: labelColor
             ]
             let size = text.size(withAttributes: attributes)
             let box = CGRect(x: header.point.x - size.width / 2 - 7,
                              y: header.point.y - 12, width: size.width + 14, height: 24)
-            UIColor(red: 0.03, green: 0.07, blue: 0.12, alpha: 0.96).setFill()
+            labelBackground.setFill()
             UIBezierPath(roundedRect: box, cornerRadius: 6).fill()
             text.draw(at: CGPoint(x: box.minX + 7, y: box.minY + 6), withAttributes: attributes)
         }

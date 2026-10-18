@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     @State private var store: TrackerStore
@@ -50,7 +51,7 @@ struct ContentView: View {
             }
             .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 8)
         }
-        .foregroundStyle(.white).preferredColorScheme(.dark).tint(TrackerTheme.accent)
+        .tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
         .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
     }
@@ -84,9 +85,27 @@ struct ContentView: View {
 }
 
 enum TrackerTheme {
-    static let ink = Color(red: 0.025, green: 0.055, blue: 0.085)
-    static let panel = Color(red: 0.035, green: 0.065, blue: 0.10).opacity(0.96)
-    static let accent = Color(red: 0.35, green: 0.89, blue: 0.93)
+    private static let darkAccent = UIColor(red: 0.35, green: 0.89, blue: 0.93, alpha: 1)
+
+    static let panelColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.035, green: 0.065, blue: 0.10, alpha: 0.96)
+            : UIColor(white: 1, alpha: 0.96)
+    }
+
+    static let accentColor = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? darkAccent : UIColor(red: 0, green: 0.35, blue: 0.40, alpha: 1)
+    }
+
+    static let panel = Color(uiColor: panelColor)
+    static let accent = Color(uiColor: accentColor)
+    static let instrumentAccent = Color(uiColor: darkAccent)
+    static let onAccent = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red: 0.025, green: 0.055, blue: 0.085, alpha: 1) : .white
+    })
+    static let warning = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .systemOrange : UIColor(red: 0.58, green: 0.25, blue: 0, alpha: 1)
+    })
 }
 
 #Preview("All demo aircraft") {

@@ -94,7 +94,7 @@ struct DisplaySettings: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-        .presentationDetents([.medium, .large]).preferredColorScheme(.dark).tint(TrackerTheme.accent)
+        .presentationDetents([.medium, .large]).tint(TrackerTheme.accent)
         .sheet(isPresented: $showsAbout) {
             AboutAeroTrack(pollingInterval: store.pollingInterval)
         }
@@ -219,6 +219,6 @@ private struct AboutAeroTrack: View {
             }
             .navigationTitle("About AeroTrack").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }.preferredColorScheme(.dark).tint(TrackerTheme.accent)
+        }.tint(TrackerTheme.accent)
     }
 }

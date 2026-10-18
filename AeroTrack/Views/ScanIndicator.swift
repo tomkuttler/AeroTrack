@@ -102,7 +102,7 @@ struct ScanIndicator: View {
         } else if activity.isFetching || progress < 1 {
             .green
         } else {
-            .white.opacity(0.42)
+            .secondary
         }
         let remaining = 1 - progress
         return ZStack {
@@ -142,7 +142,6 @@ struct ScanIndicator: View {
 #Preview("Expanded without scan coverage", traits: .sizeThatFitsLayout) {
     ScanIndicator(activity: ScanActivity(), errorMessage: nil, details: .init(aircraftCount: 0, coverage: nil))
         .padding()
-        .preferredColorScheme(.dark)
 }
 
 private struct ScanIndicatorStatePreviews: View {
@@ -170,6 +169,5 @@ private struct ScanIndicatorStatePreviews: View {
             }
         }
         .padding()
-        .preferredColorScheme(.dark)
     }
 }

@@ -16,14 +16,14 @@ struct FlightInspector: View {
                         Text(store.isDemo ? "SYNTHETIC TEST FLIGHT" : "SELECTED AIRCRAFT")
                             .font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(1.6).foregroundStyle(TrackerTheme.accent)
                         Text(flight.callsign).font(.system(size: 26, weight: .bold, design: .rounded))
-                        Text("\(flight.registration) · \(flight.aircraftType)").font(.caption).foregroundStyle(.white.opacity(0.5))
+                        Text("\(flight.registration) · \(flight.aircraftType)").font(.caption).foregroundStyle(.secondary)
                         Text(store.appearance(for: flight).displayName())
-                            .font(.system(size: 9, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
+                            .font(.system(size: 9, design: .monospaced)).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Button(action: store.deselect) {
                         Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
-                            .frame(width: 28, height: 28).background(.white.opacity(0.08), in: Circle())
+                            .frame(width: 28, height: 28).background(.primary.opacity(0.08), in: Circle())
                     }.accessibilityLabel("Deselect aircraft")
                 }
                 HStack(spacing: 0) {
@@ -40,7 +40,7 @@ struct FlightInspector: View {
                                         highlighted: flight.emergencyStatus?.requiresAttention == true)
                     }
                 }
-                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
+                Divider()
                 HStack(spacing: 12) {
                     AttitudeIndicator(pitch: pose.pitch, roll: pose.roll).frame(width: 65, height: 65).accessibilityHidden(true)
                     HStack(alignment: .top, spacing: 0) {
@@ -57,17 +57,17 @@ struct FlightInspector: View {
                         Label(store.isFollowing ? "Following" : "Follow aircraft", systemImage: store.isFollowing ? "location.fill" : "location")
                             .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 11)
                     }
-                    .foregroundStyle(store.isFollowing ? TrackerTheme.ink : .white)
-                    .background(store.isFollowing ? TrackerTheme.accent : .white.opacity(0.08), in: .rect(cornerRadius: 11))
+                    .foregroundStyle(store.isFollowing ? TrackerTheme.onAccent : .primary)
+                    .background(store.isFollowing ? TrackerTheme.accent : .primary.opacity(0.08), in: .rect(cornerRadius: 11))
                     Button { store.showSettings = true } label: {
                         Text("\(Int(store.modelScale))× model").font(.system(size: 11, weight: .semibold, design: .monospaced)).padding(12)
-                    }.background(.white.opacity(0.07), in: .rect(cornerRadius: 11))
+                    }.background(.primary.opacity(0.07), in: .rect(cornerRadius: 11))
                 }
                 if hasFlightTrail { FlightTrailLegend() }
                 HStack(alignment: .center, spacing: 12) {
                     Text(store.isDemo ? "Demo attitude · scale affects model size only" : "\(max(0, Int(context.date.timeIntervalSince(flight.observedAt))))s since position · pitch is flight path, not measured attitude")
                         .font(.system(size: 9, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.42))
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if !store.isDemo {
                         Spacer(minLength: 0)
@@ -80,13 +80,13 @@ struct FlightInspector: View {
                         } else {
                             Text(store.isLoadingTrail ? "Loading flight path…" : "Flight path unavailable")
                                 .font(.caption2)
-                                .foregroundStyle(.white.opacity(0.6))
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
             .padding(19).background(TrackerTheme.panel, in: .rect(cornerRadius: 25))
-            .overlay(RoundedRectangle(cornerRadius: 25).strokeBorder(.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 25).strokeBorder(.primary.opacity(0.08)))
         }
     }
 
@@ -95,10 +95,10 @@ struct FlightInspector: View {
             Text(label)
                 .textCase(.uppercase)
                 .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(.secondary)
             value
                 .font(.caption.monospaced().weight(.semibold))
-                .foregroundStyle(highlighted ? Color.orange : Color.white)
+                .foregroundStyle(highlighted ? TrackerTheme.warning : .primary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -106,19 +106,19 @@ struct FlightInspector: View {
 
     private func metric(_ label: String, value: String, unit: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(label).font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(0.7).foregroundStyle(.white.opacity(0.4))
+            Text(label).font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(0.7).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value).font(.system(size: 19, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(unit).font(.system(size: 9)).foregroundStyle(.white.opacity(0.5))
+                Text(unit).font(.system(size: 9)).foregroundStyle(.secondary)
             }
         }
     }
 
     private func attitude(_ label: String, value: Double, source: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(label).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.white.opacity(0.4))
+            Text(label).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
             Text("\(value.formatted(.number.precision(.fractionLength(1))))°").font(.system(size: 17, weight: .medium, design: .monospaced)).monospacedDigit()
-            Text(source).font(.system(size: 8)).foregroundStyle(TrackerTheme.accent.opacity(0.7))
+            Text(source).font(.system(size: 8)).foregroundStyle(TrackerTheme.accent)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -141,7 +141,7 @@ private struct FlightTrailLegend: View {
                 .font(.caption2.monospacedDigit())
             }
         }
-        .foregroundStyle(.white.opacity(0.72))
+        .foregroundStyle(.secondary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Flight path altitude")
         .accessibilityValue("Blue at ground level, turquoise at 20,000 feet, gold at 40,000 feet and higher")
@@ -194,7 +194,7 @@ struct AttitudeIndicator: View {
                 Rectangle().frame(width: 13, height: 2)
                 Circle().frame(width: 4, height: 4)
                 Rectangle().frame(width: 13, height: 2)
-            }.foregroundStyle(TrackerTheme.accent)
+            }.foregroundStyle(TrackerTheme.instrumentAccent)
         }.clipShape(Circle()).overlay(Circle().strokeBorder(.white.opacity(0.16), lineWidth: 2))
     }
 }

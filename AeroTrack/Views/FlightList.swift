@@ -117,8 +117,7 @@ private struct FlightListPreview: View {
         ScrollView {
             FlightList(store: store, search: search, collapseSheet: {})
         }
-        .background(TrackerTheme.ink)
-        .preferredColorScheme(.dark)
+        .background(Color(uiColor: .systemBackground))
         .tint(TrackerTheme.accent)
     }
 

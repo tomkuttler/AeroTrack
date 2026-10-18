@@ -45,7 +45,7 @@ struct BottomSheet: View {
                         } else {
                             Text("XX")
                                 .font(.title2.bold())
-                                .foregroundStyle(.black)
+                                .foregroundStyle(.primary)
                                 .frame(width: 48, height: 48)
                                 .glassEffect(in: .circle)
                                 .transition(.blurReplace)
