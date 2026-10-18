@@ -7,6 +7,7 @@ struct BottomSheet: View {
     static let mapBottomInset: CGFloat = 55
 
     @Binding var sheetDetent: PresentationDetent
+    var onSearchFocusChange: (Bool) -> Void = { _ in }
     @Environment(TrackerStore.self) private var store: TrackerStore?
     @FocusState private var isFocused: Bool
     
@@ -20,11 +21,40 @@ struct BottomSheet: View {
         }
         .safeAreaInset(edge: .top) {
             HStack(spacing: 10) {
-                TextField("Search...", text: $searchText)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .glassEffect(.regular, in: .capsule)
-                    .focused($isFocused)
+                HStack(spacing: 0) {
+                    Button {
+                        isFocused = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                            .fontWeight(.medium)
+                            .frame(minWidth: 32, minHeight: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Focus search field")
+                    .padding(.leading, 8)
+
+                    TextField("Search...", text: $searchText)
+                        .focused($isFocused)
+                        .padding(.vertical, 12)
+
+                    if !searchText.isEmpty {
+                        Button {
+                            searchText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .symbolRenderingMode(.monochrome)
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(.primary)
+                                .frame(minWidth: 32, minHeight: 44)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Clear search")
+                        .padding(.trailing, 8)
+                    }
+                }
+                .glassEffect(.regular, in: .capsule)
                 
                 Button {
                     if isFocused {
@@ -33,23 +63,21 @@ struct BottomSheet: View {
                         // Profile action
                     }
                 } label: {
-                    ZStack {
-                        if isFocused {
-                            Image(systemName: "xmark")
-                                .font(.title2)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.primary)
-                                .frame(width: 48, height: 48)
-                                .glassEffect(in: .circle)
-                                .transition(.blurReplace)
-                        } else {
-                            Text("XX")
-                                .font(.title2.bold())
-                                .foregroundStyle(.primary)
-                                .frame(width: 48, height: 48)
-                                .glassEffect(in: .circle)
-                                .transition(.blurReplace)
-                        }
+                    if isFocused {
+                        Image(systemName: "xmark")
+                            .font(.title2)
+                            .fontWeight(.semibold)
+                            .tint(.primary)
+                            .frame(width: 48, height: 48)
+                            .glassEffect(in: .circle)
+                            .transition(.blurReplace)
+                    } else {
+                        Text("XX")
+                            .font(.title2.bold())
+                            .tint(.primary)
+                            .frame(width: 48, height: 48)
+                            .glassEffect(in: .circle)
+                            .transition(.blurReplace)
                     }
                 }
             }
@@ -62,6 +90,7 @@ struct BottomSheet: View {
             value: isFocused
         )
         .onChange(of: isFocused) { _, focused in
+            onSearchFocusChange(focused)
             if focused {
                 sheetDetent = .large
             } else if sheetDetent == .large {
@@ -134,7 +163,9 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
             let visibleTop = presentation.convert(presentation.bounds, to: windowLayer).minY
             let sheetTop = nextFrameTop(from: visibleTop, toward: modelSheetFrame.minY, displayLink: displayLink)
             let contentScale = convert(bounds, to: window).height / bounds.height
-            let trackingLimit = modelSheetFrame.minY + (bounds.height - trackedHeight) * contentScale
+            // The window inset stays independent of the search keyboard.
+            let trackingHeight = trackedHeight + window.safeAreaInsets.bottom
+            let trackingLimit = modelSheetFrame.minY + (bounds.height - trackingHeight) * contentScale
             let distancePastLimit = max(trackingLimit - sheetTop, 0)
 
             // The sheet starts at its compact detent. Keep that inset as it widens.
@@ -182,11 +213,21 @@ private struct SheetToolbarPositionReader: UIViewRepresentable {
 @MainActor
 private final class SheetToolbarMotion {
     weak var overlay: SheetToolbarOverlayView? {
-        didSet { overlay?.position = position }
+        didSet { updateOverlay() }
     }
 
     var position: SheetToolbarPosition? {
-        didSet { overlay?.position = position }
+        didSet { updateOverlay() }
+    }
+
+    var isSearchFocused = false {
+        didSet { updateOverlay() }
+    }
+
+    private func updateOverlay() {
+        let visiblePosition = isSearchFocused ? nil : position
+        guard let overlay, overlay.position != visiblePosition else { return }
+        overlay.position = visiblePosition
     }
 }
 
@@ -223,6 +264,7 @@ private final class SheetToolbarOverlayView: UIView {
         self.gap = gap
         super.init(frame: .zero)
         toolbar.alpha = 0
+        toolbar.accessibilityElementsHidden = true
         addSubview(toolbar)
     }
 
@@ -246,7 +288,11 @@ private final class SheetToolbarOverlayView: UIView {
     }
 
     private func placeToolbar() {
-        guard let position, let window else { return }
+        guard let position, let window else {
+            UIView.performWithoutAnimation { toolbar.alpha = 0 }
+            toolbar.accessibilityElementsHidden = true
+            return
+        }
 
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let trailingEdge = isRightToLeft
@@ -263,6 +309,10 @@ private final class SheetToolbarOverlayView: UIView {
             )
             toolbar.alpha = position.opacity
         }
+        let isHidden = position.opacity == 0
+        if toolbar.accessibilityElementsHidden != isHidden {
+            toolbar.accessibilityElementsHidden = isHidden
+        }
     }
 }
 
@@ -273,7 +323,6 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
     @State private var showBottomSheet = true
     @State private var sheetDetent: PresentationDetent = .height(BottomSheet.compactHeight)
     @State private var toolbarMotion = SheetToolbarMotion()
-    @State private var safeAreaBottomInset: CGFloat = 0
     private let toolbarTrackingLimit: CGFloat = 350
     private let toolbarGap: CGFloat = 15
     
@@ -307,12 +356,14 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
                     .frame(height: BottomSheet.mapBottomInset)
             }
             .sheet(isPresented: $showBottomSheet) {
-                sheet(BottomSheet(sheetDetent: $sheetDetent))
+                sheet(BottomSheet(sheetDetent: $sheetDetent) { focused in
+                    toolbarMotion.isSearchFocused = focused
+                })
                     .presentationDetents([.height(BottomSheet.compactHeight), .height(toolbarTrackingLimit), .large], selection: $sheetDetent)
                     .presentationBackgroundInteraction(.enabled)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
-                        SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit + safeAreaBottomInset) {
+                        SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit) {
                             toolbarMotion.position = $0
                         }
                     }
@@ -322,11 +373,6 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
             .overlay {
                 SheetToolbarOverlay(content: floatingToolbar, motion: toolbarMotion, gap: toolbarGap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .onGeometryChange(for: CGFloat.self) { geometry in
-                geometry.safeAreaInsets.bottom
-            } action: { newValue in
-                safeAreaBottomInset = newValue
             }
     }
 }
