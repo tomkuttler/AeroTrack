@@ -2,60 +2,94 @@ import SwiftUI
 
 struct FlightList: View {
     let store: TrackerStore
-    @Environment(\.dismiss) private var dismiss
-    @State private var search = ""
+    let search: String
+    let collapseSheet: () -> Void
 
     var body: some View {
-        NavigationStack {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                let flights = store.renderTracks(at: context.date).filter {
-                    search.isEmpty || $0.flight.callsign.localizedStandardContains(search)
-                        || $0.flight.registration.localizedStandardContains(search)
-                        || (store.isDemo && store.appearance(for: $0.flight).displayName().localizedStandardContains(search))
-                }
-                List {
-                    Section {
-                        ForEach(flights) { track in
-                            Button {
-                                store.select(track.id)
-                                dismiss()
-                            } label: {
-                                HStack(spacing: 13) {
-                                    Image(systemName: "airplane").foregroundStyle(TrackerTheme.accent)
-                                        .frame(width: 36, height: 36).background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
-                                    VStack(alignment: .leading, spacing: 4) {
-                                        Text(store.isDemo ? store.appearance(for: track.flight).displayName() : track.flight.callsign)
-                                            .font(.headline).foregroundStyle(.white)
-                                        Text("\(store.isDemo ? track.flight.callsign : track.flight.registration) · \(track.flight.aircraftType)")
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Text("\(Int(track.flight.altitudeMeters / 0.3048)) ft").font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
-                                }.padding(.vertical, 4)
-                            }
-                        }
-                    } header: { flightSectionTitle }
-                    if flights.isEmpty {
-                        ContentUnavailableView(store.isLoading ? "Scanning airspace" : "No matching aircraft", systemImage: "airplane", description: Text("Move the map to another area for the next scan, or use the demo to test 3D motion."))
-                    }
-                    Section {
-                        Button(store.isDemo ? "Switch to live adsb.lol data" : "Try offline orientation demo", systemImage: store.isDemo ? "antenna.radiowaves.left.and.right" : "play.circle") {
-                            store.toggleDemo()
-                            dismiss()
-                        }
-                    } footer: { Text("Moving or zooming the map refreshes traffic once the map settles. Selecting a flight loads its recorded path back to departure when available.") }
-                }
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let flights = store.renderTracks(at: context.date).filter {
+                search.isEmpty || $0.flight.callsign.localizedStandardContains(search)
+                    || $0.flight.registration.localizedStandardContains(search)
+                    || (store.isDemo && store.appearance(for: $0.flight).displayName().localizedStandardContains(search))
             }
-            .searchable(text: $search, prompt: store.isDemo ? "Model or livery" : "Callsign or registration")
-            .navigationTitle("Flights")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }.preferredColorScheme(.dark).tint(TrackerTheme.accent)
+
+            LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(store.isDemo ? "Demo aircraft" : "Nearby flights")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    flightSummary(count: flights.count)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.bottom, 8)
+
+                if flights.isEmpty {
+                    ContentUnavailableView(
+                        store.isLoading ? "Scanning airspace" : "No matching aircraft",
+                        systemImage: "airplane",
+                        description: search.isEmpty
+                            ? Text("Move the map to another area for the next scan, or use the demo to test 3D motion.")
+                            : Text("Try another search.")
+                    )
+                }
+
+                ForEach(flights) { track in
+                    Button {
+                        store.select(track.id)
+                        collapseSheet()
+                    } label: {
+                        flightRow(track)
+                    }
+                    .buttonStyle(.plain)
+                    Divider()
+                }
+
+                Button(store.isDemo ? "Switch to live adsb.lol data" : "Try offline orientation demo",
+                       systemImage: store.isDemo ? "antenna.radiowaves.left.and.right" : "play.circle") {
+                    store.toggleDemo()
+                    collapseSheet()
+                }
+                .padding(.vertical, 12)
+
+                Text("Moving or zooming the map refreshes traffic once the map settles. Selecting a flight loads its recorded path back to departure when available.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
     }
 
-    private var flightSectionTitle: Text {
-        if store.isDemo { return Text("Demo aircraft") }
-        guard let coverage = store.scanCoverage else { return Text("Live aircraft") }
-        return Text("Within \(coverage.radius) nautical miles of scan center")
+    private func flightRow(_ track: FlightTrack) -> some View {
+        HStack(spacing: 13) {
+            Image(systemName: "airplane")
+                .foregroundStyle(TrackerTheme.accent)
+                .frame(width: 36, height: 36)
+                .background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(store.isDemo ? store.appearance(for: track.flight).displayName() : track.flight.callsign)
+                    .font(.headline)
+                Text("\(store.isDemo ? track.flight.callsign : track.flight.registration) · \(track.flight.aircraftType)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text("\(Int(track.flight.altitudeMeters / 0.3048)) ft")
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+    }
+
+    private func flightSummary(count: Int) -> Text {
+        guard !store.isDemo, let coverage = store.scanCoverage else { return Text("\(count) aircraft") }
+        if coverage.isPartial {
+            return Text("\(count) aircraft · \(coverage.radius) NM radius · Partial coverage")
+        }
+        return Text("\(count) aircraft · \(coverage.radius) NM radius")
     }
 }
 

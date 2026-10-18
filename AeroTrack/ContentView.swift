@@ -18,14 +18,13 @@ struct ContentView: View {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
                                 trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
                     .ignoresSafeArea()
-                    .accessibilityLabel("Aircraft map. Use the Flights button to select an aircraft.")
+                    .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             } sheet: { bottomSheet in
                 bottomSheet
-                    .sheet(isPresented: $store.showFlights) { FlightList(store: store) }
+                    .environment(store)
                     .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
             }
             VStack(spacing: 14) {
-                header
                 HStack(alignment: .top) {
                     if store.isDemoOverview {
                         Button("Live data", systemImage: "antenna.radiowaves.left.and.right", action: store.toggleDemo)
@@ -54,47 +53,6 @@ struct ContentView: View {
         .foregroundStyle(.white).preferredColorScheme(.dark).tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
         .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                HStack(spacing: 9) {
-                    Image(systemName: "airplane").font(.title2).foregroundStyle(TrackerTheme.accent)
-                    Text("AeroTrack").font(.system(size: 25, weight: .bold, design: .rounded))
-                }
-                Spacer()
-                Button { store.showFlights = true } label: {
-                    Image(systemName: "list.bullet").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
-                }
-                .accessibilityLabel("Browse flights")
-                .background(.white.opacity(0.07), in: .rect(cornerRadius: 12))
-            }
-            HStack(spacing: 7) {
-                Circle().fill(store.isDemo ? .orange : TrackerTheme.accent).frame(width: 5, height: 5)
-                scanLabel
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1)
-                Spacer()
-                if !showsExpandedScanIndicator {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text("\(store.renderTracks(at: context.date).count) aircraft")
-                            .font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(.white.opacity(0.55))
-                    }
-                }
-            }
-        }
-        .padding(17).background(TrackerTheme.panel, in: .rect(cornerRadius: 23))
-        .overlay(RoundedRectangle(cornerRadius: 23).strokeBorder(.white.opacity(0.08)))
-    }
-
-    private var scanLabel: Text {
-        if store.isDemo { return Text("DEMO AIRSPACE") }
-        guard let coverage = store.scanCoverage else { return Text("ADSB.LOL") }
-        if showsExpandedScanIndicator {
-            return coverage.isPartial ? Text("ADSB.LOL · PARTIAL COVERAGE") : Text("ADSB.LOL")
-        }
-        if coverage.isPartial { return Text("\(coverage.radius) NM SCAN · PARTIAL COVERAGE") }
-        return Text("ADSB.LOL · \(coverage.radius) NM SCAN")
     }
 
     private var showsExpandedScanIndicator: Bool {

@@ -7,13 +7,16 @@ struct BottomSheet: View {
     static let mapBottomInset: CGFloat = 55
 
     @Binding var sheetDetent: PresentationDetent
-    @FocusState var isFocused: Bool
+    @Environment(TrackerStore.self) private var store: TrackerStore?
+    @FocusState private var isFocused: Bool
     
     @State private var searchText = ""
     
     var body: some View {
         ScrollView {
-            
+            if let store {
+                FlightList(store: store, search: searchText, collapseSheet: collapse)
+            }
         }
         .safeAreaInset(edge: .top) {
             HStack(spacing: 10) {
@@ -58,9 +61,19 @@ struct BottomSheet: View {
             .interpolatingSpring(duration: 0.3, bounce: 0, initialVelocity: 0),
             value: isFocused
         )
-        .onChange(of: isFocused) { oldValue, newValue in
-            sheetDetent = newValue ? .large : .height(350)
+        .onChange(of: isFocused) { _, focused in
+            if focused {
+                sheetDetent = .large
+            } else if sheetDetent == .large {
+                sheetDetent = .height(350)
+            }
         }
+    }
+
+    private func collapse() {
+        sheetDetent = .height(Self.compactHeight)
+        isFocused = false
+        searchText = ""
     }
 }
 
@@ -303,7 +316,7 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
                             toolbarMotion.position = $0
                         }
                     }
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
                     .interactiveDismissDisabled()
             }
             .overlay {

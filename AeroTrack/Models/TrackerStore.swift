@@ -80,7 +80,6 @@ final class TrackerStore {
     var isLoading: Bool { scanActivity.isFetching }
     var lastUpdate: Date?
     var errorMessage: String?
-    var showFlights = false
     var showSettings = false
     private(set) var selectedTrail = FlightTrail()
     private(set) var isLoadingTrail = false
@@ -203,7 +202,6 @@ final class TrackerStore {
         if !isDemo, let flight = selected?.flight { selectedTrail.append(flight) }
         isFollowing = true
         cameraRevision += 1
-        showFlights = false
     }
 
     func loadSelectedTrail(for id: String) async {
