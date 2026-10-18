@@ -55,15 +55,11 @@ struct BottomSheet: View {
                     }
                 }
                 .glassEffect(.regular, in: .capsule)
-                
-                Button {
-                    if isFocused {
+                                
+                if isFocused {
+                    Button {
                         isFocused = false
-                    } else {
-                        // Profile action
-                    }
-                } label: {
-                    if isFocused {
+                    } label: {
                         Image(systemName: "xmark")
                             .font(.title2)
                             .fontWeight(.semibold)
@@ -71,7 +67,25 @@ struct BottomSheet: View {
                             .frame(width: 48, height: 48)
                             .glassEffect(in: .circle)
                             .transition(.blurReplace)
-                    } else {
+                    }
+                } else {
+                    Menu {
+                        Button {
+                            
+                        } label: {
+                            Label("TODO", systemImage: "xmark")
+                        }
+                        Button{
+                            
+                        } label: {
+                            Label("TODO", systemImage: "xmark")
+                        }
+                        Button {
+                            
+                        } label: {
+                            Label("Settings", systemImage: "gear")
+                        }
+                    } label: {
                         Text("XX")
                             .font(.title2.bold())
                             .tint(.primary)
