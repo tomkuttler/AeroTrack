@@ -49,6 +49,13 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var trailProjectionNeedsUpdate = true
     private var lastTrailFitRevision: Int
 
+    private var mapLayoutMargins: UIEdgeInsets {
+        // MapWithBottomSheet already reserves part of the space below the attribution.
+        let bottomSafeAreaInset = window?.safeAreaInsets.bottom ?? 0
+        let attributionInset = BottomSheet.compactHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + 5
+        return UIEdgeInsets(top: store.isDemoOverview ? 220 : 150, left: 16, bottom: attributionInset, right: 16)
+    }
+
     init(store: TrackerStore) {
         self.store = store
         lastTrailFitRevision = store.trailFitRevision
@@ -61,9 +68,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.showsCompass = true
         map.isPitchEnabled = true
         map.isRotateEnabled = true
-        // MapWithBottomSheet already reserves part of the space below the attribution.
-        let attributionInset = BottomSheet.compactHeight - BottomSheet.mapBottomInset + 5
-        map.layoutMargins = UIEdgeInsets(top: 150, left: 16, bottom: attributionInset, right: 16)
+        map.layoutMargins = mapLayoutMargins
         addSubview(map)
         trailView.isUserInteractionEnabled = false
         trailView.backgroundColor = .clear
@@ -119,6 +124,11 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        map.layoutMargins = mapLayoutMargins
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -263,7 +273,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         userMovedMap = false
         followDistance = nil
         let demoOverview = store.isDemoOverview
-        map.layoutMargins.top = demoOverview ? 220 : 150
+        // Assign from configured values so a camera change cannot reapply effective safe-area insets.
+        map.layoutMargins = mapLayoutMargins
         let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
         if store.isFollowing, let track = store.selected {
             let pose = track.pose(at: .now)
