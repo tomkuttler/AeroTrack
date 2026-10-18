@@ -37,11 +37,13 @@ struct ContentView: View {
                         scanIndicator
                     }
                     Spacer()
-                    let controls = store.isDemoOverview ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 8))
-                    controls {
-                        mapButton(store.is3D ? "3D" : "2D", symbol: nil, accessibility: "Toggle map perspective", action: store.toggle3D)
-                        mapButton(nil, symbol: "slider.horizontal.3", accessibility: "Display settings") { store.showSettings = true }
+                    Button(action: store.toggle3D) {
+                        Text(store.is3D ? "3D" : "2D")
+                            .font(.system(size: 14, weight: .bold))
+                            .frame(width: 44, height: 44)
                     }
+                    .background(TrackerTheme.panel, in: .rect(cornerRadius: 14))
+                    .accessibilityLabel("Toggle map perspective")
                 }
                 Spacer(minLength: 8)
                 if let selected {
@@ -72,15 +74,6 @@ struct ContentView: View {
         } else {
             ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage, details: nil)
         }
-    }
-
-    private func mapButton(_ text: String?, symbol: String?, accessibility: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Group {
-                if let text { Text(text).font(.system(size: 14, weight: .bold, design: .rounded)) }
-                else if let symbol { Image(systemName: symbol).font(.system(size: 17, weight: .medium)) }
-            }.frame(width: 44, height: 44)
-        }.background(TrackerTheme.panel, in: .rect(cornerRadius: 14)).accessibilityLabel(accessibility)
     }
 }
 

@@ -80,10 +80,10 @@ struct BottomSheet: View {
                         } label: {
                             Label("TODO", systemImage: "xmark")
                         }
-                        Button {
-                            
-                        } label: {
-                            Label("Settings", systemImage: "gear")
+                        if let store {
+                            Button("Settings", systemImage: "gear") {
+                                store.showSettings = true
+                            }
                         }
                     } label: {
                         Text("XX")
@@ -93,6 +93,7 @@ struct BottomSheet: View {
                             .glassEffect(in: .circle)
                             .transition(.blurReplace)
                     }
+                    .accessibilityLabel("More options")
                 }
             }
             .padding(.horizontal, 18)
