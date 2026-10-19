@@ -4,6 +4,9 @@ import UIKit
 
 struct BottomSheet: View {
     static let compactHeight: CGFloat = 80
+    static let compactDetent = PresentationDetent.height(compactHeight)
+    nonisolated static let expandedHeight: CGFloat = 350
+    static let expandedDetent = PresentationDetent.height(expandedHeight)
     static let mapBottomInset: CGFloat = 55
 
     @Binding var sheetDetent: PresentationDetent
@@ -109,13 +112,13 @@ struct BottomSheet: View {
             if focused {
                 sheetDetent = .large
             } else if sheetDetent == .large {
-                sheetDetent = .height(350)
+                sheetDetent = Self.expandedDetent
             }
         }
     }
 
     private func collapse() {
-        sheetDetent = .height(Self.compactHeight)
+        sheetDetent = Self.compactDetent
         isFocused = false
         searchText = ""
     }
@@ -331,16 +334,17 @@ private final class SheetToolbarOverlayView: UIView {
     }
 }
 
-struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
+struct MapWithBottomSheet<MapContent: View>: View {
+    var selected: FlightTrack? = nil
     var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
+    var onInspectorExpansionChange: (Bool) -> Void = { _ in }
     @ViewBuilder let map: MapContent
-    @ViewBuilder let sheet: (BottomSheet) -> SheetContent
 
     @Environment(TrackerStore.self) private var store: TrackerStore?
     @State private var showBottomSheet = true
-    @State private var sheetDetent: PresentationDetent = .height(BottomSheet.compactHeight)
+    @State private var sheetDetent = BottomSheet.compactDetent
+    @State private var inspectorDetent = FlightInspector.summaryDetent
     @State private var toolbarMotion = SheetToolbarMotion()
-    private let toolbarTrackingLimit: CGFloat = 350
     private let toolbarGap: CGFloat = 15
     
     private var floatingToolbar: some View {
@@ -368,6 +372,10 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
     }
     
     var body: some View {
+        let isInspecting = selected != nil
+        let detents: Set<PresentationDetent> = isInspecting
+            ? [BottomSheet.compactDetent, FlightInspector.summaryDetent, FlightInspector.expandedDetent]
+            : [BottomSheet.compactDetent, BottomSheet.expandedDetent, .large]
         map
             .safeAreaInset(edge: .bottom) {
                 // Move Apple Maps Legal copyright symbol up
@@ -376,14 +384,18 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
                     .frame(height: BottomSheet.mapBottomInset)
             }
             .sheet(isPresented: $showBottomSheet) {
-                sheet(BottomSheet(sheetDetent: $sheetDetent) { focused in
-                    toolbarMotion.isSearchFocused = focused
-                })
-                    .presentationDetents([.height(BottomSheet.compactHeight), .height(toolbarTrackingLimit), .large], selection: $sheetDetent)
+                sheetContent
+                    .presentationDetents(
+                        detents,
+                        selection: isInspecting ? $inspectorDetent : $sheetDetent
+                    )
+                    .presentationCompactAdaptation(isInspecting ? .sheet : .automatic)
+                    .presentationDragIndicator(isInspecting ? .visible : .automatic)
+                    .presentationContentInteraction(.resizes)
                     .presentationBackgroundInteraction(.enabled)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
-                        SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit) { position in
+                        SheetToolbarPositionReader(trackedHeight: BottomSheet.expandedHeight) { position in
                             let insetChanged = toolbarMotion.position?.compactTrailingInset != position.compactTrailingInset
                             toolbarMotion.position = position
                             if insetChanged {
@@ -398,12 +410,43 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
                 SheetToolbarOverlay(content: floatingToolbar, motion: toolbarMotion, gap: toolbarGap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .onChange(of: selected?.id) {
+                inspectorDetent = FlightInspector.summaryDetent
+                sheetDetent = BottomSheet.compactDetent
+                toolbarMotion.isSearchFocused = false
+            }
+            .onChange(of: inspectorDetent) {
+                // The shared sheet returns to browsing when dragged below the aircraft summary.
+                if isInspecting, inspectorDetent == BottomSheet.compactDetent {
+                    store?.deselect()
+                }
+            }
+            .onChange(of: isInspecting && inspectorDetent == FlightInspector.expandedDetent) { _, isExpanded in
+                onInspectorExpansionChange(isExpanded)
+            }
     }
-}
 
-extension MapWithBottomSheet where SheetContent == BottomSheet {
-    init(@ViewBuilder map: () -> MapContent) {
-        self.init(map: map, sheet: { $0 })
+    @ViewBuilder private var sheetContent: some View {
+        if let store {
+            @Bindable var store = store
+            Group {
+                if let selected {
+                    FlightInspector(track: selected, store: store, detent: $inspectorDetent)
+                        .id(selected.id)
+                } else {
+                    flightBrowser
+                }
+            }
+            .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
+        } else {
+            flightBrowser
+        }
+    }
+
+    private var flightBrowser: some View {
+        BottomSheet(sheetDetent: $sheetDetent) { focused in
+            toolbarMotion.isSearchFocused = focused
+        }
     }
 }
 

@@ -4,7 +4,9 @@ import UIKit
 struct ContentView: View {
     @State private var store: TrackerStore
     @State private var mapControlsInset: CGFloat = 18
+    @State private var isInspectorExpanded = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
 
     init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
@@ -15,15 +17,17 @@ struct ContentView: View {
         let selected = store.selected
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
+        let sheetHeight = if selected == nil { BottomSheet.compactHeight }
+            else if isInspectorExpanded { BottomSheet.expandedHeight }
+            else { FlightInspector.summaryHeight(for: dynamicTypeSize) }
         ZStack {
-            MapWithBottomSheet(onToolbarInsetChange: { mapControlsInset = $0 }) {
+            MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 },
+                               onInspectorExpansionChange: { isInspectorExpanded = $0 }) {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
-                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
+                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
+                                sheetHeight: sheetHeight)
                     .ignoresSafeArea()
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
-            } sheet: { bottomSheet in
-                bottomSheet
-                    .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
             }
             .environment(store)
             VStack(spacing: 14) {
@@ -43,13 +47,8 @@ struct ContentView: View {
                 .padding(.horizontal, mapControlsInset)
                 .ignoresSafeArea(.container, edges: .horizontal)
                 Spacer(minLength: 8)
-                if let selected {
-                    FlightInspector(track: selected, store: store, hasFlightTrail: !trail.segments.isEmpty)
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, BottomSheet.compactHeight)
-                }
             }
-            .padding(.vertical, 8)
+            .padding(.top, 8)
         }
         .tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
@@ -88,7 +87,6 @@ enum TrackerTheme {
         traits.userInterfaceStyle == .dark ? darkAccent : UIColor(red: 0, green: 0.35, blue: 0.40, alpha: 1)
     }
 
-    static let panel = Color(uiColor: panelColor)
     static let accent = Color(uiColor: accentColor)
     static let instrumentAccent = Color(uiColor: darkAccent)
     static let onAccent = Color(uiColor: UIColor { traits in

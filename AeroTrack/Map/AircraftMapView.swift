@@ -8,6 +8,7 @@ struct AircraftMapView: UIViewRepresentable {
     let trail: FlightTrail
     let trailAircraftID: String?
     let trailFitRevision: Int
+    let sheetHeight: CGFloat
 
     func makeUIView(context: Context) -> AircraftMapContainer {
         AircraftMapContainer(store: store)
@@ -15,6 +16,7 @@ struct AircraftMapView: UIViewRepresentable {
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
         view.setActive(isActive)
+        view.sheetHeight = sheetHeight
         view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
     }
 
@@ -49,6 +51,11 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var trailSections: [TrailSection] = []
     private var trailProjectionNeedsUpdate = true
     private var lastTrailFitRevision: Int
+    var sheetHeight = BottomSheet.compactHeight {
+        didSet {
+            if oldValue != sheetHeight { map.layoutMargins = mapLayoutMargins }
+        }
+    }
 
     private var hasPendingCameraCommand: Bool {
         lastRevision != store.cameraRevision || lastPerspectiveRevision != store.perspectiveRevision
@@ -57,7 +64,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var mapLayoutMargins: UIEdgeInsets {
         // MapWithBottomSheet already reserves part of the space below the attribution.
         let bottomSafeAreaInset = window?.safeAreaInsets.bottom ?? 0
-        let attributionInset = BottomSheet.compactHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + 5
+        let attributionGap: CGFloat = sheetHeight > BottomSheet.compactHeight ? 21 : 5
+        let visibleSheetHeight = min(sheetHeight, window.map { $0.bounds.height / 2 } ?? sheetHeight)
+        let attributionInset = visibleSheetHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + attributionGap
         return UIEdgeInsets(top: store.isDemoOverview ? 220 : 150, left: 16, bottom: attributionInset, right: 16)
     }
 

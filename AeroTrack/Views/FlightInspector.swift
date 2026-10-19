@@ -1,92 +1,151 @@
 import SwiftUI
 
 struct FlightInspector: View {
+    static let summaryDetent = PresentationDetent.custom(SummaryDetent.self)
+    static let expandedDetent = PresentationDetent.custom(ExpandedDetent.self)
+
     let track: FlightTrack
     let store: TrackerStore
-    let hasFlightTrail: Bool
+    @Binding var detent: PresentationDetent
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var scrollPosition = ScrollPosition(edge: .top)
+    private let contentInset: CGFloat = 22
+    private let closeButtonSize: CGFloat = 44
+
+    private struct SummaryDetent: CustomPresentationDetent {
+        static func height(in context: Context) -> CGFloat? {
+            min(FlightInspector.summaryHeight(for: context.dynamicTypeSize), context.maxDetentValue * 0.4)
+        }
+    }
+
+    private struct ExpandedDetent: CustomPresentationDetent {
+        static func height(in context: Context) -> CGFloat? {
+            min(BottomSheet.expandedHeight, context.maxDetentValue / 2)
+        }
+    }
+
+    nonisolated static func summaryHeight(for size: DynamicTypeSize) -> CGFloat {
+        if size.isAccessibilitySize { return 270 }
+        return size >= .xxLarge ? 208 : 172
+    }
 
     var body: some View {
+        let hasFlightTrail = !store.isDemo && !store.selectedTrail.segments.isEmpty
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
-            let current = store.isDemo ? (store.selected ?? track) : track
+            let current = store.isDemo ? (store.renderTracks(at: context.date).first { $0.id == track.id } ?? track) : track
             let flight = current.flight
             let pose = current.pose(at: context.date)
-            VStack(alignment: .leading, spacing: 15) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(store.isDemo ? "SYNTHETIC TEST FLIGHT" : "SELECTED AIRCRAFT")
-                            .font(.system(size: 9, weight: .bold, design: .monospaced)).tracking(1.6).foregroundStyle(TrackerTheme.accent)
-                        Text(flight.callsign).font(.system(size: 26, weight: .bold, design: .rounded))
-                        Text("\(flight.registration) · \(flight.aircraftType)").font(.caption).foregroundStyle(.secondary)
-                        Text(store.appearance(for: flight).displayName())
-                            .font(.system(size: 9, design: .monospaced)).foregroundStyle(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    summary(for: flight, pose: pose)
+                    Divider()
+                    details(for: flight, pose: pose, date: context.date, hasFlightTrail: hasFlightTrail)
+                }
+                .padding(.horizontal, contentInset)
+                .padding(.top, contentInset)
+                .padding(.bottom, 44)
+            }
+            .scrollPosition($scrollPosition)
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: store.deselect) {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.semibold))
+                    .frame(width: closeButtonSize, height: closeButtonSize)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel("Close aircraft details")
+            .padding([.top, .trailing], contentInset)
+        }
+        .onChange(of: detent) {
+            if detent == Self.summaryDetent { scrollPosition.scrollTo(edge: .top) }
+        }
+    }
+
+    private func summary(for flight: Flight, pose: FlightPose) -> some View {
+        let metricsLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(flight.callsign)
+                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    if store.isDemo {
+                        Text("Demo flight · \(flight.aircraftType)")
+                    } else {
+                        Text("\(flight.registration) · \(flight.aircraftType)")
                     }
-                    Spacer()
-                    Button(action: store.deselect) {
-                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
-                            .frame(width: 28, height: 28).background(.primary.opacity(0.08), in: Circle())
-                    }.accessibilityLabel("Deselect aircraft")
                 }
-                HStack(spacing: 0) {
-                    metric("ALTITUDE", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
-                    Spacer()
-                    metric("GROUND SPEED", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
-                    Spacer()
-                    metric("VERTICAL", value: flight.verticalRate.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always())), unit: "ft/m")
-                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: closeButtonSize, alignment: .topLeading)
+            .padding(.trailing, closeButtonSize + 12)
+            metricsLayout {
+                metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
+                metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
+            }
+        }
+    }
+
+    private func details(for flight: Flight, pose: FlightPose, date: Date, hasFlightTrail: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(store.appearance(for: flight).displayName()).font(.headline)
+            HStack(alignment: .top, spacing: 24) {
+                metric("Vertical speed",
+                       value: flight.hasVerticalRate ? flight.verticalRate.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always())) : "—",
+                       unit: "ft/min")
                 if !store.isDemo {
-                    HStack(alignment: .top, spacing: 24) {
-                        telemetryStatus("Squawk", value: flight.squawk.map { Text(verbatim: $0) } ?? Text("Unavailable"))
-                        telemetryStatus("Emergency", value: Text(flight.emergencyStatus?.label ?? "Unavailable"),
-                                        highlighted: flight.emergencyStatus?.requiresAttention == true)
-                    }
-                }
-                Divider()
-                HStack(spacing: 12) {
-                    AttitudeIndicator(pitch: pose.pitch, roll: pose.roll).frame(width: 65, height: 65).accessibilityHidden(true)
-                    HStack(alignment: .top, spacing: 0) {
-                        attitude("YAW", value: pose.heading, source: flight.trueHeading == nil ? (flight.hasTrack ? "Track est." : "Unknown · 0°") : "True hdg.")
-                        attitude("PITCH", value: pose.pitch, source: flight.hasVerticalRate ? "Path est." : "Unknown · 0°")
-                        attitude("ROLL", value: pose.roll, source: flight.roll == nil ? (flight.trackRate == nil ? "Unknown · 0°" : "Turn est.") : "Reported")
-                    }
-                }
-                HStack(spacing: 8) {
-                    Button {
-                        if store.isFollowing { store.isFollowing = false }
-                        else { store.select(flight.id) }
-                    } label: {
-                        Label(store.isFollowing ? "Following" : "Follow aircraft", systemImage: store.isFollowing ? "location.fill" : "location")
-                            .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 11)
-                    }
-                    .foregroundStyle(store.isFollowing ? TrackerTheme.onAccent : .primary)
-                    .background(store.isFollowing ? TrackerTheme.accent : .primary.opacity(0.08), in: .rect(cornerRadius: 11))
-                    Button { store.showSettings = true } label: {
-                        Text("\(Int(store.modelScale))× model").font(.system(size: 11, weight: .semibold, design: .monospaced)).padding(12)
-                    }.background(.primary.opacity(0.07), in: .rect(cornerRadius: 11))
-                }
-                if hasFlightTrail { FlightTrailLegend() }
-                HStack(alignment: .center, spacing: 12) {
-                    Text(store.isDemo ? "Demo attitude · scale affects model size only" : "\(max(0, Int(context.date.timeIntervalSince(flight.observedAt))))s since position · pitch is flight path, not measured attitude")
-                        .font(.system(size: 9, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !store.isDemo {
-                        Spacer(minLength: 0)
-                        if hasFlightTrail {
-                            Button("Fit path", systemImage: "map", action: store.fitSelectedTrail)
-                                .font(.caption.bold())
-                                .foregroundStyle(TrackerTheme.accent)
-                                .fixedSize()
-                                .accessibilityLabel("Fit flight path on map")
-                        } else {
-                            Text(store.isLoadingTrail ? "Loading flight path…" : "Flight path unavailable")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                    telemetryStatus("Squawk", value: flight.squawk.map { Text(verbatim: $0) } ?? Text("Unavailable"))
+                    telemetryStatus("Emergency", value: Text(flight.emergencyStatus?.label ?? "Unavailable"),
+                                    highlighted: flight.emergencyStatus?.requiresAttention == true)
                 }
             }
-            .padding(19).background(TrackerTheme.panel, in: .rect(cornerRadius: 25))
-            .overlay(RoundedRectangle(cornerRadius: 25).strokeBorder(.primary.opacity(0.08)))
+            Divider()
+            HStack(spacing: 12) {
+                AttitudeIndicator(pitch: pose.pitch, roll: pose.roll).frame(width: 65, height: 65).accessibilityHidden(true)
+                HStack(alignment: .top, spacing: 0) {
+                    attitude("YAW", value: pose.heading, source: flight.trueHeading == nil ? (flight.hasTrack ? "Track est." : "Unknown · 0°") : "True hdg.")
+                    attitude("PITCH", value: pose.pitch, source: flight.hasVerticalRate ? "Path est." : "Unknown · 0°")
+                    attitude("ROLL", value: pose.roll, source: flight.roll == nil ? (flight.trackRate == nil ? "Unknown · 0°" : "Turn est.") : "Reported")
+                }
+            }
+            HStack(spacing: 8) {
+                Button {
+                    if store.isFollowing { store.isFollowing = false }
+                    else { store.select(flight.id) }
+                } label: {
+                    Label(store.isFollowing ? "Following" : "Follow aircraft", systemImage: store.isFollowing ? "location.fill" : "location")
+                        .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 11)
+                }
+                .foregroundStyle(store.isFollowing ? TrackerTheme.onAccent : .primary)
+                .background(store.isFollowing ? TrackerTheme.accent : .primary.opacity(0.08), in: .rect(cornerRadius: 11))
+                Button { store.showSettings = true } label: {
+                    Text("\(Int(store.modelScale))× model").font(.system(size: 11, weight: .semibold, design: .monospaced)).padding(12)
+                }.background(.primary.opacity(0.07), in: .rect(cornerRadius: 11))
+            }
+            if hasFlightTrail { FlightTrailLegend() }
+            Text(store.isDemo ? "Demo attitude · scale affects model size only" : "\(max(0, Int(date.timeIntervalSince(flight.observedAt))))s since position · pitch is flight path, not measured attitude")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if !store.isDemo {
+                if hasFlightTrail {
+                    Button("Fit path", systemImage: "map") {
+                        detent = Self.summaryDetent
+                        store.fitSelectedTrail()
+                    }
+                    .font(.caption.bold())
+                    .accessibilityLabel("Fit flight path on map")
+                } else {
+                    Text(store.isLoadingTrail ? "Loading flight path…" : "Flight path unavailable")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 
@@ -104,14 +163,15 @@ struct FlightInspector: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func metric(_ label: String, value: String, unit: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(label).font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(0.7).foregroundStyle(.secondary)
+    private func metric(_ label: LocalizedStringKey, value: String, unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label).font(.caption).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(value).font(.system(size: 19, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(unit).font(.system(size: 9)).foregroundStyle(.secondary)
+                Text(value).font(.system(.headline, design: .rounded, weight: .semibold)).monospacedDigit()
+                Text(unit).font(.caption).foregroundStyle(.secondary)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private func attitude(_ label: String, value: Double, source: String) -> some View {
