@@ -335,6 +335,7 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
     @ViewBuilder let map: MapContent
     @ViewBuilder let sheet: (BottomSheet) -> SheetContent
 
+    @Environment(TrackerStore.self) private var store: TrackerStore?
     @State private var showBottomSheet = true
     @State private var sheetDetent: PresentationDetent = .height(BottomSheet.compactHeight)
     @State private var toolbarMotion = SheetToolbarMotion()
@@ -344,10 +345,13 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
     private var floatingToolbar: some View {
         VStack(spacing: 35) {
             Button {
-                
+                store?.toggle3D()
             } label: {
-                Image(systemName: "car.fill")
+                Image(systemName: store?.is3D == false ? "view.2d" : "view.3d")
             }
+            .disabled(store == nil)
+            .accessibilityLabel("Toggle map perspective")
+            .accessibilityValue(store?.is3D == false ? "2D" : "3D")
             
             Button {
                 

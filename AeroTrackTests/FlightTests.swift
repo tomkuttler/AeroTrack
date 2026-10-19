@@ -434,6 +434,34 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
+    @MainActor @Test func cameraPitchChangesUpdatePerspectiveWithoutIssuingACameraCommand() {
+        let store = TrackerStore(previewDemo: true)
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+        let revision = store.cameraRevision
+
+        let camera = view.map.camera
+        camera.pitch = 0
+        view.map.setCamera(camera, animated: false)
+        view.mapViewDidChangeVisibleRegion(view.map)
+        #expect(!store.is3D)
+        #expect(store.cameraRevision == revision)
+
+        camera.pitch = 30
+        view.map.setCamera(camera, animated: false)
+        view.mapView(view.map, regionDidChangeAnimated: false)
+        #expect(store.is3D)
+        #expect(store.cameraRevision == revision)
+
+        store.toggle3D()
+        view.mapViewDidChangeVisibleRegion(view.map)
+        #expect(!store.is3D)
+        view.applyCameraCommand()
+        #expect(view.map.camera.pitch == 0)
+    }
+
     @MainActor @Test func deselectingAnAircraftPreservesTheCurrentMapCamera() throws {
         let store = TrackerStore(previewDemo: true)
         let view = AircraftMapContainer(store: store)

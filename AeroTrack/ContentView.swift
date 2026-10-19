@@ -22,9 +22,9 @@ struct ContentView: View {
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             } sheet: { bottomSheet in
                 bottomSheet
-                    .environment(store)
                     .sheet(isPresented: $store.showSettings) { DisplaySettings(store: store) }
             }
+            .environment(store)
             VStack(spacing: 14) {
                 HStack(alignment: .top) {
                     if store.isDemoOverview {
@@ -37,13 +37,6 @@ struct ContentView: View {
                         scanIndicator
                     }
                     Spacer()
-                    Button(action: store.toggle3D) {
-                        Text(store.is3D ? "3D" : "2D")
-                            .font(.system(size: 14, weight: .bold))
-                            .frame(width: 44, height: 44)
-                    }
-                    .background(TrackerTheme.panel, in: .rect(cornerRadius: 14))
-                    .accessibilityLabel("Toggle map perspective")
                 }
                 Spacer(minLength: 8)
                 if let selected {

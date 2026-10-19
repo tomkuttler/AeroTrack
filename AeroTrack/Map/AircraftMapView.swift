@@ -461,6 +461,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
 
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        syncPerspective(with: mapView.camera)
         if store.isFollowing {
             followDistance = mapView.camera.centerCoordinateDistance
         } else {
@@ -471,8 +472,16 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+        syncPerspective(with: mapView.camera)
         trailProjectionNeedsUpdate = true
         if !store.isFollowing || lastViewportChange != nil { noteViewportMovement() }
+    }
+
+    private func syncPerspective(with camera: MKMapCamera) {
+        // A pending camera command still needs the perspective requested by the app.
+        guard lastRevision == store.cameraRevision, lastTrailFitRevision == store.trailFitRevision else { return }
+        let is3D = camera.pitch > 0.5
+        if store.is3D != is3D { store.is3D = is3D }
     }
 
     private func noteViewportMovement() {
