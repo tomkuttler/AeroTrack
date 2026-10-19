@@ -72,6 +72,7 @@ final class TrackerStore {
     var modelScale: Double = 20
     let isPreview: Bool
     var cameraRevision = 0
+    private(set) var perspectiveRevision = 0
     var overviewCenter = GeoPoint.frankfurt
     @ObservationIgnored private(set) var scanArea: ScanArea?
     private(set) var scanCoverage: ScanArea.Coverage?
@@ -235,7 +236,7 @@ final class TrackerStore {
         isLoadingTrail = false
     }
 
-    func toggle3D() { is3D.toggle(); cameraRevision += 1 }
+    func toggle3D() { is3D.toggle(); perspectiveRevision += 1 }
 
     func toggleDemo() {
         guard isDemo else { showDemo(); return }

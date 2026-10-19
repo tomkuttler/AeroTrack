@@ -434,6 +434,38 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
+    @MainActor @Test(arguments: [false, true]) func togglingPerspectivePreservesMapFraming(isFollowing: Bool) throws {
+        let store = TrackerStore(previewDemo: true)
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        if isFollowing {
+            let aircraft = try #require(store.renderTracks(at: .now).first)
+            store.select(aircraft.id)
+        }
+        view.applyCameraCommand()
+
+        let tiltedPitch: CGFloat = isFollowing ? 58 : 30
+        let center = GeoPoint.frankfurt.destination(meters: 3_000, bearing: 130)
+        view.map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: 18_000,
+                                      pitch: tiltedPitch, heading: 42), animated: false)
+        let initialCamera = view.map.camera
+        // MapKit can limit the applied pitch at the current camera distance.
+        try #require(initialCamera.pitch > 0.5)
+
+        for expectedPitch in [0, initialCamera.pitch] {
+            store.toggle3D()
+            view.applyCameraCommand()
+            let camera = view.map.camera
+            #expect(abs(camera.pitch - expectedPitch) < 0.01)
+            #expect(abs(camera.centerCoordinateDistance - initialCamera.centerCoordinateDistance) < 1)
+            #expect(abs(camera.centerCoordinate.latitude - initialCamera.centerCoordinate.latitude) < 0.00001)
+            #expect(abs(camera.centerCoordinate.longitude - initialCamera.centerCoordinate.longitude) < 0.00001)
+            #expect(abs(camera.heading - initialCamera.heading) < 0.01)
+            #expect(store.isFollowing == isFollowing)
+        }
+    }
+
     @MainActor @Test func cameraPitchChangesUpdatePerspectiveWithoutIssuingACameraCommand() {
         let store = TrackerStore(previewDemo: true)
         let view = AircraftMapContainer(store: store)

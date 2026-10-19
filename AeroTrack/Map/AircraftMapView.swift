@@ -36,6 +36,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var displayTarget: DisplayTarget?
     private var userMovedMap = false
     private var lastRevision = -1
+    private var lastPerspectiveRevision = 0
     private var lastFollowUpdate: CFTimeInterval = 0
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
@@ -48,6 +49,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var trailSections: [TrailSection] = []
     private var trailProjectionNeedsUpdate = true
     private var lastTrailFitRevision: Int
+
+    private var hasPendingCameraCommand: Bool {
+        lastRevision != store.cameraRevision || lastPerspectiveRevision != store.perspectiveRevision
+    }
 
     private var mapLayoutMargins: UIEdgeInsets {
         // MapWithBottomSheet already reserves part of the space below the attribution.
@@ -262,20 +267,28 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func applyCameraCommand() {
+        guard hasPendingCameraCommand else { return }
         let revision = store.cameraRevision
-        guard lastRevision != revision else { return }
+        let perspectiveRevision = store.perspectiveRevision
+        let needsReframe = lastRevision != revision
         isApplyingInitialCamera = lastRevision == -1
         defer {
             lastRevision = revision
+            lastPerspectiveRevision = perspectiveRevision
             isApplyingInitialCamera = false
         }
         trailProjectionNeedsUpdate = true
+        let demoOverview = store.isDemoOverview
+        let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
+        if !needsReframe {
+            setCameraPitch(pitch)
+            return
+        }
+
         userMovedMap = false
         followDistance = nil
-        let demoOverview = store.isDemoOverview
         // Assign from configured values so a camera change cannot reapply effective safe-area insets.
         map.layoutMargins = mapLayoutMargins
-        let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
         if store.isFollowing, let track = store.selected {
             let pose = track.pose(at: .now)
             let distance = max(5_000, pose.altitude / cos(Double(pitch).radians) + 5_000)
@@ -291,10 +304,16 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             map.setCamera(MKMapCamera(lookingAtCenter: center.coordinate, fromDistance: distance,
                                      pitch: pitch, heading: 0), animated: false)
         } else {
-            let c = map.camera.copy() as! MKMapCamera
-            c.pitch = pitch
-            map.setCamera(c, animated: false)
+            setCameraPitch(pitch)
         }
+    }
+
+    private func setCameraPitch(_ pitch: CGFloat) {
+        let current = map.camera
+        let distance = current.centerCoordinateDistance
+        if store.isFollowing { followDistance = distance }
+        map.setCamera(MKMapCamera(lookingAtCenter: current.centerCoordinate, fromDistance: distance,
+                                 pitch: pitch, heading: current.heading), animated: false)
     }
 
     private func target(for pose: FlightPose, pitch: CGFloat, heading: Double) -> CLLocationCoordinate2D {
@@ -304,7 +323,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     fileprivate func frame(_ link: CADisplayLink) {
         guard bounds.width > 0, bounds.height > 0 else { return }
-        let cameraChanged = lastRevision != store.cameraRevision
+        let cameraChanged = hasPendingCameraCommand
         applyCameraCommand()
         let date = Date.now
         if !cameraChanged, let lastViewportChange, activeViewportGestures.isEmpty,
@@ -479,7 +498,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     private func syncPerspective(with camera: MKMapCamera) {
         // A pending camera command still needs the perspective requested by the app.
-        guard lastRevision == store.cameraRevision, lastTrailFitRevision == store.trailFitRevision else { return }
+        guard !hasPendingCameraCommand, lastTrailFitRevision == store.trailFitRevision else { return }
         let is3D = camera.pitch > 0.5
         if store.is3D != is3D { store.is3D = is3D }
     }
@@ -491,7 +510,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     private func updateScanArea(at date: Date) {
-        guard lastRevision == store.cameraRevision, !store.isDemo, !map.bounds.isEmpty,
+        guard !hasPendingCameraCommand, !store.isDemo, !map.bounds.isEmpty,
               CLLocationCoordinate2DIsValid(map.centerCoordinate) else { return }
         let rect = map.visibleMapRect
         let world = MKMapRect.world
