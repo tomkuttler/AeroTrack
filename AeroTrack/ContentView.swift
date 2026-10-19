@@ -4,9 +4,7 @@ import UIKit
 struct ContentView: View {
     @State private var store: TrackerStore
     @State private var mapControlsInset: CGFloat = 18
-    @State private var isInspectorExpanded = false
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
 
     init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
@@ -17,15 +15,10 @@ struct ContentView: View {
         let selected = store.selected
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
-        let sheetHeight = if selected == nil { BottomSheet.compactHeight }
-            else if isInspectorExpanded { BottomSheet.expandedHeight }
-            else { FlightInspector.summaryHeight(for: dynamicTypeSize) }
         ZStack {
-            MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 },
-                               onInspectorExpansionChange: { isInspectorExpanded = $0 }) {
+            MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 }) {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
-                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
-                                sheetHeight: sheetHeight)
+                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
                     .ignoresSafeArea()
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             }

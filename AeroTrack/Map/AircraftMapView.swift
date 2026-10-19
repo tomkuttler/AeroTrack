@@ -8,7 +8,6 @@ struct AircraftMapView: UIViewRepresentable {
     let trail: FlightTrail
     let trailAircraftID: String?
     let trailFitRevision: Int
-    let sheetHeight: CGFloat
 
     func makeUIView(context: Context) -> AircraftMapContainer {
         AircraftMapContainer(store: store)
@@ -16,7 +15,6 @@ struct AircraftMapView: UIViewRepresentable {
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
         view.setActive(isActive)
-        view.sheetHeight = sheetHeight
         view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
     }
 
@@ -42,6 +40,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var lastFollowUpdate: CFTimeInterval = 0
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
+    private var followProjection: MapProjection?
     private var isApplyingInitialCamera = false
     private var lastViewportChange: CFTimeInterval?
     private var activeViewportGestures: Set<ObjectIdentifier> = []
@@ -51,22 +50,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var trailSections: [TrailSection] = []
     private var trailProjectionNeedsUpdate = true
     private var lastTrailFitRevision: Int
-    var sheetHeight = BottomSheet.compactHeight {
-        didSet {
-            if oldValue != sheetHeight { map.layoutMargins = mapLayoutMargins }
-        }
-    }
 
     private var hasPendingCameraCommand: Bool {
         lastRevision != store.cameraRevision || lastPerspectiveRevision != store.perspectiveRevision
     }
 
     private var mapLayoutMargins: UIEdgeInsets {
-        // MapWithBottomSheet already reserves part of the space below the attribution.
+        // Keep the attribution above the compact browsing sheet across all detents.
         let bottomSafeAreaInset = window?.safeAreaInsets.bottom ?? 0
-        let attributionGap: CGFloat = sheetHeight > BottomSheet.compactHeight ? 21 : 5
-        let visibleSheetHeight = min(sheetHeight, window.map { $0.bounds.height / 2 } ?? sheetHeight)
-        let attributionInset = visibleSheetHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + attributionGap
+        let attributionInset = BottomSheet.compactHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + 5
         return UIEdgeInsets(top: store.isDemoOverview ? 220 : 150, left: 16, bottom: attributionInset, right: 16)
     }
 
@@ -330,6 +322,17 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         pose.position.destination(meters: pose.altitude * tan(Double(pitch).radians), bearing: heading).coordinate
     }
 
+    private func followTarget(for pose: FlightPose, camera: MKMapCamera, distance: Double) -> CLLocationCoordinate2D {
+        let anchor = SIMD2<Double>(bounds.midX, bounds.minY + bounds.height * 0.375)
+        let altitude = distance < TrackerStore.modelThreshold ? pose.altitude : 0
+        guard let offset = followProjection?.horizontalPosition(at: anchor, altitude: altitude) else {
+            return target(for: pose, pitch: camera.pitch, heading: camera.heading)
+        }
+        // Offset the camera center so the aircraft projects to the same point at every detent.
+        return pose.position.destination(meters: hypot(offset.x, offset.y),
+                                         bearing: atan2(-offset.x, -offset.y).degrees).coordinate
+    }
+
     fileprivate func frame(_ link: CADisplayLink) {
         guard bounds.width > 0, bounds.height > 0 else { return }
         let cameraChanged = hasPendingCameraCommand
@@ -342,12 +345,12 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             store.mapSettled()
         }
         let tracks = store.renderTracks(at: date)
-        if lastViewportChange == nil, store.isFollowing,
+        if !cameraChanged, lastViewportChange == nil, store.isFollowing,
            let selected = tracks.first(where: { $0.id == store.selectedID }), link.timestamp - lastFollowUpdate > 1 / 30 {
             let pose = selected.pose(at: date)
             let current = map.camera
             let distance = followDistance ?? current.centerCoordinateDistance
-            map.setCamera(MKMapCamera(lookingAtCenter: target(for: pose, pitch: current.pitch, heading: current.heading),
+            map.setCamera(MKMapCamera(lookingAtCenter: followTarget(for: pose, camera: current, distance: distance),
                                      fromDistance: distance, pitch: current.pitch, heading: current.heading), animated: false)
             trailProjectionNeedsUpdate = true
             lastFollowUpdate = link.timestamp
@@ -372,6 +375,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let projection = MapProjection(screenPoints: samples, sampleMeters: sample,
                                        width: bounds.width, height: bounds.height,
                                        heading: map.camera.heading, pitch: Double(map.camera.pitch), cameraDistance: distance)
+        followProjection = store.isFollowing ? projection : nil
         let useModels = distance < TrackerStore.modelThreshold && projection != nil
         sceneView.isHidden = !useModels
         SCNTransaction.begin()

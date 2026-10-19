@@ -103,6 +103,20 @@ struct MapProjection {
         return SIMD3(h.x / h.z, h.y / h.z, h.z)
     }
 
+    func horizontalPosition(at point: SIMD2<Double>, altitude: Double) -> SIMD2<Double>? {
+        let level = origin + up * altitude
+        let eastAxis = SIMD2(east.x, east.y) - point * east.z
+        let northAxis = SIMD2(north.x, north.y) - point * north.z
+        let offset = point * level.z - SIMD2(level.x, level.y)
+        let determinant = eastAxis.x * northAxis.y - eastAxis.y * northAxis.x
+        guard abs(determinant) > 1e-12 else { return nil }
+
+        let x = (offset.x * northAxis.y - offset.y * northAxis.x) / determinant
+        let y = (eastAxis.x * offset.y - eastAxis.y * offset.x) / determinant
+        guard x.isFinite, y.isFinite, level.z + east.z * x + north.z * y > 0 else { return nil }
+        return SIMD2(x, y)
+    }
+
     private static func solve(_ input: [[Double]]) -> [Double]? {
         var a = input
         let count = a.count

@@ -337,7 +337,6 @@ private final class SheetToolbarOverlayView: UIView {
 struct MapWithBottomSheet<MapContent: View>: View {
     var selected: FlightTrack? = nil
     var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
-    var onInspectorExpansionChange: (Bool) -> Void = { _ in }
     @ViewBuilder let map: MapContent
 
     @Environment(TrackerStore.self) private var store: TrackerStore?
@@ -378,7 +377,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
             : [BottomSheet.compactDetent, BottomSheet.expandedDetent, .large]
         map
             .safeAreaInset(edge: .bottom) {
-                // Move Apple Maps Legal copyright symbol up
+                // Reserve the fixed space below the map attribution.
                 Rectangle()
                     .foregroundStyle(.clear)
                     .frame(height: BottomSheet.mapBottomInset)
@@ -420,9 +419,6 @@ struct MapWithBottomSheet<MapContent: View>: View {
                 if isInspecting, inspectorDetent == BottomSheet.compactDetent {
                     store?.deselect()
                 }
-            }
-            .onChange(of: isInspecting && inspectorDetent == FlightInspector.expandedDetent) { _, isExpanded in
-                onInspectorExpansionChange(isExpanded)
             }
     }
 
