@@ -28,11 +28,12 @@ struct ContentView: View {
             VStack(spacing: 14) {
                 HStack(alignment: .top) {
                     if store.isDemoOverview {
-                        Button("Live data", systemImage: "antenna.radiowaves.left.and.right", action: store.toggleDemo)
+                        Button("Back to live flights", systemImage: "chevron.backward", action: store.toggleDemo)
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 44)
-                            .background(TrackerTheme.panel, in: .rect(cornerRadius: 14))
+                            .controlSize(.large)
+                            .buttonBorderShape(.capsule)
+                            .buttonStyle(.glass)
+                            .tint(.primary)
                     } else if !store.isDemo {
                         scanIndicator
                     }
