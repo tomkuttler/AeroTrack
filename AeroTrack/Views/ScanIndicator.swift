@@ -70,13 +70,14 @@ struct ScanIndicator: View {
                 }
                 .monospacedDigit()
             }
-            .padding(.horizontal, 10)
+            .padding(.leading, 10)
+            .padding(.trailing, 16)
             .padding(.vertical, 6)
-            .background(TrackerTheme.panel, in: .rect(cornerRadius: 12))
+            .glassEffect(.regular, in: .capsule)
         } else {
             animatedDot
                 .frame(width: 24, height: 24)
-                .background(TrackerTheme.panel, in: Circle())
+                .glassEffect(.regular, in: .circle)
         }
     }
 
