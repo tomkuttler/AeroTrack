@@ -332,6 +332,7 @@ private final class SheetToolbarOverlayView: UIView {
 }
 
 struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
+    var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
     @ViewBuilder let map: MapContent
     @ViewBuilder let sheet: (BottomSheet) -> SheetContent
 
@@ -382,8 +383,12 @@ struct MapWithBottomSheet<MapContent: View, SheetContent: View>: View {
                     .presentationBackgroundInteraction(.enabled)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
-                        SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit) {
-                            toolbarMotion.position = $0
+                        SheetToolbarPositionReader(trackedHeight: toolbarTrackingLimit) { position in
+                            let insetChanged = toolbarMotion.position?.compactTrailingInset != position.compactTrailingInset
+                            toolbarMotion.position = position
+                            if insetChanged {
+                                onToolbarInsetChange(position.compactTrailingInset)
+                            }
                         }
                     }
                     .ignoresSafeArea(.container, edges: .bottom)
