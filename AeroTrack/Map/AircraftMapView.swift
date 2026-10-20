@@ -291,11 +291,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         // Assign from configured values so a camera change cannot reapply effective safe-area insets.
         map.layoutMargins = mapLayoutMargins
         if store.isFollowing, let track = store.selected {
-            let pose = track.pose(at: .now)
-            let distance = max(5_000, pose.altitude / cos(Double(pitch).radians) + 5_000)
-            followDistance = distance
-            let center = target(for: pose, pitch: pitch, heading: map.camera.heading)
-            map.setCamera(MKMapCamera(lookingAtCenter: center, fromDistance: distance, pitch: pitch, heading: map.camera.heading), animated: false)
+            startFollowing(track.pose(at: .now), pitch: pitch)
         } else if store.selectedID == nil {
             // Account for the demo altitude and leave room below the last row for labels.
             let center = demoOverview
@@ -307,6 +303,24 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         } else {
             setCameraPitch(pitch)
         }
+    }
+
+    private func startFollowing(_ pose: FlightPose, pitch: CGFloat) {
+        let heading = map.camera.heading
+        let distance = max(5_000, pose.altitude / cos(Double(pitch).radians) + 5_000)
+        let center = target(for: pose, pitch: pitch, heading: heading)
+
+        // Measure the zoomed projection and apply the tracking anchor in the same render transaction.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        map.setCamera(MKMapCamera(lookingAtCenter: center, fromDistance: distance, pitch: pitch, heading: heading), animated: false)
+        let camera = map.camera
+        if let projection = mapProjection(for: camera) {
+            camera.centerCoordinate = followTarget(for: pose, camera: camera, distance: camera.centerCoordinateDistance, projection: projection)
+            map.setCamera(camera, animated: false)
+        }
+        followDistance = map.camera.centerCoordinateDistance
+        CATransaction.commit()
     }
 
     private func setCameraPitch(_ pitch: CGFloat) {
@@ -322,15 +336,30 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         pose.position.destination(meters: pose.altitude * tan(Double(pitch).radians), bearing: heading).coordinate
     }
 
-    private func followTarget(for pose: FlightPose, camera: MKMapCamera, distance: Double) -> CLLocationCoordinate2D {
+    private func followTarget(for pose: FlightPose, camera: MKMapCamera, distance: Double, projection: MapProjection?) -> CLLocationCoordinate2D {
         let anchor = SIMD2<Double>(bounds.midX, bounds.minY + bounds.height * 0.375)
         let altitude = distance < TrackerStore.modelThreshold ? pose.altitude : 0
-        guard let offset = followProjection?.horizontalPosition(at: anchor, altitude: altitude) else {
+        guard let offset = projection?.horizontalPosition(at: anchor, altitude: altitude) else {
             return target(for: pose, pitch: camera.pitch, heading: camera.heading)
         }
         // Offset the camera center so the aircraft projects to the same point at every detent.
         return pose.position.destination(meters: hypot(offset.x, offset.y),
                                          bearing: atan2(-offset.x, -offset.y).degrees).coordinate
+    }
+
+    func mapProjection(for camera: MKMapCamera) -> MapProjection? {
+        let center = MKMapPoint(camera.centerCoordinate)
+        let metersPerPoint = MKMetersPerMapPointAtLatitude(camera.centerCoordinate.latitude)
+        let sample = min(8_000, max(100, camera.centerCoordinateDistance * 0.08))
+        let offsets: [SIMD2<Double>] = [SIMD2(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)]
+        let samples = offsets.map { offset -> SIMD2<Double> in
+            let point = MKMapPoint(x: center.x + offset.x * sample / metersPerPoint, y: center.y - offset.y * sample / metersPerPoint)
+            let screen = map.convert(point.coordinate, toPointTo: map)
+            return SIMD2(screen.x, screen.y)
+        }
+        return MapProjection(screenPoints: samples, sampleMeters: sample,
+                             width: bounds.width, height: bounds.height,
+                             heading: camera.heading, pitch: Double(camera.pitch), cameraDistance: camera.centerCoordinateDistance)
     }
 
     fileprivate func frame(_ link: CADisplayLink) {
@@ -350,12 +379,14 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let pose = selected.pose(at: date)
             let current = map.camera
             let distance = followDistance ?? current.centerCoordinateDistance
-            map.setCamera(MKMapCamera(lookingAtCenter: followTarget(for: pose, camera: current, distance: distance),
+            let center = followTarget(for: pose, camera: current, distance: distance, projection: followProjection)
+            map.setCamera(MKMapCamera(lookingAtCenter: center,
                                      fromDistance: distance, pitch: current.pitch, heading: current.heading), animated: false)
             trailProjectionNeedsUpdate = true
             lastFollowUpdate = link.timestamp
         }
-        let distance = map.camera.centerCoordinateDistance
+        let mapCamera = map.camera
+        let distance = mapCamera.centerCoordinateDistance
         updateTrailProjection()
         trailView.lineWidth = AircraftTrailView.lineWidth(cameraDistance: distance)
         // Give the first camera position a frame to update MapKit's visible rectangle.
@@ -363,18 +394,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             updateScanArea(at: date)
             nextStatusUpdate = link.timestamp + 0.3
         }
-        let origin = MKMapPoint(map.camera.centerCoordinate)
-        let metersPerPoint = MKMetersPerMapPointAtLatitude(map.camera.centerCoordinate.latitude)
-        let sample = min(8_000, max(100, distance * 0.08))
-        let offsets: [SIMD2<Double>] = [SIMD2(-1, -1), SIMD2(1, -1), SIMD2(1, 1), SIMD2(-1, 1)]
-        let samples = offsets.map { offset -> SIMD2<Double> in
-            let p = MKMapPoint(x: origin.x + offset.x * sample / metersPerPoint, y: origin.y - offset.y * sample / metersPerPoint)
-            let screen = map.convert(p.coordinate, toPointTo: map)
-            return SIMD2(screen.x, screen.y)
-        }
-        let projection = MapProjection(screenPoints: samples, sampleMeters: sample,
-                                       width: bounds.width, height: bounds.height,
-                                       heading: map.camera.heading, pitch: Double(map.camera.pitch), cameraDistance: distance)
+        let origin = MKMapPoint(mapCamera.centerCoordinate)
+        let metersPerPoint = MKMetersPerMapPointAtLatitude(mapCamera.centerCoordinate.latitude)
+        let projection = mapProjection(for: mapCamera)
         followProjection = store.isFollowing ? projection : nil
         let useModels = distance < TrackerStore.modelThreshold && projection != nil
         sceneView.isHidden = !useModels

@@ -498,8 +498,9 @@ struct MapLifecycleTests {
         #expect(view.map.camera.pitch == 0)
     }
 
-    @MainActor @Test func selectingAnAircraftPreservesTheMapCameraUntilFollowIsRequested() throws {
+    @MainActor @Test(arguments: [false, true]) func selectingAnAircraftPreservesTheMapCameraUntilFollowIsRequested(is3D: Bool) throws {
         let store = TrackerStore(previewDemo: true)
+        if !is3D { store.toggle3D() }
         let view = AircraftMapContainer(store: store)
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         view.layoutIfNeeded()
@@ -520,8 +521,18 @@ struct MapLifecycleTests {
         store.followSelectedAircraft()
         view.applyCameraCommand()
         #expect(store.isFollowing)
-        let followDistance = view.map.camera.centerCoordinateDistance
+        let followCamera = view.map.camera
+        let followDistance = followCamera.centerCoordinateDistance
         #expect(followDistance < overviewCamera.centerCoordinateDistance)
+        let pose = try #require(store.selected).pose(at: .now)
+        let aircraftPoint = MKMapPoint(pose.position.coordinate)
+        let center = MKMapPoint(followCamera.centerCoordinate)
+        let metersPerPoint = MKMetersPerMapPointAtLatitude(followCamera.centerCoordinate.latitude)
+        let projection = try #require(view.mapProjection(for: followCamera))
+        let screen = projection.project(east: (aircraftPoint.x - center.x) * metersPerPoint,
+                                        north: (center.y - aircraftPoint.y) * metersPerPoint, altitude: pose.altitude)
+        #expect(abs(screen.x - view.bounds.midX) < 8)
+        #expect(abs(screen.y - view.bounds.height * 0.375) < 8)
 
         store.select(first.id)
         #expect(store.isFollowing)
