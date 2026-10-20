@@ -3,17 +3,22 @@ import SceneKit
 import SwiftUI
 
 struct AircraftMapView: UIViewRepresentable {
+    static let defaultControlsInset: CGFloat = 18
+    static let topControlsInset: CGFloat = 8
+
     let store: TrackerStore
     var isActive: Bool
     let trail: FlightTrail
     let trailAircraftID: String?
     let trailFitRevision: Int
+    let controlsInset: CGFloat
 
     func makeUIView(context: Context) -> AircraftMapContainer {
         AircraftMapContainer(store: store)
     }
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
+        view.controlsInset = controlsInset
         view.setActive(isActive)
         view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
     }
@@ -25,6 +30,12 @@ struct AircraftMapView: UIViewRepresentable {
 final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizerDelegate {
     private let store: TrackerStore
     let map = MKMapView()
+    private lazy var compass = MKCompassButton(mapView: map)
+    var controlsInset = AircraftMapView.defaultControlsInset {
+        didSet {
+            if oldValue != controlsInset { setNeedsLayout() }
+        }
+    }
     private let trailView = AircraftTrailView()
     private let sceneView = SCNView()
     private let hud = AircraftHUDView()
@@ -70,7 +81,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         config.pointOfInterestFilter = .excludingAll
         config.showsTraffic = false
         map.preferredConfiguration = config
-        map.showsCompass = true
+        map.showsCompass = false
         map.isPitchEnabled = true
         map.isRotateEnabled = true
         map.layoutMargins = mapLayoutMargins
@@ -110,6 +121,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         hud.isOpaque = false
         addSubview(hud)
 
+        compass.compassVisibility = .adaptive
+        addSubview(compass)
+
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         tap.cancelsTouchesInView = false
         tap.delegate = self
@@ -133,6 +147,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
         map.layoutMargins = mapLayoutMargins
+        setNeedsLayout()
     }
 
     override func layoutSubviews() {
@@ -142,6 +157,13 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         trailView.frame = bounds
         sceneView.frame = bounds
         hud.frame = bounds
+        let compassSize: CGFloat = 44
+        let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let compassX = isRightToLeft
+            ? bounds.minX + max(controlsInset, safeAreaInsets.left)
+            : bounds.maxX - max(controlsInset, safeAreaInsets.right) - compassSize
+        compass.frame = CGRect(x: compassX, y: bounds.minY + safeAreaInsets.top + AircraftMapView.topControlsInset,
+                               width: compassSize, height: compassSize)
         trailProjectionNeedsUpdate = true
         if resized { noteViewportMovement() }
     }

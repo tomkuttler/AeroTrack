@@ -3,7 +3,7 @@ import UIKit
 
 struct ContentView: View {
     @State private var store: TrackerStore
-    @State private var mapControlsInset: CGFloat = 18
+    @State private var mapControlsInset = AircraftMapView.defaultControlsInset
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
 
@@ -18,7 +18,8 @@ struct ContentView: View {
         ZStack {
             MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 }) {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
-                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision)
+                                trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
+                                controlsInset: mapControlsInset)
                     .ignoresSafeArea()
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             }
@@ -41,7 +42,7 @@ struct ContentView: View {
                 .ignoresSafeArea(.container, edges: .horizontal)
                 Spacer(minLength: 8)
             }
-            .padding(.top, 8)
+            .padding(.top, AircraftMapView.topControlsInset)
         }
         .tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
