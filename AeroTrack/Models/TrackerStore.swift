@@ -198,9 +198,15 @@ final class TrackerStore {
     }
 
     func select(_ id: String) {
-        if selectedID != id { clearTrail() }
+        guard selectedID != id else { return }
+        isFollowing = false
+        clearTrail()
         selectedID = id
         if !isDemo, let flight = selected?.flight { selectedTrail.append(flight) }
+    }
+
+    func followSelectedAircraft() {
+        guard !isFollowing, selected != nil else { return }
         isFollowing = true
         cameraRevision += 1
     }
@@ -261,6 +267,7 @@ final class TrackerStore {
     private func focusDemoAircraft(_ appearance: AircraftAppearance) {
         modelScale = appearance.airframe.isWidebody ? 10 : 20
         select(DemoFlights.id(for: appearance))
+        followSelectedAircraft()
     }
 
     func deselect() {

@@ -445,6 +445,7 @@ struct MapLifecycleTests {
         if isFollowing {
             let aircraft = try #require(store.renderTracks(at: .now).first)
             store.select(aircraft.id)
+            store.followSelectedAircraft()
         }
         view.applyCameraCommand()
 
@@ -497,6 +498,40 @@ struct MapLifecycleTests {
         #expect(view.map.camera.pitch == 0)
     }
 
+    @MainActor @Test func selectingAnAircraftPreservesTheMapCameraUntilFollowIsRequested() throws {
+        let store = TrackerStore(previewDemo: true)
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+        let overviewCamera = view.map.camera
+        let aircraft = store.renderTracks(at: .now)
+        let first = try #require(aircraft.first)
+        let second = try #require(aircraft.dropFirst().first)
+
+        store.select(first.id)
+        view.applyCameraCommand()
+        #expect(store.selected?.id == first.id)
+        #expect(!store.isFollowing)
+        #expect(view.map.camera.centerCoordinateDistance == overviewCamera.centerCoordinateDistance)
+        #expect(view.map.camera.centerCoordinate.latitude == overviewCamera.centerCoordinate.latitude)
+        #expect(view.map.camera.centerCoordinate.longitude == overviewCamera.centerCoordinate.longitude)
+
+        store.followSelectedAircraft()
+        view.applyCameraCommand()
+        #expect(store.isFollowing)
+        let followDistance = view.map.camera.centerCoordinateDistance
+        #expect(followDistance < overviewCamera.centerCoordinateDistance)
+
+        store.select(first.id)
+        #expect(store.isFollowing)
+        store.select(second.id)
+        view.applyCameraCommand()
+        #expect(store.selected?.id == second.id)
+        #expect(!store.isFollowing)
+        #expect(view.map.camera.centerCoordinateDistance == followDistance)
+    }
+
     @MainActor @Test func deselectingAnAircraftPreservesTheCurrentMapCamera() throws {
         let store = TrackerStore(previewDemo: true)
         let view = AircraftMapContainer(store: store)
@@ -504,6 +539,7 @@ struct MapLifecycleTests {
         view.layoutIfNeeded()
         let aircraft = try #require(store.renderTracks(at: .now).first)
         store.select(aircraft.id)
+        store.followSelectedAircraft()
         view.applyCameraCommand()
         let camera = view.map.camera
 
@@ -755,7 +791,7 @@ struct AircraftAssetTests {
 
         let whiteA320200 = try #require(tracks.first { store.appearance(for: $0.flight) == a320200White })
         store.select(whiteA320200.id)
-        #expect(store.isFollowing && store.selected?.id == whiteA320200.id)
+        #expect(!store.isFollowing && store.selected?.id == whiteA320200.id)
         #expect(store.renderTracks(at: .now).map(\.id) == tracks.map(\.id))
         store.overview()
         #expect(store.selected == nil && store.isDemo)

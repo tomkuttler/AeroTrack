@@ -117,7 +117,7 @@ struct FlightInspector: View {
             HStack(spacing: 8) {
                 Button {
                     if store.isFollowing { store.isFollowing = false }
-                    else { store.select(flight.id) }
+                    else { store.followSelectedAircraft() }
                 } label: {
                     Label(store.isFollowing ? "Following" : "Follow aircraft", systemImage: store.isFollowing ? "location.fill" : "location")
                         .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 11)
