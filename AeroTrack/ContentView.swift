@@ -82,9 +82,6 @@ enum TrackerTheme {
 
     static let accent = Color(uiColor: accentColor)
     static let instrumentAccent = Color(uiColor: darkAccent)
-    static let onAccent = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(red: 0.025, green: 0.055, blue: 0.085, alpha: 1) : .white
-    })
     static let warning = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? .systemOrange : UIColor(red: 0.58, green: 0.25, blue: 0, alpha: 1)
     })

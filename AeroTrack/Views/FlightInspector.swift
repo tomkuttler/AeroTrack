@@ -10,7 +10,6 @@ struct FlightInspector: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var scrollPosition = ScrollPosition(edge: .top)
     private let contentInset: CGFloat = 22
-    private let closeButtonSize: CGFloat = 44
 
     private struct SummaryDetent: CustomPresentationDetent {
         static func height(in context: Context) -> CGFloat? {
@@ -31,32 +30,43 @@ struct FlightInspector: View {
 
     var body: some View {
         let hasFlightTrail = !store.isDemo && !store.selectedTrail.segments.isEmpty
-        TimelineView(.periodic(from: .now, by: 0.25)) { context in
-            let current = store.isDemo ? (store.renderTracks(at: context.date).first { $0.id == track.id } ?? track) : track
-            let flight = current.flight
-            let pose = current.pose(at: context.date)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    summary(for: flight, pose: pose)
-                    Divider()
-                    details(for: flight, pose: pose, date: context.date, hasFlightTrail: hasFlightTrail)
+        NavigationStack {
+            TimelineView(.periodic(from: .now, by: 0.25)) { context in
+                let current = store.isDemo ? (store.renderTracks(at: context.date).first { $0.id == track.id } ?? track) : track
+                let flight = current.flight
+                let pose = current.pose(at: context.date)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        summary(for: flight, pose: pose)
+                        Divider()
+                        details(for: flight, pose: pose, date: context.date, hasFlightTrail: hasFlightTrail)
+                    }
+                    .padding(.horizontal, contentInset)
+                    .padding(.top, 8)
+                    .padding(.bottom, 44)
                 }
-                .padding(.horizontal, contentInset)
-                .padding(.top, contentInset)
-                .padding(.bottom, 44)
+                .scrollPosition($scrollPosition)
             }
-            .scrollPosition($scrollPosition)
-        }
-        .overlay(alignment: .topTrailing) {
-            Button(action: store.deselect) {
-                Image(systemName: "xmark")
-                    .font(.body.weight(.semibold))
-                    .frame(width: closeButtonSize, height: closeButtonSize)
+            .navigationTitle(track.flight.callsign)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        if store.isFollowing { store.isFollowing = false }
+                        else { store.followSelectedAircraft() }
+                    } label: {
+                        Label(store.isFollowing ? "Stop following aircraft" : "Follow aircraft",
+                              image: "custom.airplane.up.right.viewfinder")
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(store.isFollowing ? TrackerTheme.accent : .primary)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Close aircraft details", systemImage: "xmark", action: store.deselect)
+                        .labelStyle(.iconOnly)
+                        .tint(.primary)
+                }
             }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .accessibilityLabel("Close aircraft details")
-            .padding([.top, .trailing], contentInset)
         }
         .onChange(of: detent) {
             if detent == Self.summaryDetent { scrollPosition.scrollTo(edge: .top) }
@@ -69,22 +79,15 @@ struct FlightInspector: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
 
         return VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(flight.callsign)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .accessibilityAddTraits(.isHeader)
-                Group {
-                    if store.isDemo {
-                        Text("Demo flight · \(flight.aircraftType)")
-                    } else {
-                        Text("\(flight.registration) · \(flight.aircraftType)")
-                    }
+            Group {
+                if store.isDemo {
+                    Text("Demo flight · \(flight.aircraftType)")
+                } else {
+                    Text("\(flight.registration) · \(flight.aircraftType)")
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, minHeight: closeButtonSize, alignment: .topLeading)
-            .padding(.trailing, closeButtonSize + 12)
+            .font(.caption)
+            .foregroundStyle(.secondary)
             metricsLayout {
                 metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
                 metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
@@ -114,20 +117,11 @@ struct FlightInspector: View {
                     attitude("ROLL", value: pose.roll, source: flight.roll == nil ? (flight.trackRate == nil ? "Unknown · 0°" : "Turn est.") : "Reported")
                 }
             }
-            HStack(spacing: 8) {
-                Button {
-                    if store.isFollowing { store.isFollowing = false }
-                    else { store.followSelectedAircraft() }
-                } label: {
-                    Label(store.isFollowing ? "Following" : "Follow aircraft", systemImage: store.isFollowing ? "location.fill" : "location")
-                        .font(.system(size: 12, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 11)
-                }
-                .foregroundStyle(store.isFollowing ? TrackerTheme.onAccent : .primary)
-                .background(store.isFollowing ? TrackerTheme.accent : .primary.opacity(0.08), in: .rect(cornerRadius: 11))
-                Button { store.showSettings = true } label: {
-                    Text("\(Int(store.modelScale))× model").font(.system(size: 11, weight: .semibold, design: .monospaced)).padding(12)
-                }.background(.primary.opacity(0.07), in: .rect(cornerRadius: 11))
+            Button { store.showSettings = true } label: {
+                Text("\(Int(store.modelScale))× model").font(.system(size: 11, weight: .semibold, design: .monospaced)).padding(12)
             }
+            .background(.primary.opacity(0.07), in: .rect(cornerRadius: 11))
+            .frame(maxWidth: .infinity, alignment: .trailing)
             if hasFlightTrail { FlightTrailLegend() }
             Text(store.isDemo ? "Demo attitude · scale affects model size only" : "\(max(0, Int(date.timeIntervalSince(flight.observedAt))))s since position · pitch is flight path, not measured attitude")
                 .font(.caption)
@@ -181,6 +175,10 @@ struct FlightInspector: View {
             Text(source).font(.system(size: 8)).foregroundStyle(TrackerTheme.accent)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+#Preview("Flight details sheet") {
+    ContentView(previewAircraft: .init(airframe: .a330300, liveryID: "lufthansa"))
 }
 
 private struct FlightTrailLegend: View {
