@@ -51,15 +51,13 @@ struct FlightInspector: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        if store.isFollowing { store.isFollowing = false }
-                        else { store.followSelectedAircraft() }
-                    } label: {
-                        Label(store.isFollowing ? "Stop following aircraft" : "Follow aircraft",
-                              image: "custom.airplane.up.right.viewfinder")
+                    if store.isFollowing {
+                        followButton
+                            .buttonStyle(.borderedProminent)
+                            .tint(TrackerTheme.accent)
+                    } else {
+                        followButton.tint(.primary)
                     }
-                    .labelStyle(.iconOnly)
-                    .tint(store.isFollowing ? TrackerTheme.accent : .primary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close aircraft details", systemImage: "xmark", action: store.deselect)
@@ -71,6 +69,17 @@ struct FlightInspector: View {
         .onChange(of: detent) {
             if detent == Self.summaryDetent { scrollPosition.scrollTo(edge: .top) }
         }
+    }
+
+    private var followButton: some View {
+        Button {
+            if store.isFollowing { store.isFollowing = false }
+            else { store.followSelectedAircraft() }
+        } label: {
+            Label(store.isFollowing ? "Stop following aircraft" : "Follow aircraft",
+                  image: "custom.airplane.up.right.viewfinder")
+        }
+        .labelStyle(.iconOnly)
     }
 
     private func summary(for flight: Flight, pose: FlightPose) -> some View {
