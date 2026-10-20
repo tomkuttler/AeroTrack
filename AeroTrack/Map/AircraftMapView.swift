@@ -37,7 +37,6 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var userMovedMap = false
     private var lastRevision = -1
     private var lastPerspectiveRevision = 0
-    private var lastFollowUpdate: CFTimeInterval = 0
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
     private var followProjection: MapProjection?
@@ -267,7 +266,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
     }
 
-    func applyCameraCommand() {
+    func applyCameraCommand(at date: Date = .now) {
         guard hasPendingCameraCommand else { return }
         let revision = store.cameraRevision
         let perspectiveRevision = store.perspectiveRevision
@@ -291,7 +290,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         // Assign from configured values so a camera change cannot reapply effective safe-area insets.
         map.layoutMargins = mapLayoutMargins
         if store.isFollowing, let track = store.selected {
-            startFollowing(track.pose(at: .now), pitch: pitch)
+            startFollowing(track.pose(at: date), pitch: pitch)
         } else if store.selectedID == nil {
             // Account for the demo altitude and leave room below the last row for labels.
             let center = demoOverview
@@ -362,20 +361,20 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                              heading: camera.heading, pitch: Double(camera.pitch), cameraDistance: camera.centerCoordinateDistance)
     }
 
-    fileprivate func frame(_ link: CADisplayLink) {
+    func renderFrame(at date: Date, timestamp: CFTimeInterval) {
         guard bounds.width > 0, bounds.height > 0 else { return }
         let cameraChanged = hasPendingCameraCommand
-        applyCameraCommand()
-        let date = Date.now
+        applyCameraCommand(at: date)
         if !cameraChanged, let lastViewportChange, activeViewportGestures.isEmpty,
-           link.timestamp - lastViewportChange >= Self.viewportSettleTime {
+           timestamp - lastViewportChange >= Self.viewportSettleTime {
             self.lastViewportChange = nil
             updateScanArea(at: date)
             store.mapSettled()
         }
         let tracks = store.renderTracks(at: date)
+        // Advance the follow camera and the model from the same pose on every render frame.
         if !cameraChanged, lastViewportChange == nil, store.isFollowing,
-           let selected = tracks.first(where: { $0.id == store.selectedID }), link.timestamp - lastFollowUpdate > 1 / 30 {
+           let selected = tracks.first(where: { $0.id == store.selectedID }) {
             let pose = selected.pose(at: date)
             let current = map.camera
             let distance = followDistance ?? current.centerCoordinateDistance
@@ -383,16 +382,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             map.setCamera(MKMapCamera(lookingAtCenter: center,
                                      fromDistance: distance, pitch: current.pitch, heading: current.heading), animated: false)
             trailProjectionNeedsUpdate = true
-            lastFollowUpdate = link.timestamp
         }
         let mapCamera = map.camera
         let distance = mapCamera.centerCoordinateDistance
         updateTrailProjection()
         trailView.lineWidth = AircraftTrailView.lineWidth(cameraDistance: distance)
         // Give the first camera position a frame to update MapKit's visible rectangle.
-        if !cameraChanged, link.timestamp > nextStatusUpdate {
+        if !cameraChanged, timestamp > nextStatusUpdate {
             updateScanArea(at: date)
-            nextStatusUpdate = link.timestamp + 0.3
+            nextStatusUpdate = timestamp + 0.3
         }
         let origin = MKMapPoint(mapCamera.centerCoordinate)
         let metersPerPoint = MKMetersPerMapPointAtLatitude(mapCamera.centerCoordinate.latitude)
@@ -583,7 +581,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     @MainActor private final class DisplayTarget: NSObject {
         weak var view: AircraftMapContainer?
         init(view: AircraftMapContainer) { self.view = view }
-        @objc func tick(_ link: CADisplayLink) { view?.frame(link) }
+        @objc func tick(_ link: CADisplayLink) { view?.renderFrame(at: .now, timestamp: link.timestamp) }
     }
 }
 

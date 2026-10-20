@@ -570,6 +570,45 @@ struct MapLifecycleTests {
         #expect(view.map.camera.centerCoordinateDistance > camera.centerCoordinateDistance)
     }
 
+    @MainActor @Test func followKeepsTheAircraftAnchoredAcrossConsecutiveDisplayFrames() throws {
+        let date = Date.now
+        let flight = Flight(id: "test", callsign: "TEST", registration: "TEST", aircraftType: "A320",
+                            position: .frankfurt, altitudeMeters: 1_500, geometricAltitude: true,
+                            speedKnots: 480, track: 90, trueHeading: 90, roll: nil, trackRate: 1.5,
+                            verticalRate: 1_200, trueAirspeed: nil, observedAt: date, onGround: false)
+        let track = FlightTrack(flight: flight, correctionFrom: nil, receivedAt: date)
+        let store = TrackerStore()
+        store.tracks = [track]
+        store.select(track.id)
+        store.followSelectedAircraft()
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.renderFrame(at: date, timestamp: 100)
+        var previousCenter = GeoPoint(view.map.camera.centerCoordinate)
+
+        for frame in 1...12 {
+            let elapsed = Double(frame) / 60
+            let frameDate = date.addingTimeInterval(elapsed)
+            view.renderFrame(at: frameDate, timestamp: 100 + elapsed)
+
+            let camera = view.map.camera
+            let currentCenter = GeoPoint(camera.centerCoordinate)
+            #expect(currentCenter.distance(to: previousCenter) > 2)
+            previousCenter = currentCenter
+
+            let pose = track.pose(at: frameDate)
+            let aircraft = MKMapPoint(pose.position.coordinate)
+            let center = MKMapPoint(camera.centerCoordinate)
+            let metersPerPoint = MKMetersPerMapPointAtLatitude(camera.centerCoordinate.latitude)
+            let projection = try #require(view.mapProjection(for: camera))
+            let screen = projection.project(east: (aircraft.x - center.x) * metersPerPoint,
+                                            north: (center.y - aircraft.y) * metersPerPoint, altitude: pose.altitude)
+            #expect(abs(screen.x - view.bounds.midX) < 1)
+            #expect(abs(screen.y - view.bounds.height * 0.375) < 1)
+        }
+    }
+
     @MainActor @Test func initialLayoutKeepsTheScanAndCameraAtFrankfurt() async throws {
         let store = TrackerStore()
         let view = AircraftMapContainer(store: store)
