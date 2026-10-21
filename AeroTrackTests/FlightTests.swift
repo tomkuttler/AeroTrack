@@ -437,13 +437,14 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
-    @MainActor @Test func changingMapStyleKeepsCameraCenterZoomAndHeading() {
+    @MainActor @Test func changingMapStyleKeepsCameraFramingAndPitch() {
         let view = AircraftMapContainer(store: TrackerStore(previewDemo: true))
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         view.layoutIfNeeded()
         view.applyCameraCommand()
-        view.map.setCamera(MKMapCamera(lookingAtCenter: GeoPoint.frankfurt.coordinate,
-                                      fromDistance: 12_000, pitch: 45, heading: 70), animated: false)
+        let mainz = GeoPoint(latitude: 49.99, longitude: 8.27)
+        view.map.setCamera(MKMapCamera(lookingAtCenter: mainz.coordinate,
+                                      fromDistance: 12_000, pitch: 30, heading: 70), animated: false)
         let original = view.map.camera
         let modes: [(AircraftMapStyle, MKMapConfiguration.Type)] = [
             (.satellite, MKImageryMapConfiguration.self),
@@ -456,18 +457,20 @@ struct MapLifecycleTests {
             let configuration = view.map.preferredConfiguration
             let camera = view.map.camera
             #expect(type(of: configuration) == configurationType)
-            #expect(configuration.elevationStyle == .flat)
-            #expect(view.map.isPitchEnabled == mode.supportsPitch)
+            #expect(configuration.elevationStyle == (mode == .standard ? .flat : .realistic))
+            #expect(view.map.isPitchEnabled)
             #expect(GeoPoint(camera.centerCoordinate).distance(to: GeoPoint(original.centerCoordinate)) < 1)
             #expect(abs(camera.centerCoordinateDistance - original.centerCoordinateDistance) < 1)
-            #expect(camera.pitch == 0)
+            #expect(camera.pitch > 0.5)
+            #expect(abs(camera.pitch - original.pitch) < 0.1)
             #expect(abs(camera.heading - original.heading) < 0.1)
         }
     }
 
-    @MainActor @Test(arguments: [false, true]) func togglingPerspectivePreservesMapFraming(isFollowing: Bool) throws {
+    @MainActor @Test(arguments: [false, true], AircraftMapStyle.allCases)
+    func togglingPerspectivePreservesMapFraming(isFollowing: Bool, mapStyle: AircraftMapStyle) throws {
         let store = TrackerStore(previewDemo: true)
-        let view = AircraftMapContainer(store: store)
+        let view = AircraftMapContainer(store: store, mapStyle: mapStyle)
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         view.layoutIfNeeded()
         if isFollowing {
@@ -598,7 +601,8 @@ struct MapLifecycleTests {
         #expect(view.map.camera.centerCoordinateDistance > camera.centerCoordinateDistance)
     }
 
-    @MainActor @Test func followKeepsTheAircraftAnchoredAcrossConsecutiveDisplayFrames() throws {
+    @MainActor @Test(arguments: AircraftMapStyle.allCases)
+    func followKeepsTheAircraftAnchoredAcrossConsecutiveDisplayFrames(mapStyle: AircraftMapStyle) throws {
         let date = Date.now
         let flight = Flight(id: "test", callsign: "TEST", registration: "TEST", aircraftType: "A320",
                             position: .frankfurt, altitudeMeters: 1_500, geometricAltitude: true,
@@ -609,7 +613,7 @@ struct MapLifecycleTests {
         store.tracks = [track]
         store.select(track.id)
         store.followSelectedAircraft()
-        let view = AircraftMapContainer(store: store)
+        let view = AircraftMapContainer(store: store, mapStyle: mapStyle)
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         view.layoutIfNeeded()
         view.renderFrame(at: date, timestamp: 100)

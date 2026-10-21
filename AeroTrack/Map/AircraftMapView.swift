@@ -7,8 +7,6 @@ enum AircraftMapStyle: String, CaseIterable {
 
     static let settingsKey = "aircraftMapStyle"
 
-    var supportsPitch: Bool { self == .standard }
-
     var title: LocalizedStringKey {
         switch self {
         case .standard: "Standard"
@@ -25,9 +23,10 @@ enum AircraftMapStyle: String, CaseIterable {
             configuration.showsTraffic = false
             return configuration
         case .satellite:
-            return MKImageryMapConfiguration(elevationStyle: .flat)
+            // MapKit clamps camera pitch to zero for flat imagery.
+            return MKImageryMapConfiguration(elevationStyle: .realistic)
         case .hybrid:
-            let configuration = MKHybridMapConfiguration(elevationStyle: .flat)
+            let configuration = MKHybridMapConfiguration(elevationStyle: .realistic)
             configuration.pointOfInterestFilter = .excludingAll
             configuration.showsTraffic = false
             return configuration
@@ -76,11 +75,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             guard oldValue != mapStyle else { return }
             let camera = map.camera
             map.preferredConfiguration = mapStyle.configuration
-            map.isPitchEnabled = mapStyle.supportsPitch
-            map.setCamera(MKMapCamera(lookingAtCenter: camera.centerCoordinate,
-                                      fromDistance: camera.centerCoordinateDistance,
-                                      pitch: mapStyle.supportsPitch ? camera.pitch : 0,
-                                      heading: camera.heading), animated: false)
+            map.setCamera(camera, animated: false)
             if store.isFollowing { followProjection = mapProjection(for: map.camera) }
             trailProjectionNeedsUpdate = true
         }
@@ -129,7 +124,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.delegate = self
         map.preferredConfiguration = mapStyle.configuration
         map.showsCompass = false
-        map.isPitchEnabled = mapStyle.supportsPitch
+        map.isPitchEnabled = true
         map.isRotateEnabled = true
         map.layoutMargins = mapLayoutMargins
         addSubview(map)
@@ -348,7 +343,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
         trailProjectionNeedsUpdate = true
         let demoOverview = store.isDemoOverview
-        let pitch: CGFloat = mapStyle.supportsPitch && store.is3D ? (demoOverview ? 30 : 58) : 0
+        let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
         if !needsReframe {
             setCameraPitch(pitch)
             return
@@ -601,7 +596,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private func syncPerspective(with camera: MKMapCamera) {
         // A pending camera command still needs the perspective requested by the app.
         guard !hasPendingCameraCommand, lastTrailFitRevision == store.trailFitRevision else { return }
-        let is3D = mapStyle.supportsPitch && camera.pitch > 0.5
+        let is3D = camera.pitch > 0.5
         if store.is3D != is3D { store.is3D = is3D }
     }
 

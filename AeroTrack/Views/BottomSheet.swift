@@ -348,14 +348,14 @@ struct MapWithBottomSheet<MapContent: View>: View {
     private let toolbarGap: CGFloat = 15
     
     private var floatingToolbar: some View {
-        let is3D = mapStyle.supportsPitch && store?.is3D == true
+        let is3D = store?.is3D == true
         return VStack(spacing: 26) {
             Button {
                 store?.toggle3D()
             } label: {
                 Image(systemName: is3D ? "view.2d" : "view.3d")
             }
-            .disabled(store == nil || !mapStyle.supportsPitch)
+            .disabled(store == nil)
             .accessibilityLabel(is3D ? Text("Switch to 2D") : Text("Switch to 3D"))
             
             Menu {
