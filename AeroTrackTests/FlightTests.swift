@@ -437,6 +437,34 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
+    @MainActor @Test func changingMapStyleKeepsCameraCenterZoomAndHeading() {
+        let view = AircraftMapContainer(store: TrackerStore(previewDemo: true))
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+        view.map.setCamera(MKMapCamera(lookingAtCenter: GeoPoint.frankfurt.coordinate,
+                                      fromDistance: 12_000, pitch: 45, heading: 70), animated: false)
+        let original = view.map.camera
+        let modes: [(AircraftMapStyle, MKMapConfiguration.Type)] = [
+            (.satellite, MKImageryMapConfiguration.self),
+            (.hybrid, MKHybridMapConfiguration.self),
+            (.standard, MKStandardMapConfiguration.self)
+        ]
+
+        for (mode, configurationType) in modes {
+            view.mapStyle = mode
+            let configuration = view.map.preferredConfiguration
+            let camera = view.map.camera
+            #expect(type(of: configuration) == configurationType)
+            #expect(configuration.elevationStyle == .flat)
+            #expect(view.map.isPitchEnabled == mode.supportsPitch)
+            #expect(GeoPoint(camera.centerCoordinate).distance(to: GeoPoint(original.centerCoordinate)) < 1)
+            #expect(abs(camera.centerCoordinateDistance - original.centerCoordinateDistance) < 1)
+            #expect(camera.pitch == 0)
+            #expect(abs(camera.heading - original.heading) < 0.1)
+        }
+    }
+
     @MainActor @Test(arguments: [false, true]) func togglingPerspectivePreservesMapFraming(isFollowing: Bool) throws {
         let store = TrackerStore(previewDemo: true)
         let view = AircraftMapContainer(store: store)

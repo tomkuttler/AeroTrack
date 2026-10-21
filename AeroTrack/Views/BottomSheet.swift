@@ -337,6 +337,7 @@ private final class SheetToolbarOverlayView: UIView {
 struct MapWithBottomSheet<MapContent: View>: View {
     var selected: FlightTrack? = nil
     var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
+    @Binding var mapStyle: AircraftMapStyle
     @ViewBuilder let map: MapContent
 
     @Environment(TrackerStore.self) private var store: TrackerStore?
@@ -347,16 +348,28 @@ struct MapWithBottomSheet<MapContent: View>: View {
     private let toolbarGap: CGFloat = 15
     
     private var floatingToolbar: some View {
-        let is3D = store?.is3D ?? false
-        return VStack(spacing: 35) {
+        let is3D = mapStyle.supportsPitch && store?.is3D == true
+        return VStack(spacing: 26) {
             Button {
                 store?.toggle3D()
             } label: {
                 Image(systemName: is3D ? "view.2d" : "view.3d")
             }
-            .disabled(store == nil)
+            .disabled(store == nil || !mapStyle.supportsPitch)
             .accessibilityLabel(is3D ? Text("Switch to 2D") : Text("Switch to 3D"))
             
+            Menu {
+                Picker("Map mode", selection: $mapStyle) {
+                    ForEach(AircraftMapStyle.allCases, id: \.self) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+            } label: {
+                Image(systemName: "map")
+            }
+            .accessibilityLabel("Map mode")
+            .accessibilityValue(Text(mapStyle.title))
+
             Button {
                 
             } label: {
@@ -447,7 +460,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
 }
 
 #Preview {
-    MapWithBottomSheet {
+    MapWithBottomSheet(mapStyle: .constant(.standard)) {
         Map()
     }
 }

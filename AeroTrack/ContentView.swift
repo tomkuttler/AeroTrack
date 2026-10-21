@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var mapControlsInset = AircraftMapView.defaultControlsInset
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
+    @AppStorage(AircraftMapStyle.settingsKey) private var mapStyle = AircraftMapStyle.standard
 
     init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
         _store = State(initialValue: TrackerStore(previewAircraft: previewAircraft, previewDemo: previewDemo))
@@ -16,10 +17,10 @@ struct ContentView: View {
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
         ZStack {
-            MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 }) {
+            MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 }, mapStyle: $mapStyle) {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
                                 trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
-                                controlsInset: mapControlsInset)
+                                controlsInset: mapControlsInset, mapStyle: mapStyle)
                     .ignoresSafeArea()
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             }

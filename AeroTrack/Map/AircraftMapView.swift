@@ -2,6 +2,39 @@ import MapKit
 import SceneKit
 import SwiftUI
 
+enum AircraftMapStyle: String, CaseIterable {
+    case standard, satellite, hybrid
+
+    static let settingsKey = "aircraftMapStyle"
+
+    var supportsPitch: Bool { self == .standard }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .standard: "Standard"
+        case .satellite: "Satellite"
+        case .hybrid: "Hybrid"
+        }
+    }
+
+    var configuration: MKMapConfiguration {
+        switch self {
+        case .standard:
+            let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            configuration.pointOfInterestFilter = .excludingAll
+            configuration.showsTraffic = false
+            return configuration
+        case .satellite:
+            return MKImageryMapConfiguration(elevationStyle: .flat)
+        case .hybrid:
+            let configuration = MKHybridMapConfiguration(elevationStyle: .flat)
+            configuration.pointOfInterestFilter = .excludingAll
+            configuration.showsTraffic = false
+            return configuration
+        }
+    }
+}
+
 struct AircraftMapView: UIViewRepresentable {
     static let defaultControlsInset: CGFloat = 18
     static let topControlsInset: CGFloat = 8
@@ -12,13 +45,15 @@ struct AircraftMapView: UIViewRepresentable {
     let trailAircraftID: String?
     let trailFitRevision: Int
     let controlsInset: CGFloat
+    let mapStyle: AircraftMapStyle
 
     func makeUIView(context: Context) -> AircraftMapContainer {
-        AircraftMapContainer(store: store)
+        AircraftMapContainer(store: store, mapStyle: mapStyle)
     }
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
         view.controlsInset = controlsInset
+        view.mapStyle = mapStyle
         view.setActive(isActive)
         view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
     }
@@ -34,6 +69,20 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     var controlsInset = AircraftMapView.defaultControlsInset {
         didSet {
             if oldValue != controlsInset { setNeedsLayout() }
+        }
+    }
+    var mapStyle: AircraftMapStyle {
+        didSet {
+            guard oldValue != mapStyle else { return }
+            let camera = map.camera
+            map.preferredConfiguration = mapStyle.configuration
+            map.isPitchEnabled = mapStyle.supportsPitch
+            map.setCamera(MKMapCamera(lookingAtCenter: camera.centerCoordinate,
+                                      fromDistance: camera.centerCoordinateDistance,
+                                      pitch: mapStyle.supportsPitch ? camera.pitch : 0,
+                                      heading: camera.heading), animated: false)
+            if store.isFollowing { followProjection = mapProjection(for: map.camera) }
+            trailProjectionNeedsUpdate = true
         }
     }
     private let trailView = AircraftTrailView()
@@ -72,17 +121,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         return UIEdgeInsets(top: store.isDemoOverview ? 220 : 150, left: 16, bottom: attributionInset, right: 16)
     }
 
-    init(store: TrackerStore) {
+    init(store: TrackerStore, mapStyle: AircraftMapStyle = .standard) {
         self.store = store
+        self.mapStyle = mapStyle
         lastTrailFitRevision = store.trailFitRevision
         super.init(frame: .zero)
         map.delegate = self
-        let config = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        config.pointOfInterestFilter = .excludingAll
-        config.showsTraffic = false
-        map.preferredConfiguration = config
+        map.preferredConfiguration = mapStyle.configuration
         map.showsCompass = false
-        map.isPitchEnabled = true
+        map.isPitchEnabled = mapStyle.supportsPitch
         map.isRotateEnabled = true
         map.layoutMargins = mapLayoutMargins
         addSubview(map)
@@ -301,7 +348,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         }
         trailProjectionNeedsUpdate = true
         let demoOverview = store.isDemoOverview
-        let pitch: CGFloat = store.is3D ? (demoOverview ? 30 : 58) : 0
+        let pitch: CGFloat = mapStyle.supportsPitch && store.is3D ? (demoOverview ? 30 : 58) : 0
         if !needsReframe {
             setCameraPitch(pitch)
             return
@@ -554,7 +601,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private func syncPerspective(with camera: MKMapCamera) {
         // A pending camera command still needs the perspective requested by the app.
         guard !hasPendingCameraCommand, lastTrailFitRevision == store.trailFitRevision else { return }
-        let is3D = camera.pitch > 0.5
+        let is3D = mapStyle.supportsPitch && camera.pitch > 0.5
         if store.is3D != is3D { store.is3D = is3D }
     }
 
