@@ -82,9 +82,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private lazy var compass = MKCompassButton(mapView: map)
     private lazy var locationManager: CLLocationManager = {
         let manager = CLLocationManager()
+        // This manager only needs a coarse position to correct magnetic north.
+        manager.desiredAccuracy = kCLLocationAccuracyKilometer
+        manager.distanceFilter = 1_000
         manager.delegate = self
         return manager
     }()
+    private let userHeadingIndicator = UserHeadingIndicator()
+    private var userHeading: CLLocationDirection?
+    private var isUpdatingHeading = false
     private var followsWhenAuthorized = false
     var controlsInset = AircraftMapView.defaultControlsInset {
         didSet {
@@ -152,6 +158,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         map.isRotateEnabled = true
         map.layoutMargins = mapLayoutMargins
         addSubview(map)
+        addSubview(userHeadingIndicator)
         trailView.isUserInteractionEnabled = false
         trailView.backgroundColor = .clear
         trailView.isOpaque = false
@@ -230,6 +237,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             : bounds.maxX - max(controlsInset, safeAreaInsets.right) - compassSize
         compass.frame = CGRect(x: compassX, y: bounds.minY + safeAreaInsets.top + AircraftMapView.topControlsInset,
                                width: compassSize, height: compassSize)
+        updateHeadingOrientation()
+        updateUserHeadingIndicator()
         trailProjectionNeedsUpdate = true
         if resized { noteViewportMovement() }
     }
@@ -355,6 +364,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             displayLink = nil
             displayTarget = nil
             sceneView.isPlaying = false
+            setHeadingUpdatesEnabled(false)
         }
     }
 
@@ -377,15 +387,62 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         updateLocationAuthorization(manager.authorizationStatus)
     }
 
+    func locationManager(_ manager: CLLocationManager, didUpdateHeading heading: CLHeading) {
+        guard isUpdatingHeading else { return }
+        let direction = heading.trueHeading >= 0 ? heading.trueHeading : heading.magneticHeading
+        userHeading = heading.headingAccuracy >= 0 && (0..<360).contains(direction) ? direction : nil
+        updateUserHeadingIndicator()
+    }
+
     private func updateLocationAuthorization(_ status: CLAuthorizationStatus) {
         let isAuthorized = status == .authorizedWhenInUse || status == .authorizedAlways
         if map.showsUserLocation != isAuthorized { map.showsUserLocation = isAuthorized }
+        setHeadingUpdatesEnabled(isAuthorized && displayLink != nil && CLLocationManager.headingAvailable())
         if isAuthorized, followsWhenAuthorized {
             followsWhenAuthorized = false
             startUserTracking(.follow)
         } else if !isAuthorized, status != .notDetermined {
             stopUserTracking()
         }
+    }
+
+    private func setHeadingUpdatesEnabled(_ enabled: Bool) {
+        guard enabled != isUpdatingHeading else { return }
+        isUpdatingHeading = enabled
+        if enabled {
+            updateHeadingOrientation()
+            locationManager.startUpdatingLocation()
+            locationManager.startUpdatingHeading()
+        } else {
+            locationManager.stopUpdatingHeading()
+            locationManager.stopUpdatingLocation()
+            userHeading = nil
+            userHeadingIndicator.isHidden = true
+        }
+    }
+
+    private func updateHeadingOrientation() {
+        guard isUpdatingHeading, let scene = window?.windowScene else { return }
+        let orientation: CLDeviceOrientation
+        switch scene.effectiveGeometry.interfaceOrientation {
+        case .portrait: orientation = .portrait
+        case .portraitUpsideDown: orientation = .portraitUpsideDown
+        case .landscapeLeft: orientation = .landscapeRight
+        case .landscapeRight: orientation = .landscapeLeft
+        default: return
+        }
+        if locationManager.headingOrientation != orientation {
+            locationManager.headingOrientation = orientation
+            userHeading = nil
+        }
+    }
+
+    private func updateUserHeadingIndicator() {
+        guard let userHeading, map.showsUserLocation, let location = map.userLocation.location else {
+            userHeadingIndicator.isHidden = true
+            return
+        }
+        userHeadingIndicator.show(at: GeoPoint(location.coordinate), heading: userHeading, on: map)
     }
 
     private func startUserTracking(_ mode: MKUserTrackingMode) {
@@ -653,7 +710,12 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         if locationControl?.trackingMode != mode { locationControl?.trackingMode = mode }
     }
 
+    func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
+        updateUserHeadingIndicator()
+    }
+
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        updateUserHeadingIndicator()
         syncPerspective(with: mapView.camera)
         if store.isFollowing {
             followDistance = mapView.camera.centerCoordinateDistance
@@ -665,6 +727,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+        updateUserHeadingIndicator()
         syncPerspective(with: mapView.camera)
         trailProjectionNeedsUpdate = true
         if !store.isFollowing || lastViewportChange != nil { noteViewportMovement() }
@@ -723,6 +786,62 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         weak var view: AircraftMapContainer?
         init(view: AircraftMapContainer) { self.view = view }
         @objc func tick(_ link: CADisplayLink) { view?.renderFrame(at: .now, timestamp: link.timestamp) }
+    }
+}
+
+final class UserHeadingIndicator: UIView {
+    private static let radius: CGFloat = 48
+
+    init() {
+        let diameter = Self.radius * 2
+        super.init(frame: CGRect(x: 0, y: 0, width: diameter, height: diameter))
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        isHidden = true
+
+        let origin = CGPoint(x: bounds.midX, y: bounds.midY)
+        let startAngle: CGFloat = -.pi / 2 - .pi / 9
+        let endAngle: CGFloat = -.pi / 2 + .pi / 9
+        let path = UIBezierPath(arcCenter: origin, radius: Self.radius, startAngle: startAngle,
+                                endAngle: endAngle, clockwise: true)
+        // Leave a gap for the native location dot and its white rim.
+        path.addArc(withCenter: origin, radius: 12, startAngle: endAngle, endAngle: startAngle, clockwise: false)
+        path.close()
+        let mask = CAShapeLayer()
+        mask.frame = bounds
+        mask.path = path.cgPath
+
+        let tint = UIColor.systemBlue
+        let gradient = CAGradientLayer()
+        gradient.frame = bounds
+        gradient.startPoint = CGPoint(x: 0.5, y: 0.38)
+        gradient.endPoint = CGPoint(x: 0.5, y: 0)
+        gradient.colors = [tint.withAlphaComponent(0.55).cgColor, tint.withAlphaComponent(0).cgColor]
+        gradient.mask = mask
+        layer.addSublayer(gradient)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func show(at location: GeoPoint, heading: CLLocationDirection, on map: MKMapView) {
+        let origin = map.convert(location.coordinate, toPointTo: map)
+        guard map.bounds.contains(origin) else {
+            isHidden = true
+            return
+        }
+        // Project the bearing through MapKit so the indicator follows map rotation and perspective.
+        let distance = max(10, map.camera.centerCoordinateDistance * 0.001)
+        let ahead = location.destination(meters: distance, bearing: heading)
+        let point = map.convert(ahead.coordinate, toPointTo: map)
+        let dx = point.x - origin.x
+        let dy = point.y - origin.y
+        guard dx.isFinite, dy.isFinite, abs(dx) + abs(dy) > 0 else {
+            isHidden = true
+            return
+        }
+        center = origin
+        transform = CGAffineTransform(rotationAngle: atan2(dx, -dy))
+        isHidden = false
     }
 }
 

@@ -437,6 +437,28 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
+    @MainActor @Test(arguments: AircraftMapStyle.allCases)
+    func userHeadingIndicatorRotatesWithTheMap(mapStyle: AircraftMapStyle) {
+        let view = AircraftMapContainer(store: TrackerStore(previewDemo: true), mapStyle: mapStyle)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        let indicator = UserHeadingIndicator()
+        let location = GeoPoint.frankfurt
+
+        for pitch in [CGFloat(0), 30] {
+            for cameraHeading in [0.0, 90, 180, 270] {
+                view.map.setCamera(MKMapCamera(lookingAtCenter: location.coordinate, fromDistance: 8_000,
+                                              pitch: pitch, heading: cameraHeading), animated: false)
+                indicator.show(at: location, heading: 90, on: view.map)
+                let expected = (90 - cameraHeading).radians
+                #expect(!indicator.isHidden)
+                #expect(indicator.center == view.map.convert(location.coordinate, toPointTo: view.map))
+                #expect(abs(Double(indicator.transform.a) - cos(expected)) < 0.01)
+                #expect(abs(Double(indicator.transform.b) - sin(expected)) < 0.01)
+            }
+        }
+    }
+
     @Test func savedSatellitePreferenceOpensInHybrid() {
         let mapStyle = AircraftMapStyle(rawValue: "satellite")
         #expect(mapStyle == .hybrid)
