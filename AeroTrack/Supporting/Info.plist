@@ -26,6 +26,8 @@
 	<string>1</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<string>NO</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>AeroTrack uses your location to show your position on the map and find flights in the area you’re viewing.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIViewControllerBasedStatusBarAppearance</key>

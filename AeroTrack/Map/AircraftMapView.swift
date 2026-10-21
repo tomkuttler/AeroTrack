@@ -1,3 +1,4 @@
+import CoreLocation
 import MapKit
 import SceneKit
 import SwiftUI
@@ -39,6 +40,13 @@ enum AircraftMapStyle: String, CaseIterable {
     }
 }
 
+@MainActor @Observable
+final class MapLocationControl {
+    @ObservationIgnored weak var mapContainer: AircraftMapContainer?
+    var trackingMode: MKUserTrackingMode = .none
+    var showsPermissionAlert = false
+}
+
 struct AircraftMapView: UIViewRepresentable {
     static let defaultControlsInset: CGFloat = 18
     static let topControlsInset: CGFloat = 8
@@ -50,9 +58,10 @@ struct AircraftMapView: UIViewRepresentable {
     let trailFitRevision: Int
     let controlsInset: CGFloat
     let mapStyle: AircraftMapStyle
+    let locationControl: MapLocationControl
 
     func makeUIView(context: Context) -> AircraftMapContainer {
-        AircraftMapContainer(store: store, mapStyle: mapStyle)
+        AircraftMapContainer(store: store, mapStyle: mapStyle, locationControl: locationControl)
     }
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
@@ -66,10 +75,17 @@ struct AircraftMapView: UIViewRepresentable {
 }
 
 @MainActor
-final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizerDelegate {
+final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizerDelegate, @preconcurrency CLLocationManagerDelegate {
     private let store: TrackerStore
+    private let locationControl: MapLocationControl?
     let map = MKMapView()
     private lazy var compass = MKCompassButton(mapView: map)
+    private lazy var locationManager: CLLocationManager = {
+        let manager = CLLocationManager()
+        manager.delegate = self
+        return manager
+    }()
+    private var followsWhenAuthorized = false
     var controlsInset = AircraftMapView.defaultControlsInset {
         didSet {
             if oldValue != controlsInset { setNeedsLayout() }
@@ -80,7 +96,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             guard oldValue != mapStyle else { return }
             let camera = map.camera
             map.preferredConfiguration = mapStyle.configuration
-            map.setCamera(camera, animated: false)
+            if map.userTrackingMode == .none { map.setCamera(camera, animated: false) }
             if store.isFollowing { followProjection = mapProjection(for: map.camera) }
             trailProjectionNeedsUpdate = true
         }
@@ -121,12 +137,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         return UIEdgeInsets(top: store.isDemoOverview ? 220 : 150, left: 16, bottom: attributionInset, right: 16)
     }
 
-    init(store: TrackerStore, mapStyle: AircraftMapStyle = .standard) {
+    init(store: TrackerStore, mapStyle: AircraftMapStyle = .standard, locationControl: MapLocationControl? = nil) {
         self.store = store
         self.mapStyle = mapStyle
+        self.locationControl = locationControl
         lastTrailFitRevision = store.trailFitRevision
         super.init(frame: .zero)
+        locationControl?.mapContainer = self
         map.delegate = self
+        map.tintColor = .systemBlue
         map.preferredConfiguration = mapStyle.configuration
         map.showsCompass = false
         map.isPitchEnabled = true
@@ -308,6 +327,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                                       dy: -max(0, minimumSpan - rect.height) / 2)
         userMovedMap = false
         followDistance = nil
+        stopUserTracking()
         map.camera = MKMapCamera(lookingAtCenter: map.centerCoordinate,
                                  fromDistance: map.camera.centerCoordinateDistance, pitch: 0, heading: 0)
         let padding = UIEdgeInsets(top: min(120, bounds.height * 0.2), left: 36,
@@ -324,6 +344,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
             link.add(to: .main, forMode: .common)
             displayLink = link
+            if locationControl != nil, !store.isPreview {
+                updateLocationAuthorization(locationManager.authorizationStatus)
+            }
         } else {
             lastViewportChange = nil
             activeViewportGestures.removeAll()
@@ -333,6 +356,49 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             displayTarget = nil
             sceneView.isPlaying = false
         }
+    }
+
+    func changeUserTracking() {
+        guard let locationControl, !store.isPreview else { return }
+        let status = locationManager.authorizationStatus
+        switch status {
+        case .notDetermined:
+            followsWhenAuthorized = true
+            locationManager.requestWhenInUseAuthorization()
+        case .authorizedWhenInUse, .authorizedAlways:
+            updateLocationAuthorization(status)
+            startUserTracking(map.userTrackingMode == .follow ? .followWithHeading : .follow)
+        default:
+            locationControl.showsPermissionAlert = true
+        }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        updateLocationAuthorization(manager.authorizationStatus)
+    }
+
+    private func updateLocationAuthorization(_ status: CLAuthorizationStatus) {
+        let isAuthorized = status == .authorizedWhenInUse || status == .authorizedAlways
+        if map.showsUserLocation != isAuthorized { map.showsUserLocation = isAuthorized }
+        if isAuthorized, followsWhenAuthorized {
+            followsWhenAuthorized = false
+            startUserTracking(.follow)
+        } else if !isAuthorized, status != .notDetermined {
+            stopUserTracking()
+        }
+    }
+
+    private func startUserTracking(_ mode: MKUserTrackingMode) {
+        applyCameraCommand()
+        store.isFollowing = false
+        followDistance = nil
+        userMovedMap = true
+        map.setUserTrackingMode(mode, animated: true)
+    }
+
+    private func stopUserTracking() {
+        followsWhenAuthorized = false
+        if map.userTrackingMode != .none { map.setUserTrackingMode(.none, animated: false) }
     }
 
     func applyCameraCommand(at date: Date = .now) {
@@ -356,6 +422,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
         userMovedMap = false
         followDistance = nil
+        stopUserTracking()
         // Assign from configured values so a camera change cannot reapply effective safe-area insets.
         map.layoutMargins = mapLayoutMargins
         if store.isFollowing, let track = store.selected {
@@ -567,6 +634,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                 userMovedMap = true
                 store.isFollowing = false
                 followDistance = nil
+                if recognizer.numberOfTouches == 1 { stopUserTracking() }
             }
             noteViewportMovement()
         case .ended:
@@ -580,6 +648,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
+
+    func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
+        if locationControl?.trackingMode != mode { locationControl?.trackingMode = mode }
+    }
 
     func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
         syncPerspective(with: mapView.camera)

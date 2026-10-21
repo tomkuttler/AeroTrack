@@ -338,9 +338,11 @@ struct MapWithBottomSheet<MapContent: View>: View {
     var selected: FlightTrack? = nil
     var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
     @Binding var mapStyle: AircraftMapStyle
+    let locationControl: MapLocationControl
     @ViewBuilder let map: MapContent
 
     @Environment(TrackerStore.self) private var store: TrackerStore?
+    @Environment(\.openURL) private var openURL
     @State private var showBottomSheet = true
     @State private var sheetDetent = BottomSheet.compactDetent
     @State private var inspectorDetent = FlightInspector.summaryDetent
@@ -367,11 +369,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
             .accessibilityLabel(isHybrid ? Text("Switch to Standard map") : Text("Switch to Hybrid map"))
             .accessibilityValue(Text(mapStyle.title))
 
-            Button {
-                
-            } label: {
-                Image(systemName: "location")
-            }
+            locationButton
         }
         .font(.title3)
         .foregroundStyle(.primary)
@@ -379,8 +377,30 @@ struct MapWithBottomSheet<MapContent: View>: View {
         .padding(.horizontal, 10)
         .glassEffect(.regular, in: .capsule)
     }
+
+    private var locationButton: some View {
+        let title: LocalizedStringKey
+        let symbol: String
+        switch locationControl.trackingMode {
+        case .follow:
+            title = "Show Device Heading"
+            symbol = "location.fill"
+        case .followWithHeading:
+            title = "Show North Up"
+            symbol = "location.north.line.fill"
+        default:
+            title = "Show My Location"
+            symbol = "location"
+        }
+        return Button(title, systemImage: symbol) {
+            locationControl.mapContainer?.changeUserTracking()
+        }
+        .labelStyle(.iconOnly)
+        .disabled(store?.isPreview != false)
+    }
     
     var body: some View {
+        @Bindable var locationControl = locationControl
         let isInspecting = selected != nil
         let detents: Set<PresentationDetent> = isInspecting
             ? [BottomSheet.compactDetent, FlightInspector.summaryDetent, FlightInspector.expandedDetent]
@@ -394,6 +414,14 @@ struct MapWithBottomSheet<MapContent: View>: View {
             }
             .sheet(isPresented: $showBottomSheet) {
                 sheetContent
+                    .alert("Location Access", isPresented: $locationControl.showsPermissionAlert) {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Allow AeroTrack to use your location in Settings to center the map on you.")
+                    }
                     .presentationDetents(
                         detents,
                         selection: isInspecting ? $inspectorDetent : $sheetDetent
@@ -457,7 +485,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
 }
 
 #Preview {
-    MapWithBottomSheet(mapStyle: .constant(.standard)) {
+    MapWithBottomSheet(mapStyle: .constant(.standard), locationControl: MapLocationControl()) {
         Map()
     }
 }
