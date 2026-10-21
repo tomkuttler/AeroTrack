@@ -20,7 +20,9 @@ In a debug build, open **Display → Debug → Aircraft and Liveries**. You can 
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
 5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
 6. In the demo grid, each row is one airframe, the left column is generic/White, and the next columns show Air Dolomiti, Austrian, Brussels Airlines, Discover Airlines, Edelweiss, Eurowings, ITA Airways, Lufthansa, Lufthansa Cargo, Lufthansa City, and SWISS. Missing liveries leave empty cells. Live flights use White paint on supported aircraft.
-7. Choose **Use live flight data** in Display to return to adsb.lol. The map starts near Frankfurt. After a pan or zoom settles, the app refreshes traffic for the new area.
+7. Choose **Use live flight data** in Display to return to adsb.lol. After a pan or zoom settles, the app refreshes traffic for the new area.
+
+On launch, the live map centers on your current location when available. Frankfurt is the fallback.
 
 The Debug launch argument `--demo` opens the full lineup. Add `--<airframe-id-in-lowercase>-<livery-id>` to focus one variant, such as `--b747-400-lufthansa`. [Adding aircraft liveries](LIVERIES.md) lists the airframe IDs. `ContentView.swift` also provides named Xcode previews.
 

@@ -92,6 +92,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var userHeading: CLLocationDirection?
     private var isUpdatingHeading = false
     private var followsWhenAuthorized = false
+    private enum LaunchLocation { case pending, locating }
+    private var launchLocation: LaunchLocation?
     var controlsInset = AircraftMapView.defaultControlsInset {
         didSet {
             if oldValue != controlsInset { setNeedsLayout() }
@@ -147,6 +149,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         self.store = store
         self.mapStyle = mapStyle
         self.locationControl = locationControl
+        launchLocation = locationControl != nil && !store.isDemo && !store.isPreview ? .pending : nil
         lastTrailFitRevision = store.trailFitRevision
         super.init(frame: .zero)
         locationControl?.mapContainer = self
@@ -354,7 +357,12 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             link.add(to: .main, forMode: .common)
             displayLink = link
             if locationControl != nil, !store.isPreview {
-                updateLocationAuthorization(locationManager.authorizationStatus)
+                let status = locationManager.authorizationStatus
+                if launchLocation == .pending {
+                    launchLocation = .locating
+                    if status == .notDetermined { locationManager.requestWhenInUseAuthorization() }
+                }
+                updateLocationAuthorization(status)
             }
         } else {
             lastViewportChange = nil
@@ -370,6 +378,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     func changeUserTracking() {
         guard let locationControl, !store.isPreview else { return }
+        launchLocation = nil
         let status = locationManager.authorizationStatus
         switch status {
         case .notDetermined:
@@ -401,9 +410,23 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         if isAuthorized, followsWhenAuthorized {
             followsWhenAuthorized = false
             startUserTracking(.follow)
-        } else if !isAuthorized, status != .notDetermined {
+        } else if isAuthorized {
+            centerOnLaunchLocation(map.userLocation.location)
+        } else if status != .notDetermined {
+            launchLocation = nil
             stopUserTracking()
         }
+    }
+
+    private func centerOnLaunchLocation(_ location: CLLocation?) {
+        guard launchLocation != nil, displayLink != nil, map.showsUserLocation, !store.isDemo,
+              store.selectedID == nil, let location, location.horizontalAccuracy >= 0,
+              CLLocationCoordinate2DIsValid(location.coordinate),
+              location.timestamp.timeIntervalSinceNow >= -60 else { return }
+        launchLocation = nil
+        store.overviewCenter = GeoPoint(location.coordinate)
+        // The first camera command uses the updated overview center if it hasn't run yet.
+        if lastRevision != -1 { map.setCenter(location.coordinate, animated: false) }
     }
 
     private func setHeadingUpdatesEnabled(_ enabled: Bool) {
@@ -479,6 +502,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
         userMovedMap = false
         followDistance = nil
+        if !isApplyingInitialCamera { launchLocation = nil }
         stopUserTracking()
         // Assign from configured values so a camera change cannot reapply effective safe-area insets.
         map.layoutMargins = mapLayoutMargins
@@ -678,6 +702,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let p = recognizer.location(in: hud)
         if let marker = hud.markers.min(by: { hypot($0.point.x - p.x, $0.point.y - p.y) < hypot($1.point.x - p.x, $1.point.y - p.y) }),
            hypot(marker.point.x - p.x, marker.point.y - p.y) < 40 {
+            launchLocation = nil
             store.select(marker.id)
         }
     }
@@ -686,6 +711,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let id = ObjectIdentifier(recognizer)
         switch recognizer.state {
         case .began, .changed:
+            launchLocation = nil
             activeViewportGestures.insert(id)
             if recognizer is UIPanGestureRecognizer, recognizer.state == .began {
                 userMovedMap = true
@@ -695,6 +721,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
             noteViewportMovement()
         case .ended:
+            launchLocation = nil
             activeViewportGestures.remove(id)
             noteViewportMovement()
         case .cancelled, .failed:
@@ -711,6 +738,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
+        centerOnLaunchLocation(userLocation.location)
         updateUserHeadingIndicator()
     }
 
