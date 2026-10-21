@@ -349,6 +349,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
     
     private var floatingToolbar: some View {
         let is3D = store?.is3D == true
+        let isHybrid = mapStyle == .hybrid
         return VStack(spacing: 26) {
             Button {
                 store?.toggle3D()
@@ -358,16 +359,12 @@ struct MapWithBottomSheet<MapContent: View>: View {
             .disabled(store == nil)
             .accessibilityLabel(is3D ? Text("Switch to 2D") : Text("Switch to 3D"))
             
-            Menu {
-                Picker("Map mode", selection: $mapStyle) {
-                    ForEach(AircraftMapStyle.allCases, id: \.self) { style in
-                        Text(style.title).tag(style)
-                    }
-                }
+            Button {
+                mapStyle = isHybrid ? .standard : .hybrid
             } label: {
-                Image(systemName: "map")
+                Image(systemName: isHybrid ? "map.fill" : "globe.americas.fill")
             }
-            .accessibilityLabel("Map mode")
+            .accessibilityLabel(isHybrid ? Text("Switch to Standard map") : Text("Switch to Hybrid map"))
             .accessibilityValue(Text(mapStyle.title))
 
             Button {

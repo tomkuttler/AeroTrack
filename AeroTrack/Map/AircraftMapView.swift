@@ -3,14 +3,21 @@ import SceneKit
 import SwiftUI
 
 enum AircraftMapStyle: String, CaseIterable {
-    case standard, satellite, hybrid
+    case standard, hybrid
 
     static let settingsKey = "aircraftMapStyle"
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "standard": self = .standard
+        case "hybrid", "satellite": self = .hybrid
+        default: return nil
+        }
+    }
 
     var title: LocalizedStringKey {
         switch self {
         case .standard: "Standard"
-        case .satellite: "Satellite"
         case .hybrid: "Hybrid"
         }
     }
@@ -22,10 +29,8 @@ enum AircraftMapStyle: String, CaseIterable {
             configuration.pointOfInterestFilter = .excludingAll
             configuration.showsTraffic = false
             return configuration
-        case .satellite:
-            // MapKit clamps camera pitch to zero for flat imagery.
-            return MKImageryMapConfiguration(elevationStyle: .realistic)
         case .hybrid:
+            // MapKit clamps camera pitch to zero for flat imagery.
             let configuration = MKHybridMapConfiguration(elevationStyle: .realistic)
             configuration.pointOfInterestFilter = .excludingAll
             configuration.showsTraffic = false

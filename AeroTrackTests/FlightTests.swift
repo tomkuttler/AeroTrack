@@ -437,6 +437,12 @@ struct ProjectionTests {
 }
 
 struct MapLifecycleTests {
+    @Test func savedSatellitePreferenceOpensInHybrid() {
+        let mapStyle = AircraftMapStyle(rawValue: "satellite")
+        #expect(mapStyle == .hybrid)
+        #expect(mapStyle?.rawValue == "hybrid")
+    }
+
     @MainActor @Test func changingMapStyleKeepsCameraFramingAndPitch() {
         let view = AircraftMapContainer(store: TrackerStore(previewDemo: true))
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
@@ -447,7 +453,6 @@ struct MapLifecycleTests {
                                       fromDistance: 12_000, pitch: 30, heading: 70), animated: false)
         let original = view.map.camera
         let modes: [(AircraftMapStyle, MKMapConfiguration.Type)] = [
-            (.satellite, MKImageryMapConfiguration.self),
             (.hybrid, MKHybridMapConfiguration.self),
             (.standard, MKStandardMapConfiguration.self)
         ]
