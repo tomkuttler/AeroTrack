@@ -3,6 +3,41 @@ import Testing
 @testable import AeroTrack
 
 struct AeroDataBoxTests {
+    @Test func readsAndPersistsAPIUnitQuotaFromResponseHeaders() throws {
+        let response = try #require(HTTPURLResponse(
+            url: URL(string: "https://example.com")!, statusCode: 200, httpVersion: nil,
+            headerFields: [
+                "X-RateLimit-API-Units-Remaining": "356",
+                "X-RateLimit-API-Units-Limit": "400",
+                "X-RateLimit-API-Units-Reset": "2582408",
+                "X-RateLimit-Requests-Remaining": "1578"
+            ]
+        ))
+        let receivedAt = Date(timeIntervalSince1970: 1_800_000_000)
+        let quota = try #require(AeroDataBoxQuota(response: response, receivedAt: receivedAt))
+        #expect(quota.remainingUnits == 356)
+        #expect(quota.limit == 400)
+        #expect(quota.resetsAt == receivedAt.addingTimeInterval(2_582_408))
+        let saved = try JSONEncoder().encode(quota)
+        #expect(try JSONDecoder().decode(AeroDataBoxQuota.self, from: saved) == quota)
+    }
+
+    @Test func ignoresRequestQuotaWhenTheAPIUnitQuotaIsMissing() throws {
+        let url = URL(string: "https://example.com")!
+        let missingUnits = try #require(HTTPURLResponse(
+            url: url, statusCode: 200, httpVersion: nil,
+            headerFields: ["x-ratelimit-requests-remaining": "1578"]
+        ))
+        let exhaustedUnits = try #require(HTTPURLResponse(
+            url: url, statusCode: 429, httpVersion: nil,
+            headerFields: ["x-ratelimit-api-units-remaining": "0"]
+        ))
+        #expect(AeroDataBoxQuota(response: missingUnits, receivedAt: .now) == nil)
+        let quota = try #require(AeroDataBoxQuota(response: exhaustedUnits, receivedAt: .now))
+        #expect(quota.remainingUnits == 0)
+        #expect(quota.resetsAt == nil)
+    }
+
     @Test func matchesCurrentLegAcrossMidnightAndCalculatesDelays() throws {
         let observation = try Date("2026-11-29T01:00:00Z", strategy: .iso8601)
         let current = try flight(callSign: "DLH5AB", modeS: "ABC001", destination: "FRA")

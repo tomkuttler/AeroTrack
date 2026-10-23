@@ -31,7 +31,30 @@ enum FlightStatusResult: Sendable {
     case unavailable
 }
 
+struct AeroDataBoxQuota: Codable, Equatable, Sendable {
+    let remainingUnits: Int
+    let limit: Int?
+    let resetsAt: Date?
+    let receivedAt: Date
+
+    init?(response: HTTPURLResponse, receivedAt: Date) {
+        let unitsHeader = "x-ratelimit-api-units"
+        func header(_ suffix: String) -> Int? {
+            guard let value = response.value(forHTTPHeaderField: unitsHeader + suffix),
+                  let number = Int(value.trimmingCharacters(in: .whitespacesAndNewlines)), number >= 0 else { return nil }
+            return number
+        }
+        guard let remainingUnits = header("-remaining") else { return nil }
+        self.remainingUnits = remainingUnits
+        self.receivedAt = receivedAt
+        limit = header("-limit")
+        resetsAt = header("-reset").map { receivedAt.addingTimeInterval(TimeInterval($0)) }
+    }
+}
+
 actor AeroDataBoxService {
+    typealias QuotaUpdate = @MainActor @Sendable (AeroDataBoxQuota) -> Void
+
     static let shared = AeroDataBoxService()
     private static let host = "aerodatabox.p.rapidapi.com"
     private static let selectionQuietPeriod: Duration = .milliseconds(350)
@@ -67,7 +90,7 @@ actor AeroDataBoxService {
     }
 
     func status(for target: FlightStatusTarget, observedAt: Date, onGround: Bool,
-                apiKey: String, credentialID: UUID) async throws -> FlightStatusResult {
+                apiKey: String, credentialID: UUID, onQuotaUpdate: QuotaUpdate) async throws -> FlightStatusResult {
         try Task.checkCancellation()
         let now = clock.now
         cache = cache.filter { $0.value.expires > now }
@@ -93,12 +116,14 @@ actor AeroDataBoxService {
         do {
             var flights: [AeroDataBoxFlight] = []
             if let icao24 = target.icao24 {
-                flights = try await fetchFlights(searchBy: "icao24", identifier: icao24, apiKey: apiKey)
+                flights = try await fetchFlights(searchBy: "icao24", identifier: icao24, apiKey: apiKey,
+                                                 onQuotaUpdate: onQuotaUpdate)
             }
             var match = AeroDataBoxFlight.match(in: flights, target: target, at: observedAt, onGround: onGround)
             if match == nil, let callsign = target.callsign {
                 try Task.checkCancellation()
-                flights += try await fetchFlights(searchBy: "callsign", identifier: callsign, apiKey: apiKey)
+                flights += try await fetchFlights(searchBy: "callsign", identifier: callsign, apiKey: apiKey,
+                                                  onQuotaUpdate: onQuotaUpdate)
                 match = AeroDataBoxFlight.match(in: flights, target: target, at: observedAt, onGround: onGround)
             }
             try Task.checkCancellation()
@@ -115,7 +140,8 @@ actor AeroDataBoxService {
         }
     }
 
-    private func fetchFlights(searchBy: String, identifier: String, apiKey: String) async throws -> [AeroDataBoxFlight] {
+    private func fetchFlights(searchBy: String, identifier: String, apiKey: String,
+                              onQuotaUpdate: QuotaUpdate) async throws -> [AeroDataBoxFlight] {
         let url = URL(string: "https://\(Self.host)")!
             .appending(path: "flights").appending(path: searchBy).appending(path: identifier)
             .appending(queryItems: [URLQueryItem(name: "withAircraftImage", value: "true")])
@@ -124,7 +150,11 @@ actor AeroDataBoxService {
         request.setValue(apiKey, forHTTPHeaderField: "X-RapidAPI-Key")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
-        switch (response as? HTTPURLResponse)?.statusCode {
+        guard let response = response as? HTTPURLResponse else { throw RequestFailure.unavailable }
+        if let quota = AeroDataBoxQuota(response: response, receivedAt: .now) {
+            await onQuotaUpdate(quota)
+        }
+        switch response.statusCode {
         case 200:
             return try JSONDecoder().decode([AeroDataBoxFlight].self, from: data)
         case 204, 404:
@@ -132,7 +162,7 @@ actor AeroDataBoxService {
         case 401, 403:
             throw RequestFailure.credentialsRejected
         case 429:
-            let header = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After")
+            let header = response.value(forHTTPHeaderField: "Retry-After")
             let seconds = header.flatMap(TimeInterval.init).flatMap { $0.isFinite ? $0 : nil } ?? 60
             throw RequestFailure.quotaExceeded(retryAfter: max(1, seconds))
         default:

@@ -91,6 +91,7 @@ final class TrackerStore {
     private(set) var selectedTrail = FlightTrail()
     private(set) var isLoadingTrail = false
     private(set) var trailFitRevision = 0
+    private(set) var flightStatusQuota: AeroDataBoxQuota?
     private var flightStatusCredentialID: UUID?
     private var selectedFlightStatus: (request: FlightStatusRequest, result: FlightStatusResult)?
     @ObservationIgnored private var flightStatusAPIKey: String?
@@ -99,6 +100,7 @@ final class TrackerStore {
 
     private var demoEpoch = Date.now
     private let service = ADSBService.shared
+    private static let flightStatusQuotaKey = "aerodatabox.quota"
     static let modelThreshold: Double = 70_000
 
     init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
@@ -106,6 +108,9 @@ final class TrackerStore {
         if !isPreview, let key = AeroDataBoxKeychain.readKey() {
             flightStatusAPIKey = key
             flightStatusCredentialID = UUID()
+            if let savedQuota = UserDefaults.standard.data(forKey: Self.flightStatusQuotaKey) {
+                flightStatusQuota = try? JSONDecoder().decode(AeroDataBoxQuota.self, from: savedQuota)
+            }
         }
         if isPreview {
             showDemo()
@@ -248,10 +253,24 @@ final class TrackerStore {
     }
 
     func setFlightStatusKey(_ key: String?) throws {
-        try AeroDataBoxKeychain.saveKey(key)
+        let keyChanged = key != flightStatusAPIKey
+        let previousQuota = flightStatusQuota
+        if keyChanged { saveFlightStatusQuota(nil) }
+        do {
+            try AeroDataBoxKeychain.saveKey(key)
+        } catch {
+            if keyChanged { saveFlightStatusQuota(previousQuota) }
+            throw error
+        }
         flightStatusAPIKey = key
         flightStatusCredentialID = key.map { _ in UUID() }
         selectedFlightStatus = nil
+    }
+
+    private func saveFlightStatusQuota(_ quota: AeroDataBoxQuota?) {
+        flightStatusQuota = quota
+        let data = quota.flatMap { try? JSONEncoder().encode($0) }
+        UserDefaults.standard.set(data, forKey: Self.flightStatusQuotaKey)
     }
 
     func flightStatusRequest(for flight: Flight) -> FlightStatusRequest? {
@@ -273,7 +292,10 @@ final class TrackerStore {
             let result = try await AeroDataBoxService.shared.status(
                 for: request.target, observedAt: flight.observedAt, onGround: flight.onGround,
                 apiKey: apiKey, credentialID: request.credentialID
-            )
+            ) { quota in
+                guard self.flightStatusCredentialID == request.credentialID else { return }
+                self.saveFlightStatusQuota(quota)
+            }
             guard !Task.isCancelled, let current = selected?.flight, flightStatusRequest(for: current) == request else { return }
             selectedFlightStatus = (request, result)
         } catch {

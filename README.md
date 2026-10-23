@@ -10,17 +10,17 @@ The Xcode build generates map variants for PNG and JPEG textures larger than 1,0
 
 Follow [Adding aircraft liveries](LIVERIES.md) for the material format, reference-image workflow, authoring examples, verification steps, and a prompt for continuing in a new chat. This guide is tracked alongside the code.
 
-In a debug build, open **Display → Debug → Aircraft and Liveries**. You can also run **Aircraft and Liveries** in Xcode’s Live Preview from `AircraftPreview.swift`. Press and hold the canvas to choose an aircraft and livery or change the background color. Drag with one finger to orbit, drag with two fingers to pan, and pinch to zoom.
+In a debug build, open **Settings → Debug → Aircraft and Liveries**. You can also run **Aircraft and Liveries** in Xcode’s Live Preview from `AircraftPreview.swift`. Press and hold the canvas to choose an aircraft and livery or change the background color. Drag with one finger to orbit, drag with two fingers to pan, and pinch to zoom.
 
 ## Try the orientation test
 
-1. Choose **Show all demo aircraft** in Display, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
+1. Choose **Show all demo aircraft** in Settings, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
 2. Select an aircraft on the map or in **Flights** to follow it. Rotate the map, switch between 2D and 3D, and inspect its climb, heading and bank.
-3. Open **Display** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
+3. Open **Settings** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
-5. In **Display → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
+5. In **Settings → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
 6. In the demo grid, each row is one airframe, the left column is generic/White, and the next columns show Air Dolomiti, Austrian, Brussels Airlines, Discover Airlines, Edelweiss, Eurowings, ITA Airways, Lufthansa, Lufthansa Cargo, Lufthansa City, and SWISS. Missing liveries leave empty cells. Live flights use White paint on supported aircraft.
-7. Choose **Use live flight data** in Display to return to adsb.lol. After a pan or zoom settles, the app refreshes traffic for the new area.
+7. Choose **Use live flight data** in Settings to return to adsb.lol. After a pan or zoom settles, the app refreshes traffic for the new area.
 
 On launch, the live map centers on your current location when available. Frankfurt is the fallback.
 
@@ -66,7 +66,7 @@ Selecting a live aircraft loads its full trace from `https://api.adsb.lol/1/trac
 
 1. Sign in to [AeroDataBox on RapidAPI](https://rapid.aerodatabox.com/pricing) and subscribe to the Basic plan for personal testing.
 2. Open an endpoint in RapidAPI's playground and copy the value of the `X-RapidAPI-Key` header.
-3. In AeroTrack, open **Display → Flight details**, paste the key into **RapidAPI key**, and tap **Save API key**. AeroTrack stores your key in the device’s Keychain.
+3. In AeroTrack, open **Settings → Flight details**, paste the key into **RapidAPI key**, and tap **Save API key**. AeroTrack stores your key in the device’s Keychain.
 4. Select a live aircraft and expand its inspector to see departure and arrival times and delays. When a schedule is found, the compact inspector also shows the airport pair.
 
 AeroTrack asks for flight status on selection and reuses recent results for up to five minutes. Airport times use the local time zone when supplied. **Updated** is AeroDataBox’s revised time, which can be an estimate or an actual time. AeroTrack calculates the delay from the scheduled and revised times when both are available. Coverage varies by flight and the Basic plan has a request quota.

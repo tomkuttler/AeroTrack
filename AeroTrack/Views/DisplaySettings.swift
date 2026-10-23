@@ -44,6 +44,9 @@ struct DisplaySettings: View {
                 footer: { Text("Start at 5 seconds. Try 1–2 seconds for turns, or 10 seconds for cruising. Shorter intervals reduce prediction drift when fresh telemetry is available. The setting is saved and takes effect automatically; the offline demo is unaffected.") }
                 Section("Flight details") {
                     LabeledContent("AeroDataBox", value: store.hasFlightStatusKey ? "Key saved" : "Key required")
+                    if store.hasFlightStatusKey {
+                        flightStatusQuotaRows
+                    }
                     SecureField("RapidAPI key", text: $flightStatusKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -107,7 +110,7 @@ struct DisplaySettings: View {
                     Button("About AeroTrack", systemImage: "info.circle") { showsAbout = true }
                 }
             }
-            .navigationTitle("Display")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
@@ -120,6 +123,25 @@ struct DisplaySettings: View {
             AircraftPreviewScreen()
         }
         #endif
+    }
+
+    @ViewBuilder private var flightStatusQuotaRows: some View {
+        if let quota = store.flightStatusQuota {
+            let dateFormat = Date.FormatStyle(date: .abbreviated, time: .shortened)
+            let resetPassed = quota.resetsAt.map { $0 <= .now } ?? false
+            LabeledContent(resetPassed ? "Last reported API units" : "API units remaining") {
+                if let limit = quota.limit {
+                    Text("\(quota.remainingUnits, format: .number) of \(limit, format: .number)")
+                } else {
+                    Text(quota.remainingUnits, format: .number)
+                }
+            }
+            LabeledContent(resetPassed ? "Quota reset" : "Quota resets",
+                           value: quota.resetsAt?.formatted(dateFormat) ?? "Unavailable")
+            LabeledContent("Last checked", value: quota.receivedAt.formatted(dateFormat))
+        } else {
+            LabeledContent("API units remaining", value: "Awaiting flight lookup")
+        }
     }
 
     private func saveFlightStatusKey() {
