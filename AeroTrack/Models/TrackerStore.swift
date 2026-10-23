@@ -268,7 +268,6 @@ final class TrackerStore {
 
     func loadSelectedFlightStatus(for request: FlightStatusRequest) async {
         do {
-            try await Task.sleep(for: .milliseconds(350))
             guard let flight = selected?.flight, flightStatusRequest(for: flight) == request,
                   let apiKey = flightStatusAPIKey else { return }
             let result = try await AeroDataBoxService.shared.status(

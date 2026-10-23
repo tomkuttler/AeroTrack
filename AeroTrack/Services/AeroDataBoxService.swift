@@ -34,6 +34,7 @@ enum FlightStatusResult: Sendable {
 actor AeroDataBoxService {
     static let shared = AeroDataBoxService()
     private static let host = "aerodatabox.p.rapidapi.com"
+    private static let selectionQuietPeriod: Duration = .milliseconds(350)
     private let session: URLSession
     private let clock = ContinuousClock()
 
@@ -55,6 +56,7 @@ actor AeroDataBoxService {
 
     private var cache: [CacheKey: CacheEntry] = [:]
     private var cooldown: (credentialID: UUID, until: ContinuousClock.Instant)?
+    private var nextLookupAt: ContinuousClock.Instant?
 
     private init() {
         let configuration = URLSessionConfiguration.ephemeral
@@ -74,7 +76,19 @@ actor AeroDataBoxService {
             return AeroDataBoxFlight.match(in: entry.flights, target: target, at: observedAt, onGround: onGround)
                 .map(FlightStatusResult.details) ?? .noMatch
         }
-        if let cooldown, cooldown.credentialID == credentialID, cooldown.until > now { return .quotaExceeded }
+
+        // Start immediately after a pause. During rapid selection changes, each uncached
+        // selection extends the wait, and SwiftUI cancels the superseded lookups.
+        if let nextLookupAt, now < nextLookupAt {
+            self.nextLookupAt = now.advanced(by: Self.selectionQuietPeriod)
+            while let deadline = self.nextLookupAt, clock.now < deadline {
+                try await clock.sleep(until: deadline)
+            }
+            try Task.checkCancellation()
+        }
+        let start = clock.now
+        if let cooldown, cooldown.credentialID == credentialID, cooldown.until > start { return .quotaExceeded }
+        nextLookupAt = start.advanced(by: Self.selectionQuietPeriod)
 
         do {
             var flights: [AeroDataBoxFlight] = []
