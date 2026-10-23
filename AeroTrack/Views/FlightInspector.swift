@@ -7,6 +7,7 @@ struct FlightInspector: View {
     let track: FlightTrack
     let store: TrackerStore
     @Binding var detent: PresentationDetent
+    var sampleSchedule: AeroDataBoxFlight? = nil
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var scrollPosition = ScrollPosition(edge: .top)
     private let contentInset: CGFloat = 22
@@ -30,7 +31,15 @@ struct FlightInspector: View {
 
     var body: some View {
         let hasFlightTrail = !store.isDemo && !store.selectedTrail.segments.isEmpty
-        let flightStatus = store.isDemo || store.isPreview ? nil : store.flightStatus(for: track.flight)
+        let showsLiveSchedule = !store.isDemo && !store.isPreview
+        let flightStatus = sampleSchedule.map(FlightStatusResult.details)
+            ?? (showsLiveSchedule ? store.flightStatus(for: track.flight) : nil)
+        let schedule: AeroDataBoxFlight? = if case .details(let flight) = flightStatus {
+            flight
+        } else {
+            nil
+        }
+        let airlineName = schedule?.airline?.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 0.25)) { context in
                 let current = store.isDemo ? (store.renderTracks(at: context.date).first { $0.id == track.id } ?? track) : track
@@ -38,15 +47,20 @@ struct FlightInspector: View {
                 let pose = current.pose(at: context.date)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        summary(for: flight, pose: pose, flightStatus: flightStatus)
+                        summary(for: flight, pose: pose, schedule: schedule)
                         Divider()
-                        if !store.isDemo, !store.isPreview {
+                        if showsLiveSchedule || sampleSchedule != nil {
                             FlightScheduleSection(result: flightStatus, hasKey: store.hasFlightStatusKey) {
                                 store.showSettings = true
                             }
                             Divider()
                         }
                         details(for: flight, pose: pose, date: context.date, hasFlightTrail: hasFlightTrail)
+                        if schedule != nil {
+                            Divider()
+                            Link("Flight data by AeroDataBox", destination: URL(string: "https://aerodatabox.com")!)
+                                .font(.caption)
+                        }
                     }
                     .padding(.horizontal, contentInset)
                     .padding(.top, 8)
@@ -55,6 +69,7 @@ struct FlightInspector: View {
                 .scrollPosition($scrollPosition)
             }
             .navigationTitle(track.flight.callsign)
+            .navigationSubtitle(airlineName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -89,27 +104,43 @@ struct FlightInspector: View {
         .labelStyle(.iconOnly)
     }
 
-    private func summary(for flight: Flight, pose: FlightPose, flightStatus: FlightStatusResult?) -> some View {
+    private func summary(for flight: Flight, pose: FlightPose, schedule: AeroDataBoxFlight?) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         let metricsLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
 
-        return VStack(alignment: .leading, spacing: 12) {
-            Group {
-                if store.isDemo {
-                    Text("Demo flight · \(flight.aircraftType)")
-                } else {
-                    Text("\(flight.registration) · \(flight.aircraftType)")
+        return layout {
+            VStack(alignment: .leading, spacing: 12) {
+                Group {
+                    if store.isDemo {
+                        Text("Demo flight · \(flight.aircraftType)")
+                    } else {
+                        Text("\(flight.registration) · \(flight.aircraftType)")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                if let schedule {
+                    FlightRouteSummary(flight: schedule)
+                }
+                metricsLayout {
+                    metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
+                    metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
                 }
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            if case .details(let status) = flightStatus {
-                FlightRouteSummary(flight: status)
-            }
-            metricsLayout {
-                metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
-                metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if sampleSchedule != nil {
+                AircraftPhotoFrame {
+                    Image(systemName: "airplane")
+                        .font(.title)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityHidden(true)
+            } else if let photo = schedule?.aircraft?.image, let url = photo.imageURL {
+                AircraftPhotoThumbnail(photo: photo, url: url)
             }
         }
     }
@@ -203,31 +234,52 @@ private struct FlightRouteSummary: View {
         let origin = flight.departure?.airport?.label
         let destination = flight.arrival?.airport?.label
         if origin != nil || destination != nil {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    route(origin: origin, destination: destination)
-                    Spacer()
-                    attribution
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    route(origin: origin, destination: destination)
-                    attribution
-                }
-            }
-        } else {
-            attribution
+            Text("\(origin ?? "—") → \(destination ?? "—")")
+                .font(.subheadline.weight(.semibold))
+                .accessibilityLabel("Origin \(origin ?? "unavailable"), destination \(destination ?? "unavailable")")
         }
     }
+}
 
-    private func route(origin: String?, destination: String?) -> some View {
-        Text("\(origin ?? "—") → \(destination ?? "—")")
-            .font(.subheadline.weight(.semibold))
-            .accessibilityLabel("Origin \(origin ?? "unavailable"), destination \(destination ?? "unavailable")")
+private struct AircraftPhotoThumbnail: View {
+    let photo: AeroDataBoxFlight.Photo
+    let url: URL
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            switch phase {
+            case .success(let image):
+                VStack(spacing: 3) {
+                    AircraftPhotoFrame {
+                        image.resizable().scaledToFit()
+                            .accessibilityLabel("Aircraft photo")
+                    }
+                    let author = photo.author?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let credit = author.flatMap { $0.isEmpty ? nil : "Photo by \($0)" } ?? "Photo source"
+                    Link(credit, destination: photo.sourceURL ?? url)
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 120)
+                }
+            case .empty:
+                AircraftPhotoFrame {
+                    ProgressView().controlSize(.small)
+                }
+            default:
+                EmptyView()
+            }
+        }
     }
+}
 
-    private var attribution: some View {
-        Link("AeroDataBox", destination: URL(string: "https://aerodatabox.com")!)
-            .font(.caption)
+private struct AircraftPhotoFrame<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .frame(width: 120, height: 80)
+            .background(.secondary.opacity(0.09))
+            .clipShape(.rect(cornerRadius: 10))
     }
 }
 
@@ -239,25 +291,23 @@ private struct FlightScheduleSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Flight schedule").font(.headline)
-            if !hasKey {
+            switch result {
+            case .details(let flight):
+                movement("Departure", flight.departure)
+                movement("Arrival", flight.arrival)
+            case _ where !hasKey:
                 Button("Set up AeroDataBox", action: openSettings).font(.subheadline)
-            } else {
-                switch result {
-                case .details(let flight):
-                    movement("Departure", flight.departure)
-                    movement("Arrival", flight.arrival)
-                case .none:
-                    ProgressView("Loading flight schedule…").font(.subheadline)
-                case .noMatch:
-                    message("No matching flight schedule")
-                case .credentialsRejected:
-                    message("AeroDataBox rejected the key or subscription.")
-                    Button("Update API key", action: openSettings).font(.subheadline)
-                case .quotaExceeded:
-                    message("AeroDataBox request limit reached.")
-                case .unavailable:
-                    message("Flight schedule temporarily unavailable.")
-                }
+            case .none:
+                ProgressView("Loading flight schedule…").font(.subheadline)
+            case .noMatch:
+                message("No matching flight schedule")
+            case .credentialsRejected:
+                message("AeroDataBox rejected the key or subscription.")
+                Button("Update API key", action: openSettings).font(.subheadline)
+            case .quotaExceeded:
+                message("AeroDataBox request limit reached.")
+            case .unavailable:
+                message("Flight schedule temporarily unavailable.")
             }
         }
     }
@@ -303,6 +353,58 @@ private struct FlightScheduleSection: View {
 #Preview("Flight details sheet") {
     ContentView(previewAircraft: .init(airframe: .a330300, liveryID: "lufthansa"))
 }
+
+#if DEBUG
+#Preview("Flight details sheet · AeroDataBox sample") {
+    FlightScheduleSheetPreview()
+}
+
+private struct FlightScheduleSheetPreview: View {
+    private static let aircraft = AircraftAppearance(airframe: .a330300, liveryID: "lufthansa")
+    @State private var store = TrackerStore(previewAircraft: Self.aircraft)
+    @State private var detent = FlightInspector.expandedDetent
+
+    private static let schedule = try? JSONDecoder().decode(AeroDataBoxFlight.self, from: Data("""
+        {
+          "airline": {"name": "Lufthansa", "iata": "LH", "icao": "DLH"},
+          "departure": {
+            "airport": {"iata": "FRA", "icao": "EDDF", "name": "Frankfurt Airport", "timeZone": "Europe/Berlin"},
+            "scheduledTime": {"utc": "2026-11-29 09:45Z"},
+            "revisedTime": {"utc": "2026-11-29 10:03Z"}
+          },
+          "arrival": {
+            "airport": {"iata": "JFK", "icao": "KJFK", "name": "New York JFK", "timeZone": "America/New_York"},
+            "scheduledTime": {"utc": "2026-11-29 18:30Z"},
+            "revisedTime": {"utc": "2026-11-29 18:42Z"}
+          }
+        }
+        """.utf8))
+
+    var body: some View {
+        Button("Show flight details") {
+            detent = FlightInspector.expandedDetent
+            store.select(DemoFlights.id(for: Self.aircraft))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(uiColor: .secondarySystemBackground))
+        .tint(TrackerTheme.accent)
+        .sheet(isPresented: Binding(
+            get: { store.selectedID != nil },
+            set: { if !$0 { store.deselect() } }
+        )) {
+            if let track = store.selected, let schedule = Self.schedule {
+                FlightInspector(track: track, store: store, detent: $detent, sampleSchedule: schedule)
+                    .presentationDetents([FlightInspector.summaryDetent, FlightInspector.expandedDetent], selection: $detent)
+                    .presentationDragIndicator(.visible)
+                    .presentationContentInteraction(.resizes)
+                    .tint(TrackerTheme.accent)
+            } else {
+                ContentUnavailableView("Sample flight unavailable", systemImage: "airplane")
+            }
+        }
+    }
+}
+#endif
 
 private struct FlightTrailLegend: View {
     var body: some View {

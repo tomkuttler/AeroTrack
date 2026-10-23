@@ -118,6 +118,7 @@ actor AeroDataBoxService {
     private func fetchFlights(searchBy: String, identifier: String, apiKey: String) async throws -> [AeroDataBoxFlight] {
         let url = URL(string: "https://\(Self.host)")!
             .appending(path: "flights").appending(path: searchBy).appending(path: identifier)
+            .appending(queryItems: [URLQueryItem(name: "withAircraftImage", value: "true")])
         var request = URLRequest(url: url)
         request.setValue(Self.host, forHTTPHeaderField: "X-RapidAPI-Host")
         request.setValue(apiKey, forHTTPHeaderField: "X-RapidAPI-Key")

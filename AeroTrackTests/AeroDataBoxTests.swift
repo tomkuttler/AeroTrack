@@ -12,6 +12,10 @@ struct AeroDataBoxTests {
         let match = try #require(AeroDataBoxFlight.match(
             in: [wrongAirframe, stale, current], target: target(at: observation), at: observation, onGround: false
         ))
+        #expect(match.airline?.name == "Lufthansa")
+        #expect(match.aircraft?.image?.imageURL?.absoluteString == "https://example.com/aircraft.jpg")
+        #expect(match.aircraft?.image?.sourceURL?.absoluteString == "https://example.com/photos/aircraft")
+        #expect(match.aircraft?.image?.author == "Sample Photographer")
         #expect(match.departure?.airport?.code == "JFK")
         #expect(match.arrival?.airport?.code == "FRA")
         #expect(match.departure?.delayMinutes == 24)
@@ -59,7 +63,17 @@ struct AeroDataBoxTests {
         {
           "callSign": "\#(callSign)",
           "status": "EnRoute",
-          "aircraft": {"modeS": "\#(modeS)", "reg": "\#(registration)"},
+          "aircraft": {
+            "modeS": "\#(modeS)",
+            "reg": "\#(registration)",
+            "image": {
+              "url": "https://example.com/aircraft.jpg",
+              "webUrl": "https://example.com/photos/aircraft",
+              "author": "Sample Photographer",
+              "license": "AttributionCC"
+            }
+          },
+          "airline": {"name": "Lufthansa", "iata": "LH", "icao": "DLH"},
           "departure": {
             "airport": {"iata": "JFK", "name": "New York JFK"},
             "scheduledTime": {"utc": "2026-11-\#(day) 22:00Z", "local": "2026-11-\#(day) 17:00-05:00"},

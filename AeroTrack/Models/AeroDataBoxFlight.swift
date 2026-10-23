@@ -63,12 +63,33 @@ struct AeroDataBoxFlight: Decodable, Sendable {
     struct Aircraft: Decodable, Sendable {
         let modeS: String?
         let reg: String?
+        let image: Photo?
+    }
+
+    struct Photo: Decodable, Sendable {
+        private let url: String?
+        private let webUrl: String?
+        let author: String?
+
+        var imageURL: URL? { Self.webURL(from: url) }
+        var sourceURL: URL? { Self.webURL(from: webUrl) }
+
+        private static func webURL(from value: String?) -> URL? {
+            guard let value, let url = URL(string: value),
+                  url.scheme?.lowercased() == "https", url.host() != nil else { return nil }
+            return url
+        }
+    }
+
+    struct Airline: Decodable, Sendable {
+        let name: String?
     }
 
     let departure: Movement?
     let arrival: Movement?
     let callSign: String?
     let aircraft: Aircraft?
+    let airline: Airline?
     let status: String?
     let codeshareStatus: String?
 
