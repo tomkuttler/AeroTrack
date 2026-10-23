@@ -62,6 +62,15 @@ Selecting a live aircraft loads its full trace from `https://api.adsb.lol/1/trac
 - [readsb telemetry field definitions](https://github.com/wiedehopf/readsb/blob/dev/README-json.md)
 - [Apple's camera projection API](https://developer.apple.com/documentation/scenekit/scncamera/projectiontransform)
 
+## Enable flight schedules and delays
+
+1. Sign in to [AeroDataBox on RapidAPI](https://rapid.aerodatabox.com/pricing) and subscribe to the Basic plan for personal testing.
+2. Open an endpoint in RapidAPI's playground and copy the value of the `X-RapidAPI-Key` header.
+3. In AeroTrack, open **Display → Flight details**, paste the key into **RapidAPI key**, and tap **Save API key**. AeroTrack stores your key in the device’s Keychain.
+4. Select a live aircraft and expand its inspector to see departure and arrival times and delays. When a schedule is found, the compact inspector also shows the airport pair.
+
+AeroTrack asks for flight status on selection and reuses recent results for up to five minutes. Airport times use the local time zone when supplied. **Updated** is AeroDataBox’s revised time, which can be an estimate or an actual time. AeroTrack calculates the delay from the scheduled and revised times when both are available. Coverage varies by flight and the Basic plan has a request quota.
+
 SceneKit is deprecated by Apple but remains available on iOS 26+. It is used here because its public custom projection matrix supports this map-overlay experiment without an external rendering dependency. A production renderer should evaluate Metal or an appropriate supported 3D engine.
 
 ## Verification

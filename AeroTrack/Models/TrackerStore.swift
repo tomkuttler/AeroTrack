@@ -55,6 +55,12 @@ struct MapScanRefresh {
     }
 }
 
+struct FlightStatusRequest: Equatable, Sendable {
+    let aircraftID: String
+    let target: FlightStatusTarget
+    let credentialID: UUID
+}
+
 @MainActor @Observable
 final class TrackerStore {
     var tracks: [FlightTrack] = []
@@ -85,6 +91,11 @@ final class TrackerStore {
     private(set) var selectedTrail = FlightTrail()
     private(set) var isLoadingTrail = false
     private(set) var trailFitRevision = 0
+    private var flightStatusCredentialID: UUID?
+    private var selectedFlightStatus: (request: FlightStatusRequest, result: FlightStatusResult)?
+    @ObservationIgnored private var flightStatusAPIKey: String?
+
+    var hasFlightStatusKey: Bool { flightStatusCredentialID != nil }
 
     private var demoEpoch = Date.now
     private let service = ADSBService.shared
@@ -92,6 +103,10 @@ final class TrackerStore {
 
     init(previewAircraft: AircraftAppearance? = nil, previewDemo: Bool = false) {
         isPreview = previewDemo || previewAircraft != nil
+        if !isPreview, let key = AeroDataBoxKeychain.readKey() {
+            flightStatusAPIKey = key
+            flightStatusCredentialID = UUID()
+        }
         if isPreview {
             showDemo()
             if let previewAircraft { focusDemoAircraft(previewAircraft) }
@@ -202,6 +217,7 @@ final class TrackerStore {
         isFollowing = false
         clearTrail()
         selectedID = id
+        selectedFlightStatus = nil
         if !isDemo, let flight = selected?.flight { selectedTrail.append(flight) }
     }
 
@@ -228,6 +244,41 @@ final class TrackerStore {
             selectedTrail = trail
         } catch {
             // Live observations still extend the trail if the history request fails.
+        }
+    }
+
+    func setFlightStatusKey(_ key: String?) throws {
+        try AeroDataBoxKeychain.saveKey(key)
+        flightStatusAPIKey = key
+        flightStatusCredentialID = key.map { _ in UUID() }
+        selectedFlightStatus = nil
+    }
+
+    func flightStatusRequest(for flight: Flight) -> FlightStatusRequest? {
+        guard !isDemo, !isPreview, let credentialID = flightStatusCredentialID else { return nil }
+        let target = FlightStatusTarget(flight: flight)
+        guard target.canLookUp else { return nil }
+        return FlightStatusRequest(aircraftID: flight.id, target: target, credentialID: credentialID)
+    }
+
+    func flightStatus(for flight: Flight) -> FlightStatusResult? {
+        guard let request = flightStatusRequest(for: flight) else { return .noMatch }
+        return selectedFlightStatus?.request == request ? selectedFlightStatus?.result : nil
+    }
+
+    func loadSelectedFlightStatus(for request: FlightStatusRequest) async {
+        do {
+            try await Task.sleep(for: .milliseconds(350))
+            guard let flight = selected?.flight, flightStatusRequest(for: flight) == request,
+                  let apiKey = flightStatusAPIKey else { return }
+            let result = try await AeroDataBoxService.shared.status(
+                for: request.target, observedAt: flight.observedAt, onGround: flight.onGround,
+                apiKey: apiKey, credentialID: request.credentialID
+            )
+            guard !Task.isCancelled, let current = selected?.flight, flightStatusRequest(for: current) == request else { return }
+            selectedFlightStatus = (request, result)
+        } catch {
+            // The service returns provider failures as results and throws on cancellation.
         }
     }
 
@@ -273,6 +324,7 @@ final class TrackerStore {
     func deselect() {
         isFollowing = false
         selectedID = nil
+        selectedFlightStatus = nil
         clearTrail()
     }
 

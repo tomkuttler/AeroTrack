@@ -16,6 +16,7 @@ struct ContentView: View {
     var body: some View {
         let selected = store.selected
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
+        let statusRequest = scenePhase == .active ? selected.flatMap { store.flightStatusRequest(for: $0.flight) } : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
         ZStack {
             MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 },
@@ -50,6 +51,7 @@ struct ContentView: View {
         .tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
         .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
+        .task(id: statusRequest) { if let statusRequest { await store.loadSelectedFlightStatus(for: statusRequest) } }
     }
 
     private var showsExpandedScanIndicator: Bool {

@@ -5,6 +5,8 @@ struct DisplaySettings: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
     @State private var showsAbout = false
+    @State private var flightStatusKey = ""
+    @State private var flightStatusKeyError: String?
     #if DEBUG
     @State private var showsAircraftPreview = false
     #endif
@@ -40,6 +42,21 @@ struct DisplaySettings: View {
                     LabeledContent("Area scans per minute", value: (60 / store.pollingInterval).formatted(.number.precision(.fractionLength(0...1))))
                 } header: { Text("Live flight updates") }
                 footer: { Text("Start at 5 seconds. Try 1–2 seconds for turns, or 10 seconds for cruising. Shorter intervals reduce prediction drift when fresh telemetry is available. The setting is saved and takes effect automatically; the offline demo is unaffected.") }
+                Section("Flight details") {
+                    LabeledContent("AeroDataBox", value: store.hasFlightStatusKey ? "Key saved" : "Key required")
+                    SecureField("RapidAPI key", text: $flightStatusKey)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Button(store.hasFlightStatusKey ? "Replace API key" : "Save API key", action: saveFlightStatusKey)
+                        .disabled(flightStatusKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    if store.hasFlightStatusKey {
+                        Button("Remove API key", role: .destructive) { updateFlightStatusKey(nil) }
+                    }
+                    if let flightStatusKeyError {
+                        Text(flightStatusKeyError).font(.caption).foregroundStyle(TrackerTheme.warning)
+                    }
+                    Link("Get an AeroDataBox key on RapidAPI", destination: URL(string: "https://rapid.aerodatabox.com/pricing")!)
+                }
                 Section {
                     HStack {
                         Label("Model size", systemImage: "cube")
@@ -103,5 +120,24 @@ struct DisplaySettings: View {
             AircraftPreviewScreen()
         }
         #endif
+    }
+
+    private func saveFlightStatusKey() {
+        let key = flightStatusKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty, key.utf8.allSatisfy({ (33...126).contains($0) }) else {
+            flightStatusKeyError = "Paste the RapidAPI key as a single line without spaces."
+            return
+        }
+        updateFlightStatusKey(key)
+    }
+
+    private func updateFlightStatusKey(_ key: String?) {
+        do {
+            try store.setFlightStatusKey(key)
+            flightStatusKey = ""
+            flightStatusKeyError = nil
+        } catch {
+            flightStatusKeyError = "The Keychain couldn’t update your API key. Try again."
+        }
     }
 }

@@ -30,6 +30,7 @@ struct FlightInspector: View {
 
     var body: some View {
         let hasFlightTrail = !store.isDemo && !store.selectedTrail.segments.isEmpty
+        let flightStatus = store.isDemo || store.isPreview ? nil : store.flightStatus(for: track.flight)
         NavigationStack {
             TimelineView(.periodic(from: .now, by: 0.25)) { context in
                 let current = store.isDemo ? (store.renderTracks(at: context.date).first { $0.id == track.id } ?? track) : track
@@ -37,8 +38,14 @@ struct FlightInspector: View {
                 let pose = current.pose(at: context.date)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        summary(for: flight, pose: pose)
+                        summary(for: flight, pose: pose, flightStatus: flightStatus)
                         Divider()
+                        if !store.isDemo, !store.isPreview {
+                            FlightScheduleSection(result: flightStatus, hasKey: store.hasFlightStatusKey) {
+                                store.showSettings = true
+                            }
+                            Divider()
+                        }
                         details(for: flight, pose: pose, date: context.date, hasFlightTrail: hasFlightTrail)
                     }
                     .padding(.horizontal, contentInset)
@@ -82,7 +89,7 @@ struct FlightInspector: View {
         .labelStyle(.iconOnly)
     }
 
-    private func summary(for flight: Flight, pose: FlightPose) -> some View {
+    private func summary(for flight: Flight, pose: FlightPose, flightStatus: FlightStatusResult?) -> some View {
         let metricsLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 24))
@@ -97,6 +104,9 @@ struct FlightInspector: View {
             }
             .font(.caption)
             .foregroundStyle(.secondary)
+            if case .details(let status) = flightStatus {
+                FlightRouteSummary(flight: status)
+            }
             metricsLayout {
                 metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
                 metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
@@ -183,6 +193,110 @@ struct FlightInspector: View {
             Text("\(value.formatted(.number.precision(.fractionLength(1))))°").font(.system(size: 17, weight: .medium, design: .monospaced)).monospacedDigit()
             Text(source).font(.system(size: 8)).foregroundStyle(TrackerTheme.accent)
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct FlightRouteSummary: View {
+    let flight: AeroDataBoxFlight
+
+    var body: some View {
+        let origin = flight.departure?.airport?.label
+        let destination = flight.arrival?.airport?.label
+        if origin != nil || destination != nil {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    route(origin: origin, destination: destination)
+                    Spacer()
+                    attribution
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    route(origin: origin, destination: destination)
+                    attribution
+                }
+            }
+        } else {
+            attribution
+        }
+    }
+
+    private func route(origin: String?, destination: String?) -> some View {
+        Text("\(origin ?? "—") → \(destination ?? "—")")
+            .font(.subheadline.weight(.semibold))
+            .accessibilityLabel("Origin \(origin ?? "unavailable"), destination \(destination ?? "unavailable")")
+    }
+
+    private var attribution: some View {
+        Link("AeroDataBox", destination: URL(string: "https://aerodatabox.com")!)
+            .font(.caption)
+    }
+}
+
+private struct FlightScheduleSection: View {
+    let result: FlightStatusResult?
+    let hasKey: Bool
+    let openSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Flight schedule").font(.headline)
+            if !hasKey {
+                Button("Set up AeroDataBox", action: openSettings).font(.subheadline)
+            } else {
+                switch result {
+                case .details(let flight):
+                    movement("Departure", flight.departure)
+                    movement("Arrival", flight.arrival)
+                case .none:
+                    ProgressView("Loading flight schedule…").font(.subheadline)
+                case .noMatch:
+                    message("No matching flight schedule")
+                case .credentialsRejected:
+                    message("AeroDataBox rejected the key or subscription.")
+                    Button("Update API key", action: openSettings).font(.subheadline)
+                case .quotaExceeded:
+                    message("AeroDataBox request limit reached.")
+                case .unavailable:
+                    message("Flight schedule temporarily unavailable.")
+                }
+            }
+        }
+    }
+
+    private func movement(_ title: LocalizedStringKey, _ movement: AeroDataBoxFlight.Movement?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.subheadline.weight(.semibold))
+            Text(movement?.airport?.name ?? movement?.airport?.label ?? "Airport unavailable")
+                .font(.subheadline)
+            LabeledContent("Scheduled", value: time(movement?.scheduledTime, at: movement?.airport))
+            LabeledContent("Updated", value: time(movement?.revisedTime, at: movement?.airport))
+            LabeledContent("Delay") {
+                if let minutes = movement?.delayMinutes {
+                    if minutes > 0 {
+                        Text("\(minutes) min late").foregroundStyle(TrackerTheme.warning)
+                    } else if minutes < 0 {
+                        Text("\(-minutes) min early")
+                    } else {
+                        Text("On schedule")
+                    }
+                } else {
+                    Text("Unavailable")
+                }
+            }
+        }
+        .font(.caption)
+        .padding(.vertical, 3)
+    }
+
+    private func time(_ time: AeroDataBoxFlight.Time?, at airport: AeroDataBoxFlight.Airport?) -> String {
+        guard let time, let date = time.date else { return "Unavailable" }
+        let localZone = airport?.timeZone.flatMap { TimeZone(identifier: $0) } ?? time.localZone
+        let zone = localZone ?? TimeZone(secondsFromGMT: 0)!
+        let formatted = date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, timeZone: zone))
+        return localZone == nil ? "\(formatted) UTC" : formatted
+    }
+
+    private func message(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.subheadline).foregroundStyle(.secondary)
     }
 }
 
