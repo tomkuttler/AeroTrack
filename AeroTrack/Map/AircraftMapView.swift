@@ -418,8 +418,16 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         stopUserTracking()
         map.camera = MKMapCamera(lookingAtCenter: map.centerCoordinate,
                                  fromDistance: map.camera.centerCoordinateDistance, pitch: 0, heading: 0)
-        let padding = UIEdgeInsets(top: min(120, bounds.height * 0.2), left: 36,
-                                   bottom: min(360, bounds.height * 0.45), right: 36)
+        let safeInsets = window?.safeAreaInsets ?? safeAreaInsets
+        let typeSize = DynamicTypeSize(traitCollection.preferredContentSizeCategory) ?? .large
+        let availableHeight = max(0, bounds.height - safeInsets.top - safeInsets.bottom)
+        let summaryHeight = min(FlightInspector.summaryHeight(for: typeSize), availableHeight * 0.4)
+        // MapKit applies edge padding in addition to the map's layout margins.
+        let margins = map.layoutMargins
+        let padding = UIEdgeInsets(top: max(0, safeInsets.top + AircraftMapView.topControlsInset + 54 - margins.top),
+                                   left: max(0, safeInsets.left + 24 - margins.left),
+                                   bottom: max(0, safeInsets.bottom + summaryHeight + 20 - margins.bottom),
+                                   right: max(0, safeInsets.right + 24 - margins.right))
         map.setVisibleMapRect(framedRect, edgePadding: padding, animated: true)
     }
 
@@ -758,7 +766,11 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
         }
         SCNTransaction.commit()
+        if let selectedIndex = markers.firstIndex(where: \.selected) {
+            markers.append(markers.remove(at: selectedIndex))
+        }
         hud.markers = markers
+        hud.cameraDistance = distance
         trailView.liveTrail = liveTrail
         trailView.destinationLine = destinationLine
         hud.columnHeaders = showDemoLabels ? DemoFlights.columnHeaders.compactMap { header in
@@ -1221,14 +1233,22 @@ final class AircraftHUDView: UIView {
     }
     var markers: [Marker] = []
     var columnHeaders: [(point: CGPoint, title: String)] = []
+    var cameraDistance = TrackerStore.modelThreshold
     private let plane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
         .withTintColor(UIColor(red: 0.25, green: 0.86, blue: 0.96, alpha: 1), renderingMode: .alwaysOriginal)
+
+    static func planeIconSize(cameraDistance: Double) -> CGFloat {
+        let zoomScale = TrackerStore.modelThreshold / max(cameraDistance, TrackerStore.modelThreshold)
+        return max(11, 26 * CGFloat(pow(zoomScale, 0.25)))
+    }
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         let labelColor = UIColor.label.resolvedColor(with: traitCollection)
         let labelBackground = TrackerTheme.panelColor.resolvedColor(with: traitCollection)
         let selectionColor = TrackerTheme.accentColor.resolvedColor(with: traitCollection)
+        let planeIconSize = Self.planeIconSize(cameraDistance: cameraDistance)
+        let showsPlaneDetails = cameraDistance <= 230_000
         for marker in markers {
             if marker.selected {
                 context.setStrokeColor(selectionColor.withAlphaComponent(0.4).cgColor)
@@ -1242,14 +1262,17 @@ final class AircraftHUDView: UIView {
                 context.strokeEllipse(in: CGRect(x: marker.point.x - 31, y: marker.point.y - 31, width: 62, height: 62))
             }
             if !marker.isModel {
+                let size = marker.selected ? max(18, planeIconSize) : planeIconSize
                 context.saveGState()
                 context.translateBy(x: marker.point.x, y: marker.point.y)
                 context.rotate(by: CGFloat((marker.heading - 90).radians))
-                context.setShadow(offset: .zero, blur: 4, color: UIColor.black.cgColor)
-                plane?.draw(in: CGRect(x: -13, y: -13, width: 26, height: 26))
+                if marker.selected || showsPlaneDetails {
+                    context.setShadow(offset: .zero, blur: size * (4 / 26.0), color: UIColor.black.cgColor)
+                }
+                plane?.draw(in: CGRect(x: -size / 2, y: -size / 2, width: size, height: size))
                 context.restoreGState()
             }
-            if marker.selected || marker.showLabel || (!marker.isModel && markers.count < 35) {
+            if marker.selected || marker.showLabel || (!marker.isModel && showsPlaneDetails && markers.count < 35) {
                 let text = marker.label as NSString
                 let font = marker.showLabel ? UIFont.systemFont(ofSize: 9, weight: .semibold)
                                             : UIFont.monospacedSystemFont(ofSize: 10, weight: .semibold)

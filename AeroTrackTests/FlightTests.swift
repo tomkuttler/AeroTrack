@@ -465,6 +465,44 @@ struct MapLifecycleTests {
         #expect(mapStyle?.rawValue == "hybrid")
     }
 
+    @MainActor @Test func fitPathUsesTheMapAboveTheInspector() async throws {
+        let store = TrackerStore()
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+
+        let now = Date.now
+        let rome = GeoPoint(latitude: 41.8, longitude: 12.24)
+        let munich = GeoPoint(latitude: 48.35, longitude: 11.79)
+        var trail = FlightTrail()
+        trail.append(.init(position: rome, observedAt: now.addingTimeInterval(-60)))
+        trail.append(.init(position: munich, observedAt: now))
+        store.fitSelectedTrail()
+        view.updateTrail(trail, aircraftID: "abc001", fitRevision: store.trailFitRevision)
+        view.applyCameraCommand()
+        try await Task.sleep(for: .milliseconds(800))
+
+        let departure = view.map.convert(rome.coordinate, toPointTo: view.map)
+        let arrival = view.map.convert(munich.coordinate, toPointTo: view.map)
+        let inspectorTop = view.bounds.maxY - FlightInspector.summaryHeight(for: .large)
+        #expect(view.map.camera.pitch == 0)
+        #expect(arrival.y > 50)
+        #expect(departure.y < inspectorTop)
+        #expect(departure.y - arrival.y > 480)
+    }
+
+    @MainActor @Test func aircraftIconsShrinkAtRegionalAndContinentalZoom() {
+        let close = AircraftHUDView.planeIconSize(cameraDistance: TrackerStore.modelThreshold)
+        let local = AircraftHUDView.planeIconSize(cameraDistance: 180_000)
+        let regional = AircraftHUDView.planeIconSize(cameraDistance: 700_000)
+        let continental = AircraftHUDView.planeIconSize(cameraDistance: 3_000_000)
+        #expect(close == 26)
+        #expect(close > local && local > regional && regional > continental)
+        #expect((14...16).contains(regional))
+        #expect(continental == 11)
+    }
+
     @MainActor @Test func changingMapStyleKeepsCameraFramingAndPitch() {
         let view = AircraftMapContainer(store: TrackerStore(previewDemo: true))
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
