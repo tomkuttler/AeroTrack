@@ -6,7 +6,7 @@ struct AirportInspector: View {
 
     private var location: String {
         let country = Locale.current.localizedString(forRegionCode: airport.country) ?? airport.country
-        return [airport.municipality, country].compactMap { $0 }.joined(separator: ", ")
+        return [airport.municipality, country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     var body: some View {
@@ -16,7 +16,7 @@ struct AirportInspector: View {
                     VStack(spacing: 6) {
                         if let iata = airport.iata { LabeledContent("IATA", value: iata) }
                         if let icao = airport.icao { LabeledContent("ICAO", value: icao) }
-                        if airport.iata == nil, airport.icao == nil {
+                        if airport.iata == nil, airport.icao == nil, !airport.identifier.isEmpty {
                             LabeledContent("Identifier", value: airport.identifier)
                         }
                         if let elevation = airport.elevationFeet {
@@ -27,7 +27,8 @@ struct AirportInspector: View {
                     Divider()
                     runways
                     Divider()
-                    Link("Airport data by OurAirports", destination: URL(string: "https://ourairports.com/data/")!)
+                    Link(airport.isFromCatalog ? "Airport data by OurAirports" : "Airport data by AeroDataBox",
+                         destination: URL(string: airport.isFromCatalog ? "https://ourairports.com/data/" : "https://aerodatabox.com")!)
                         .font(.caption)
                 }
                 .padding(.horizontal, 22)

@@ -18,6 +18,9 @@ struct ContentView: View {
         let trailID = scenePhase == .active && !store.isDemo ? selected?.id : nil
         let statusRequest = scenePhase == .active ? selected.flatMap { store.flightStatusRequest(for: $0.flight) } : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
+        let route = selected.flatMap {
+            FlightMapRoute(flightID: $0.id, status: store.flightStatus(for: $0.flight), catalog: store.airportCatalog)
+        }
         ZStack {
             MapWithBottomSheet(selected: selected, airport: store.selectedAirport,
                                onToolbarInsetChange: { mapControlsInset = $0 },
@@ -25,7 +28,7 @@ struct ContentView: View {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
                                 trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
                                 controlsInset: mapControlsInset, mapStyle: mapStyle, locationControl: locationControl,
-                                airportCatalog: store.isDemo ? nil : store.airportCatalog)
+                                airportCatalog: store.isDemo ? nil : store.airportCatalog, selectedRoute: route)
                     .ignoresSafeArea()
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             }

@@ -2,10 +2,18 @@ import Foundation
 
 struct AeroDataBoxFlight: Decodable, Sendable {
     struct Airport: Decodable, Sendable {
+        struct Location: Decodable, Sendable {
+            let lat: Double?
+            let lon: Double?
+        }
+
         let iata: String?
         let icao: String?
         let name: String?
         let timeZone: String?
+        let location: Location?
+        let municipalityName: String?
+        let countryCode: String?
 
         var code: String? { [iata, icao].compactMap { $0 }.first { !$0.isEmpty } }
         var label: String? { code ?? name }

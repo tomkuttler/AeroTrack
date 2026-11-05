@@ -29,8 +29,76 @@ struct AirportTests {
         #expect(Set(catalog.airports(in: viewport, upTo: .medium).map(\.id)) == [east.id, west.id])
     }
 
+    @Test func flightRoutesResolveReportedAirportCodesAndRequireAnArrivalAirportForTheLine() throws {
+        let catalog = try AirportCatalog.load()
+        let route = try #require(try flightRoute(catalog: catalog, payload: #"""
+        {
+          "departure": {"airport": {"icao": " eddf ", "iata": "HHN"}},
+          "arrival": {"airport": {"iata": "JFK"}}
+        }
+        """#))
+        #expect(route.origin?.iata == "FRA")
+        #expect(route.destination?.icao == "KJFK")
+
+        let departureOnly = try #require(try flightRoute(catalog: catalog, payload: #"""
+        {
+          "departure": {"airport": {"icao": "EDDF"}},
+          "arrival": {"scheduledTime": {"utc": "2026-12-01 15:00Z"}}
+        }
+        """#))
+        #expect(departureOnly.airports.map(\.iata) == ["FRA"])
+        #expect(departureOnly.destination == nil)
+        #expect(FlightMapRoute(flightID: "abc001", status: .noMatch, catalog: catalog) == nil)
+    }
+
+    @MainActor @Test func destinationLineClipsAnOffscreenAirportToTheViewport() throws {
+        let bounds = CGRect(x: 0, y: 0, width: 400, height: 800)
+        let plane = CGPoint(x: 100, y: 200)
+        let line = try #require(AircraftTrailView.DestinationLine(
+            from: plane, to: CGPoint(x: 100_000, y: 200), clippedTo: bounds
+        ))
+        #expect(line.start == plane)
+        #expect(abs(line.end.x - bounds.maxX) < 0.001)
+        #expect(line.end.y == plane.y)
+    }
+
+    @MainActor @Test func destinationLineSharesTheTrailGroundPointIn3D() throws {
+        let now = Date.now
+        let flight = Flight(id: "abc001", callsign: "TEST", registration: "TEST", aircraftType: "A320",
+                            position: .frankfurt, altitudeMeters: 1_500, geometricAltitude: true,
+                            speedKnots: 250, track: 90, trueHeading: 90, roll: nil, trackRate: nil,
+                            verticalRate: 0, trueAirspeed: nil, observedAt: now, onGround: false)
+        let store = TrackerStore()
+        store.tracks = [FlightTrack(flight: flight, correctionFrom: nil, receivedAt: now)]
+        store.select(flight.id)
+        store.followSelectedAircraft()
+
+        let view = AircraftMapContainer(store: store, mapStyle: .hybrid)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand(at: now)
+        view.updateTrail(store.selectedTrail, aircraftID: flight.id, fitRevision: store.trailFitRevision)
+        let catalog = AirportCatalog(airports: [])
+        let route = try #require(try flightRoute(catalog: catalog, payload: #"""
+        {"arrival":{"airport":{"name":"Destination","location":{"lat":50.25,"lon":8.90}}}}
+        """#))
+        view.updateAirportCatalog(catalog, selectedRoute: route)
+        view.renderFrame(at: now, timestamp: 100)
+
+        let hud = try #require(view.subviews.compactMap { $0 as? AircraftHUDView }.first)
+        let marker = try #require(hud.markers.first(where: { $0.id == flight.id }))
+        let trailView = try #require(view.subviews.compactMap { $0 as? AircraftTrailView }.first)
+        let line = try #require(trailView.destinationLine)
+        let trailHead = try #require(trailView.liveTrail?.head)
+        #expect(marker.isModel)
+        #expect(hypot(marker.point.x - marker.ground.x, marker.point.y - marker.ground.y) > 1)
+        #expect(line.start == trailHead.point)
+        #expect(line.start == marker.ground)
+    }
+
     @MainActor @Test func airportTapsOpenDetailsAndOverlappingAircraftWin() async throws {
-        let airport = airport(id: 1, latitude: GeoPoint.frankfurt.latitude, longitude: GeoPoint.frankfurt.longitude)
+        let airport = airport(id: 1, latitude: GeoPoint.frankfurt.latitude, longitude: GeoPoint.frankfurt.longitude, iata: "TST")
+        let catalog = AirportCatalog(airports: [airport])
         let store = TrackerStore()
         store.is3D = false
         let view = AircraftMapContainer(store: store)
@@ -42,7 +110,7 @@ struct AirportTests {
         window.isHidden = false
         window.layoutIfNeeded()
         view.layoutIfNeeded()
-        view.updateAirportCatalog(AirportCatalog(airports: [airport]))
+        view.updateAirportCatalog(catalog)
         view.setActive(true)
         defer {
             view.setActive(false)
@@ -75,11 +143,45 @@ struct AirportTests {
         view.handleMapTap(at: point)
         #expect(store.selectedID == flight.id)
         #expect(store.selectedAirport == nil)
+
+        let route = try #require(try flightRoute(catalog: catalog, payload: #"""
+        {
+          "departure": {"airport": {"iata": "TST"}},
+          "arrival": {"airport": {"name": "Destination", "iata": "DST", "location": {"lat": 50.25, "lon": 8.90}}}
+        }
+        """#))
+        #expect(route.destination?.longitude == 8.90)
+        #expect(route.destination?.isFromCatalog == false)
+        view.updateAirportCatalog(catalog, selectedRoute: route)
+        view.renderFrame(at: now, timestamp: CACurrentMediaTime())
+        let trailView = try #require(view.subviews.compactMap { $0 as? AircraftTrailView }.first)
+        let line = try #require(trailView.destinationLine)
+        #expect(hypot(line.start.x - point.x, line.start.y - point.y) < 1)
+
+        var routeMarkers: [MKAnnotationView] = []
+        for _ in 0..<60 {
+            routeMarkers = view.map.annotations.compactMap { view.map.view(for: $0) }
+            if routeMarkers.count == 2, routeMarkers.allSatisfy({ $0.displayPriority == .required }) { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(routeMarkers.count == 2)
+        #expect(routeMarkers.allSatisfy { $0.displayPriority == .required && $0.clusteringIdentifier == nil })
+
+        store.deselect()
+        view.updateAirportCatalog(catalog)
+        view.renderFrame(at: now, timestamp: CACurrentMediaTime())
+        #expect(trailView.destinationLine == nil)
+        #expect(view.map.annotations.count == 1)
     }
 
-    private func airport(id: Int, latitude: Double = 0, longitude: Double) -> Airport {
+    private func airport(id: Int, latitude: Double = 0, longitude: Double, iata: String? = nil) -> Airport {
         Airport(id: id, identifier: "TEST\(id)", name: "Test Airport", latitude: latitude,
-                longitude: longitude, size: .medium, iata: nil, icao: nil, municipality: nil,
+                longitude: longitude, size: .medium, iata: iata, icao: nil, municipality: nil,
                 country: "DE", elevationFeet: nil, runways: nil)
+    }
+
+    private func flightRoute(catalog: AirportCatalog, payload: String) throws -> FlightMapRoute? {
+        let status = try JSONDecoder().decode(AeroDataBoxFlight.self, from: Data(payload.utf8))
+        return FlightMapRoute(flightID: "abc001", status: .details(status), catalog: catalog)
     }
 }

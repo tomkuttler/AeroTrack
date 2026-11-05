@@ -60,6 +60,7 @@ struct AircraftMapView: UIViewRepresentable {
     let mapStyle: AircraftMapStyle
     let locationControl: MapLocationControl
     var airportCatalog: AirportCatalog? = nil
+    var selectedRoute: FlightMapRoute? = nil
 
     func makeUIView(context: Context) -> AircraftMapContainer {
         AircraftMapContainer(store: store, mapStyle: mapStyle, locationControl: locationControl)
@@ -70,7 +71,7 @@ struct AircraftMapView: UIViewRepresentable {
         view.mapStyle = mapStyle
         view.setActive(isActive)
         view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
-        view.updateAirportCatalog(airportCatalog)
+        view.updateAirportCatalog(airportCatalog, selectedRoute: selectedRoute)
     }
 
     static func dismantleUIView(_ uiView: AircraftMapContainer, coordinator: ()) { uiView.setActive(false) }
@@ -131,6 +132,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var activeViewportGestures: Set<ObjectIdentifier> = []
     private static let viewportSettleTime: CFTimeInterval = 0.18
     private var airportCatalog: AirportCatalog?
+    private var selectedRoute: FlightMapRoute?
     private var airportAnnotations: [Airport.ID: AirportMapAnnotation] = [:]
     private let airportMarkerViews = NSHashTable<AirportMarkerView>.weakObjects()
     private var airportRefreshTask: Task<Void, Never>?
@@ -142,6 +144,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     private var hasPendingCameraCommand: Bool {
         lastRevision != store.cameraRevision || lastPerspectiveRevision != store.perspectiveRevision
+    }
+
+    private var activeRoute: FlightMapRoute? {
+        selectedRoute?.flightID == store.selectedID ? selectedRoute : nil
     }
 
     private var mapLayoutMargins: UIEdgeInsets {
@@ -255,20 +261,25 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         scheduleAirportRefresh()
     }
 
-    func updateAirportCatalog(_ catalog: AirportCatalog?) {
-        guard airportCatalog !== catalog else { return }
+    func updateAirportCatalog(_ catalog: AirportCatalog?, selectedRoute: FlightMapRoute? = nil) {
+        let routeChanged = self.selectedRoute != selectedRoute
+        guard airportCatalog !== catalog || routeChanged else { return }
         airportCatalog = catalog
-        if catalog == nil {
+        self.selectedRoute = selectedRoute
+        if routeChanged { trailView.destinationLine = nil }
+        if catalog == nil, selectedRoute == nil {
             cancelAirportRefresh()
             map.removeAnnotations(Array(airportAnnotations.values))
             airportAnnotations.removeAll()
         } else {
+            if routeChanged { refreshAirportAnnotations() }
             scheduleAirportRefresh()
         }
     }
 
     private func scheduleAirportRefresh() {
-        guard airportCatalog != nil, displayLink != nil, airportRefreshTask == nil else { return }
+        guard airportCatalog != nil || selectedRoute != nil,
+              displayLink != nil, airportRefreshTask == nil else { return }
         // Coalesce viewport callbacks, including follow camera updates.
         airportRefreshTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(200))
@@ -284,18 +295,27 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     private func refreshAirportAnnotations() {
-        guard let airportCatalog, !hasPendingCameraCommand, !map.bounds.isEmpty else { return }
+        guard !hasPendingCameraCommand, !map.bounds.isEmpty else { return }
         let visible = map.visibleMapRect
         let padded = visible.insetBy(dx: -visible.width * 0.15, dy: -visible.height * 0.15)
         let size = Airport.Size.visible(at: map.camera.centerCoordinateDistance)
-        let airports = airportCatalog.airports(in: padded, upTo: size)
-        let removedIDs = Set(airportAnnotations.keys).subtracting(airports.map(\.id))
+        let visibleAirports = airportCatalog?.airports(in: padded, upTo: size) ?? []
+        var airports = Dictionary(uniqueKeysWithValues: visibleAirports.map { ($0.id, $0) })
+        let routeAirports = activeRoute?.airports ?? []
+        let highlighted = Set(routeAirports.map(\.id))
+        for airport in routeAirports { airports[airport.id] = airport }
+
+        let removedIDs = airportAnnotations.compactMap { id, annotation -> Airport.ID? in
+            guard let airport = airports[id] else { return id }
+            let isHighlighted = highlighted.contains(id)
+            return annotation.isRouteAirport != isHighlighted || (isHighlighted && annotation.airport != airport) ? id : nil
+        }
         let removed = removedIDs.compactMap { airportAnnotations.removeValue(forKey: $0) }
         if !removed.isEmpty { map.removeAnnotations(removed) }
 
         var added: [AirportMapAnnotation] = []
-        for airport in airports where airportAnnotations[airport.id] == nil {
-            let annotation = AirportMapAnnotation(airport: airport)
+        for airport in airports.values where airportAnnotations[airport.id] == nil {
+            let annotation = AirportMapAnnotation(airport: airport, isRouteAirport: highlighted.contains(airport.id))
             airportAnnotations[airport.id] = annotation
             added.append(annotation)
         }
@@ -685,6 +705,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         for id in Array(nodes.keys) where !ids.contains(id) { nodes.removeValue(forKey: id)?.node.removeFromParentNode() }
         var markers: [AircraftHUDView.Marker] = []
         var liveTrail: AircraftTrailView.LiveTrail?
+        var destinationLine: AircraftTrailView.DestinationLine?
+        let destination = activeRoute?.destination.map { map.convert($0.coordinate, toPointTo: map) }
         let showDemoLabels = store.isDemoOverview
         for track in tracks {
             let pose = track.pose(at: date)
@@ -693,6 +715,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let north = (origin.y - point.y) * metersPerPoint
             let selected = track.id == store.selectedID
             let ground = map.convert(pose.position.coordinate, toPointTo: map)
+            if selected, let destination {
+                destinationLine = AircraftTrailView.DestinationLine(from: ground, to: destination, clippedTo: bounds)
+            }
             if selected, track.id == trailAircraftID, let tip = trail.tip(at: date) {
                 let lastFix = trailVertex(tip.lastFix)
                 liveTrail = AircraftTrailView.LiveTrail(
@@ -735,6 +760,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         SCNTransaction.commit()
         hud.markers = markers
         trailView.liveTrail = liveTrail
+        trailView.destinationLine = destinationLine
         hud.columnHeaders = showDemoLabels ? DemoFlights.columnHeaders.compactMap { header in
             let point = MKMapPoint(header.position.coordinate)
             let east = (point.x - origin.x) * metersPerPoint
@@ -829,17 +855,20 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
 
     func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
-        let airport = (annotation as? AirportMapAnnotation)?.airport
+        let airportAnnotation = annotation as? AirportMapAnnotation
+        let airport = airportAnnotation?.airport
+        let isHighlighted = airportAnnotation?.isRouteAirport == true
         let cluster = annotation as? MKClusterAnnotation
         guard airport != nil || cluster != nil else { return nil }
         let reuseIdentifier = cluster == nil ? AirportMarkerView.reuseIdentifier : MKMapViewDefaultClusterAnnotationViewReuseIdentifier
         guard let view = mapView.dequeueReusableAnnotationView(withIdentifier: reuseIdentifier,
                                                                for: annotation) as? AirportMarkerView else { return nil }
-        view.markerTintColor = .systemIndigo
-        view.displayPriority = .defaultLow
-        view.titleVisibility = .adaptive
+        view.markerTintColor = isHighlighted ? .systemTeal : .systemIndigo
+        view.displayPriority = isHighlighted ? .required : .defaultLow
+        view.titleVisibility = isHighlighted ? .visible : .adaptive
+        view.transform = isHighlighted ? CGAffineTransform(scaleX: 1.25, y: 1.25) : .identity
         view.canShowCallout = false
-        view.clusteringIdentifier = airport == nil ? nil : AirportMarkerView.reuseIdentifier
+        view.clusteringIdentifier = airport == nil || isHighlighted ? nil : AirportMarkerView.reuseIdentifier
         if let cluster {
             view.glyphImage = nil
             view.glyphText = cluster.memberAnnotations.count.formatted()
@@ -949,10 +978,14 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
 private final class AirportMapAnnotation: NSObject, MKAnnotation {
     let airport: Airport
+    let isRouteAirport: Bool
     var coordinate: CLLocationCoordinate2D { airport.coordinate }
     var title: String? { airport.displayCode }
 
-    init(airport: Airport) { self.airport = airport }
+    init(airport: Airport, isRouteAirport: Bool) {
+        self.airport = airport
+        self.isRouteAirport = isRouteAirport
+    }
 }
 
 private final class AirportMarkerView: MKMarkerAnnotationView {
@@ -1081,11 +1114,42 @@ final class AircraftTrailView: UIView {
         let head: Vertex
     }
 
+    struct DestinationLine: Equatable {
+        let start: CGPoint
+        let end: CGPoint
+
+        init?(from start: CGPoint, to end: CGPoint, clippedTo bounds: CGRect) {
+            let dx = end.x - start.x
+            let dy = end.y - start.y
+            guard dx.isFinite, dy.isFinite, dx != 0 || dy != 0 else { return nil }
+            // Clip before stroking so an offscreen destination does not generate offscreen dashes.
+            let edges = [(-dx, start.x - bounds.minX), (dx, bounds.maxX - start.x),
+                         (-dy, start.y - bounds.minY), (dy, bounds.maxY - start.y)]
+            var first: CGFloat = 0
+            var last: CGFloat = 1
+            for (direction, distance) in edges {
+                if direction < 0 {
+                    first = max(first, distance / direction)
+                } else if direction > 0 {
+                    last = min(last, distance / direction)
+                } else if distance < 0 {
+                    return nil
+                }
+            }
+            guard first < last else { return nil }
+            self.start = CGPoint(x: start.x + first * dx, y: start.y + first * dy)
+            self.end = CGPoint(x: start.x + last * dx, y: start.y + last * dy)
+        }
+    }
+
     var history: [[Vertex]] = [] {
         didSet { setNeedsDisplay() }
     }
     var liveTrail: LiveTrail? {
         didSet { if liveTrail != oldValue { setNeedsDisplay() } }
+    }
+    var destinationLine: DestinationLine? {
+        didSet { if destinationLine != oldValue { setNeedsDisplay() } }
     }
     var lineWidth: CGFloat = 2.5 {
         didSet { if lineWidth != oldValue { setNeedsDisplay() } }
@@ -1093,6 +1157,17 @@ final class AircraftTrailView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
+        if let destinationLine {
+            context.saveGState()
+            context.setStrokeColor(UIColor.systemGray.cgColor)
+            context.setLineWidth(1.75)
+            context.setLineCap(.round)
+            context.setLineDash(phase: 0, lengths: [6, 5])
+            context.move(to: destinationLine.start)
+            context.addLine(to: destinationLine.end)
+            context.strokePath()
+            context.restoreGState()
+        }
         for section in history {
             for (start, end) in zip(section, section.dropFirst()) {
                 drawEdge(from: start, to: end, in: context)

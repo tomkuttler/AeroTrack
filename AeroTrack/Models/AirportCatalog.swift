@@ -1,7 +1,7 @@
 import Foundation
 import MapKit
 
-struct Airport: Decodable, Identifiable, Sendable {
+struct Airport: Decodable, Equatable, Identifiable, Sendable {
     enum Size: Int, Decodable, Sendable {
         case large, medium, small
 
@@ -12,7 +12,7 @@ struct Airport: Decodable, Identifiable, Sendable {
         }
     }
 
-    struct Runway: Decodable, Identifiable, Sendable {
+    struct Runway: Decodable, Equatable, Identifiable, Sendable {
         let id: Int
         let ends: String
         let lengthFeet: Int?
@@ -34,6 +34,8 @@ struct Airport: Decodable, Identifiable, Sendable {
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
     var displayCode: String { iata ?? icao ?? identifier }
+    // The catalog uses positive OurAirports IDs. Route-only airports use negative IDs.
+    var isFromCatalog: Bool { id > 0 }
 }
 
 final class AirportCatalog: Sendable {
@@ -46,6 +48,8 @@ final class AirportCatalog: Sendable {
     private static let cellSize = MKMapRect.world.width / Double(cellsPerSide)
     private let largeAirports: [Entry]
     private let cells: [Int: [Entry]]
+    private let airportsByICAO: [String: Airport]
+    private let airportsByIATA: [String: Airport]
 
     init(airports: [Airport]) {
         let entries = airports.compactMap { airport -> Entry? in
@@ -57,6 +61,8 @@ final class AirportCatalog: Sendable {
         cells = Dictionary(grouping: entries) { entry in
             Self.index(column: Self.cell(at: entry.point.x), row: Self.cell(at: entry.point.y))
         }
+        airportsByICAO = Self.index(airports, by: \.icao)
+        airportsByIATA = Self.index(airports, by: \.iata)
     }
 
     static func load(bundle: Bundle = .main) throws -> AirportCatalog {
@@ -68,6 +74,14 @@ final class AirportCatalog: Sendable {
     }
 
     @concurrent static func loadBundled() async throws -> AirportCatalog { try load() }
+
+    func airport(icao: String?, iata: String?) -> Airport? {
+        let icao = Self.normalizedCode(icao)
+        if let icao, let airport = airportsByICAO[icao] { return airport }
+        guard let iata = Self.normalizedCode(iata), let airport = airportsByIATA[iata] else { return nil }
+        if let icao, let catalogICAO = Self.normalizedCode(airport.icao), icao != catalogICAO { return nil }
+        return airport
+    }
 
     func airports(in viewport: MKMapRect, upTo size: Airport.Size) -> [Airport] {
         let world = MKMapRect.world
@@ -113,4 +127,51 @@ final class AirportCatalog: Sendable {
     }
 
     private static func index(column: Int, row: Int) -> Int { row * cellsPerSide + column }
+
+    private static func index(_ airports: [Airport], by code: KeyPath<Airport, String?>) -> [String: Airport] {
+        let entries = airports.compactMap { airport in
+            normalizedCode(airport[keyPath: code]).map { ($0, airport) }
+        }
+        return Dictionary(entries, uniquingKeysWith: { first, second in
+            if first.size != second.size { return first.size.rawValue < second.size.rawValue ? first : second }
+            return first.id < second.id ? first : second
+        })
+    }
+
+    fileprivate static func normalizedCode(_ code: String?) -> String? {
+        guard let code = code?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
+              !code.isEmpty else { return nil }
+        return code
+    }
+}
+
+struct FlightMapRoute: Equatable, Sendable {
+    let flightID: String
+    let origin: Airport?
+    let destination: Airport?
+
+    init?(flightID: String, status: FlightStatusResult?, catalog: AirportCatalog?) {
+        guard case .details(let flight) = status else { return nil }
+        self.flightID = flightID
+        origin = Self.airport(from: flight.departure?.airport, catalog: catalog, fallbackID: -1)
+        destination = Self.airport(from: flight.arrival?.airport, catalog: catalog, fallbackID: -2)
+        guard origin != nil || destination != nil else { return nil }
+    }
+
+    var airports: [Airport] { [origin, destination].compactMap { $0 } }
+
+    private static func airport(from reported: AeroDataBoxFlight.Airport?, catalog: AirportCatalog?,
+                                fallbackID: Airport.ID) -> Airport? {
+        guard let reported else { return nil }
+        if let airport = catalog?.airport(icao: reported.icao, iata: reported.iata) { return airport }
+        guard let latitude = reported.location?.lat, let longitude = reported.location?.lon,
+              CLLocationCoordinate2DIsValid(CLLocationCoordinate2D(latitude: latitude, longitude: longitude)) else { return nil }
+        let iata = AirportCatalog.normalizedCode(reported.iata)
+        let icao = AirportCatalog.normalizedCode(reported.icao)
+        let code = iata ?? icao
+        return Airport(id: fallbackID, identifier: code ?? "", name: reported.name ?? code ?? "Airport",
+                       latitude: latitude, longitude: longitude, size: .small, iata: iata, icao: icao,
+                       municipality: reported.municipalityName, country: reported.countryCode ?? "",
+                       elevationFeet: nil, runways: nil)
+    }
 }
