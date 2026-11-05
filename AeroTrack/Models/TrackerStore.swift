@@ -63,8 +63,14 @@ struct FlightStatusRequest: Equatable, Sendable {
 
 @MainActor @Observable
 final class TrackerStore {
+    private enum Selection {
+        case aircraft(String)
+        case airport(Airport)
+    }
+
+    private var selection: Selection?
     var tracks: [FlightTrack] = []
-    var selectedID: String?
+    private(set) var airportCatalog: AirportCatalog?
     var isDemo = false
     var is3D = true
     var isFollowing = false
@@ -128,7 +134,23 @@ final class TrackerStore {
     }
 
     var isDemoOverview: Bool { isDemo && selectedID == nil }
+    var selectedID: String? {
+        if case .aircraft(let id) = selection { return id }
+        return nil
+    }
+
+    var selectedAirport: Airport? {
+        if case .airport(let airport) = selection { return airport }
+        return nil
+    }
+
     var selected: FlightTrack? { renderTracks(at: .now).first { $0.id == selectedID } }
+
+    func loadAirports() async {
+        guard !isDemo, !isPreview, airportCatalog == nil,
+              let catalog = try? await AirportCatalog.loadBundled(), !Task.isCancelled else { return }
+        airportCatalog = catalog
+    }
 
     func renderTracks(at date: Date) -> [FlightTrack] {
         if isDemo { return DemoFlights.tracks(at: date, epoch: demoEpoch) }
@@ -219,11 +241,13 @@ final class TrackerStore {
 
     func select(_ id: String) {
         guard selectedID != id else { return }
-        isFollowing = false
-        clearTrail()
-        selectedID = id
-        selectedFlightStatus = nil
+        changeSelection(to: .aircraft(id))
         if !isDemo, let flight = selected?.flight { selectedTrail.append(flight) }
+    }
+
+    func selectAirport(_ airport: Airport) {
+        guard selectedAirport?.id != airport.id else { return }
+        changeSelection(to: .airport(airport))
     }
 
     func followSelectedAircraft() {
@@ -343,8 +367,12 @@ final class TrackerStore {
     }
 
     func deselect() {
+        changeSelection(to: nil)
+    }
+
+    private func changeSelection(to selection: Selection?) {
         isFollowing = false
-        selectedID = nil
+        self.selection = selection
         selectedFlightStatus = nil
         clearTrail()
     }

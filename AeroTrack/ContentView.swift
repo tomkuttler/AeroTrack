@@ -19,11 +19,13 @@ struct ContentView: View {
         let statusRequest = scenePhase == .active ? selected.flatMap { store.flightStatusRequest(for: $0.flight) } : nil
         let trail = selected == nil || store.isDemo ? FlightTrail() : store.selectedTrail
         ZStack {
-            MapWithBottomSheet(selected: selected, onToolbarInsetChange: { mapControlsInset = $0 },
+            MapWithBottomSheet(selected: selected, airport: store.selectedAirport,
+                               onToolbarInsetChange: { mapControlsInset = $0 },
                                mapStyle: $mapStyle, locationControl: locationControl) {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
                                 trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
-                                controlsInset: mapControlsInset, mapStyle: mapStyle, locationControl: locationControl)
+                                controlsInset: mapControlsInset, mapStyle: mapStyle, locationControl: locationControl,
+                                airportCatalog: store.isDemo ? nil : store.airportCatalog)
                     .ignoresSafeArea()
                     .accessibilityLabel("Aircraft map. Open the bottom sheet to browse nearby flights.")
             }
@@ -50,6 +52,7 @@ struct ContentView: View {
         }
         .tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
+        .task(id: store.isDemo) { await store.loadAirports() }
         .task(id: trailID) { if let trailID { await store.loadSelectedTrail(for: trailID) } }
         .task(id: statusRequest) { if let statusRequest { await store.loadSelectedFlightStatus(for: statusRequest) } }
     }

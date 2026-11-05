@@ -336,6 +336,7 @@ private final class SheetToolbarOverlayView: UIView {
 
 struct MapWithBottomSheet<MapContent: View>: View {
     var selected: FlightTrack? = nil
+    var airport: Airport? = nil
     var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
     @Binding var mapStyle: AircraftMapStyle
     let locationControl: MapLocationControl
@@ -346,8 +347,19 @@ struct MapWithBottomSheet<MapContent: View>: View {
     @State private var showBottomSheet = true
     @State private var sheetDetent = BottomSheet.compactDetent
     @State private var inspectorDetent = FlightInspector.summaryDetent
+    @State private var airportDetent = BottomSheet.expandedDetent
     @State private var toolbarMotion = SheetToolbarMotion()
     private let toolbarGap: CGFloat = 15
+
+    private enum Inspection: Equatable {
+        case aircraft(String)
+        case airport(Airport.ID)
+    }
+
+    private var inspection: Inspection? {
+        if let airport { return .airport(airport.id) }
+        return selected.map { .aircraft($0.id) }
+    }
     
     private var floatingToolbar: some View {
         let is3D = store?.is3D == true
@@ -401,10 +413,11 @@ struct MapWithBottomSheet<MapContent: View>: View {
     
     var body: some View {
         @Bindable var locationControl = locationControl
-        let isInspecting = selected != nil
-        let detents: Set<PresentationDetent> = isInspecting
+        let isInspecting = inspection != nil
+        let detents: Set<PresentationDetent> = selected != nil
             ? [BottomSheet.compactDetent, FlightInspector.summaryDetent, FlightInspector.expandedDetent]
             : [BottomSheet.compactDetent, BottomSheet.expandedDetent, .large]
+        let detent = airport != nil ? $airportDetent : (selected != nil ? $inspectorDetent : $sheetDetent)
         map
             .safeAreaInset(edge: .bottom) {
                 // Reserve the fixed space below the map attribution.
@@ -424,7 +437,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
                     }
                     .presentationDetents(
                         detents,
-                        selection: isInspecting ? $inspectorDetent : $sheetDetent
+                        selection: detent
                     )
                     .presentationCompactAdaptation(isInspecting ? .sheet : .automatic)
                     .presentationDragIndicator(isInspecting ? .visible : .automatic)
@@ -447,14 +460,19 @@ struct MapWithBottomSheet<MapContent: View>: View {
                 SheetToolbarOverlay(content: floatingToolbar, motion: toolbarMotion, gap: toolbarGap)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .onChange(of: selected?.id) {
+            .onChange(of: inspection) {
                 inspectorDetent = FlightInspector.summaryDetent
+                airportDetent = BottomSheet.expandedDetent
                 sheetDetent = BottomSheet.compactDetent
                 toolbarMotion.isSearchFocused = false
             }
             .onChange(of: inspectorDetent) {
-                // The shared sheet returns to browsing when dragged below the aircraft summary.
-                if isInspecting, inspectorDetent == BottomSheet.compactDetent {
+                if selected != nil, inspectorDetent == BottomSheet.compactDetent {
+                    store?.deselect()
+                }
+            }
+            .onChange(of: airportDetent) {
+                if airport != nil, airportDetent == BottomSheet.compactDetent {
                     store?.deselect()
                 }
             }
@@ -464,7 +482,10 @@ struct MapWithBottomSheet<MapContent: View>: View {
         if let store {
             @Bindable var store = store
             Group {
-                if let selected {
+                if let airport {
+                    AirportInspector(airport: airport, close: store.deselect)
+                        .id(airport.id)
+                } else if let selected {
                     FlightInspector(track: selected, store: store, detent: $inspectorDetent)
                         .id(selected.id)
                 } else {

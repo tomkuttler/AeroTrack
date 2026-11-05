@@ -59,6 +59,7 @@ struct AircraftMapView: UIViewRepresentable {
     let controlsInset: CGFloat
     let mapStyle: AircraftMapStyle
     let locationControl: MapLocationControl
+    var airportCatalog: AirportCatalog? = nil
 
     func makeUIView(context: Context) -> AircraftMapContainer {
         AircraftMapContainer(store: store, mapStyle: mapStyle, locationControl: locationControl)
@@ -69,6 +70,7 @@ struct AircraftMapView: UIViewRepresentable {
         view.mapStyle = mapStyle
         view.setActive(isActive)
         view.updateTrail(trail, aircraftID: trailAircraftID, fitRevision: trailFitRevision)
+        view.updateAirportCatalog(airportCatalog)
     }
 
     static func dismantleUIView(_ uiView: AircraftMapContainer, coordinator: ()) { uiView.setActive(false) }
@@ -128,6 +130,10 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var lastViewportChange: CFTimeInterval?
     private var activeViewportGestures: Set<ObjectIdentifier> = []
     private static let viewportSettleTime: CFTimeInterval = 0.18
+    private var airportCatalog: AirportCatalog?
+    private var airportAnnotations: [Airport.ID: AirportMapAnnotation] = [:]
+    private let airportMarkerViews = NSHashTable<AirportMarkerView>.weakObjects()
+    private var airportRefreshTask: Task<Void, Never>?
     private var trail = FlightTrail()
     private var trailAircraftID: String?
     private var trailSections: [TrailSection] = []
@@ -154,6 +160,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         super.init(frame: .zero)
         locationControl?.mapContainer = self
         map.delegate = self
+        map.register(AirportMarkerView.self, forAnnotationViewWithReuseIdentifier: AirportMarkerView.reuseIdentifier)
+        map.register(AirportMarkerView.self, forAnnotationViewWithReuseIdentifier: MKMapViewDefaultClusterAnnotationViewReuseIdentifier)
         map.tintColor = .systemBlue
         map.preferredConfiguration = mapStyle.configuration
         map.showsCompass = false
@@ -244,6 +252,54 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         updateUserHeadingIndicator()
         trailProjectionNeedsUpdate = true
         if resized { noteViewportMovement() }
+        scheduleAirportRefresh()
+    }
+
+    func updateAirportCatalog(_ catalog: AirportCatalog?) {
+        guard airportCatalog !== catalog else { return }
+        airportCatalog = catalog
+        if catalog == nil {
+            cancelAirportRefresh()
+            map.removeAnnotations(Array(airportAnnotations.values))
+            airportAnnotations.removeAll()
+        } else {
+            scheduleAirportRefresh()
+        }
+    }
+
+    private func scheduleAirportRefresh() {
+        guard airportCatalog != nil, displayLink != nil, airportRefreshTask == nil else { return }
+        // Coalesce viewport callbacks, including follow camera updates.
+        airportRefreshTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(200))
+            guard let self, !Task.isCancelled else { return }
+            self.airportRefreshTask = nil
+            self.refreshAirportAnnotations()
+        }
+    }
+
+    private func cancelAirportRefresh() {
+        airportRefreshTask?.cancel()
+        airportRefreshTask = nil
+    }
+
+    private func refreshAirportAnnotations() {
+        guard let airportCatalog, !hasPendingCameraCommand, !map.bounds.isEmpty else { return }
+        let visible = map.visibleMapRect
+        let padded = visible.insetBy(dx: -visible.width * 0.15, dy: -visible.height * 0.15)
+        let size = Airport.Size.visible(at: map.camera.centerCoordinateDistance)
+        let airports = airportCatalog.airports(in: padded, upTo: size)
+        let removedIDs = Set(airportAnnotations.keys).subtracting(airports.map(\.id))
+        let removed = removedIDs.compactMap { airportAnnotations.removeValue(forKey: $0) }
+        if !removed.isEmpty { map.removeAnnotations(removed) }
+
+        var added: [AirportMapAnnotation] = []
+        for airport in airports where airportAnnotations[airport.id] == nil {
+            let annotation = AirportMapAnnotation(airport: airport)
+            airportAnnotations[airport.id] = annotation
+            added.append(annotation)
+        }
+        if !added.isEmpty { map.addAnnotations(added) }
     }
 
     func updateTrail(_ trail: FlightTrail, aircraftID: String?, fitRevision: Int) {
@@ -356,6 +412,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
             link.add(to: .main, forMode: .common)
             displayLink = link
+            scheduleAirportRefresh()
             if locationControl != nil, !store.isPreview {
                 let status = locationManager.authorizationStatus
                 if launchLocation == .pending {
@@ -365,6 +422,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
                 updateLocationAuthorization(status)
             }
         } else {
+            cancelAirportRefresh()
             lastViewportChange = nil
             activeViewportGestures.removeAll()
             store.cancelMapRefresh()
@@ -699,11 +757,48 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
-        let p = recognizer.location(in: hud)
+        handleMapTap(at: recognizer.location(in: map))
+    }
+
+    func handleMapTap(at point: CGPoint) {
+        let p = map.convert(point, to: hud)
         if let marker = hud.markers.min(by: { hypot($0.point.x - p.x, $0.point.y - p.y) < hypot($1.point.x - p.x, $1.point.y - p.y) }),
            hypot(marker.point.x - p.x, marker.point.y - p.y) < 40 {
             launchLocation = nil
             store.select(marker.id)
+            return
+        }
+
+        var hit = map.hitTest(point, with: nil)
+        while let view = hit, view !== map {
+            if let marker = view as? AirportMarkerView, let annotation = marker.annotation {
+                activateAirportAnnotation(annotation)
+                return
+            }
+            hit = view.superview
+        }
+        // MapKit can draw markers in an internal container that handles UIKit hit-testing.
+        let marker = airportMarkerViews.allObjects.compactMap { view -> (annotation: any MKAnnotation, distance: CGFloat)? in
+            guard let annotation = view.annotation, view.cluster == nil,
+                  !view.isHidden, view.alpha > 0.01, view.isDescendant(of: map),
+                  !view.bounds.isEmpty else { return nil }
+            let location = view.convert(point, from: map)
+            guard view.bounds.insetBy(dx: -4, dy: -4).contains(location) else { return nil }
+            return (annotation, hypot(location.x - view.bounds.midX, location.y - view.bounds.midY))
+        }.min { $0.distance < $1.distance }
+        if let marker { activateAirportAnnotation(marker.annotation) }
+    }
+
+    private func activateAirportAnnotation(_ annotation: any MKAnnotation) {
+        launchLocation = nil
+        if let annotation = annotation as? AirportMapAnnotation {
+            store.selectAirport(annotation.airport)
+        } else if let cluster = annotation as? MKClusterAnnotation {
+            store.isFollowing = false
+            followDistance = nil
+            stopUserTracking()
+            userMovedMap = true
+            map.showAnnotations(cluster.memberAnnotations, animated: true)
         }
     }
 
@@ -733,6 +828,40 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }
 
+    func mapView(_ mapView: MKMapView, viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+        let airport = (annotation as? AirportMapAnnotation)?.airport
+        let cluster = annotation as? MKClusterAnnotation
+        guard airport != nil || cluster != nil else { return nil }
+        let reuseIdentifier = cluster == nil ? AirportMarkerView.reuseIdentifier : MKMapViewDefaultClusterAnnotationViewReuseIdentifier
+        guard let view = mapView.dequeueReusableAnnotationView(withIdentifier: reuseIdentifier,
+                                                               for: annotation) as? AirportMarkerView else { return nil }
+        view.markerTintColor = .systemIndigo
+        view.displayPriority = .defaultLow
+        view.titleVisibility = .adaptive
+        view.canShowCallout = false
+        view.clusteringIdentifier = airport == nil ? nil : AirportMarkerView.reuseIdentifier
+        if let cluster {
+            view.glyphImage = nil
+            view.glyphText = cluster.memberAnnotations.count.formatted()
+        } else {
+            view.glyphText = nil
+            view.glyphImage = UIImage(systemName: "airplane")
+        }
+        view.isAccessibilityElement = true
+        view.accessibilityTraits = .button
+        view.accessibilityLabel = airport.map { "\($0.name), \($0.displayCode)" }
+            ?? "\(cluster?.memberAnnotations.count ?? 0) airports"
+        view.onActivate = { [weak self] in self?.activateAirportAnnotation(annotation) }
+        airportMarkerViews.add(view)
+        return view
+    }
+
+    func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
+        // The shared map tap handler orders aircraft and airport selection.
+        guard view is AirportMarkerView, let annotation = view.annotation else { return }
+        mapView.deselectAnnotation(annotation, animated: false)
+    }
+
     func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
         if locationControl?.trackingMode != mode { locationControl?.trackingMode = mode }
     }
@@ -755,6 +884,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+        scheduleAirportRefresh()
         updateUserHeadingIndicator()
         syncPerspective(with: mapView.camera)
         trailProjectionNeedsUpdate = true
@@ -814,6 +944,25 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         weak var view: AircraftMapContainer?
         init(view: AircraftMapContainer) { self.view = view }
         @objc func tick(_ link: CADisplayLink) { view?.renderFrame(at: .now, timestamp: link.timestamp) }
+    }
+}
+
+private final class AirportMapAnnotation: NSObject, MKAnnotation {
+    let airport: Airport
+    var coordinate: CLLocationCoordinate2D { airport.coordinate }
+    var title: String? { airport.displayCode }
+
+    init(airport: Airport) { self.airport = airport }
+}
+
+private final class AirportMarkerView: MKMarkerAnnotationView {
+    static let reuseIdentifier = "Airport"
+    var onActivate: (() -> Void)?
+
+    override func accessibilityActivate() -> Bool {
+        guard let onActivate else { return super.accessibilityActivate() }
+        onActivate()
+        return true
     }
 }
 

@@ -71,6 +71,12 @@ Selecting a live aircraft loads its full trace from `https://api.adsb.lol/1/trac
 
 AeroTrack asks for flight status on selection and reuses recent results for up to five minutes. Airport times use the local time zone when supplied. **Updated** is AeroDataBox’s revised time, which can be an estimate or an actual time. AeroTrack calculates the delay from the scheduled and revised times when both are available. Coverage varies by flight and the Basic plan has a request quota.
 
+## Airport markers
+
+Tap an airport marker to see its codes, elevation, and runway details. Larger airports appear at wider zoom levels, and tapping a group of markers zooms in. If an aircraft and an airport overlap, the tap selects the aircraft.
+
+The airport catalog is bundled from the public-domain [OurAirports downloads](https://ourairports.com/data/). Markers and airport details use the local snapshot and require no API key. To refresh it, download `airports.csv` and `runways.csv` and run `python3 Scripts/build_airport_catalog.py /path/to/airports.csv /path/to/runways.csv` from the repository root.
+
 SceneKit is deprecated by Apple but remains available on iOS 26+. It is used here because its public custom projection matrix supports this map-overlay experiment without an external rendering dependency. A production renderer should evaluate Metal or an appropriate supported 3D engine.
 
 ## Verification
