@@ -761,7 +761,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             if inFront, screen.x.isFinite, screen.y.isFinite, bounds.insetBy(dx: -60, dy: -60).contains(screen) {
                 markers.append(.init(id: track.id, point: screen, ground: ground, heading: pose.heading - map.camera.heading,
                                      label: showDemoLabels ? (appearance?.airframe.displayName ?? track.flight.callsign) : track.flight.callsign,
-                                     selected: selected, isModel: useModels, showLabel: showDemoLabels,
+                                     selected: selected, isModel: useModels, icon: track.mapIcon, showLabel: showDemoLabels,
                                      labelOffset: showDemoLabels ? 12 : 35))
             }
         }
@@ -1228,14 +1228,16 @@ final class AircraftHUDView: UIView {
         let label: String
         let selected: Bool
         let isModel: Bool
+        let icon: AircraftMapIcon
         let showLabel: Bool
         let labelOffset: CGFloat
     }
     var markers: [Marker] = []
     var columnHeaders: [(point: CGPoint, title: String)] = []
     var cameraDistance = TrackerStore.modelThreshold
-    private let plane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
-        .withTintColor(UIColor(red: 0.25, green: 0.86, blue: 0.96, alpha: 1), renderingMode: .alwaysOriginal)
+    private static let planeColor = UIColor(red: 0.25, green: 0.86, blue: 0.96, alpha: 1)
+    private let genericPlane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
+        .withTintColor(AircraftHUDView.planeColor, renderingMode: .alwaysOriginal)
 
     static func planeIconSize(cameraDistance: Double) -> CGFloat {
         let zoomScale = TrackerStore.modelThreshold / max(cameraDistance, TrackerStore.modelThreshold)
@@ -1265,11 +1267,20 @@ final class AircraftHUDView: UIView {
                 let size = marker.selected ? max(18, planeIconSize) : planeIconSize
                 context.saveGState()
                 context.translateBy(x: marker.point.x, y: marker.point.y)
-                context.rotate(by: CGFloat((marker.heading - 90).radians))
                 if marker.selected || showsPlaneDetails {
                     context.setShadow(offset: .zero, blur: size * (4 / 26.0), color: UIColor.black.cgColor)
                 }
-                plane?.draw(in: CGRect(x: -size / 2, y: -size / 2, width: size, height: size))
+                if let silhouette = marker.icon.silhouette {
+                    let scale = size / AircraftMapIcon.canvasSize
+                    context.rotate(by: CGFloat(marker.heading.radians))
+                    context.scaleBy(x: scale, y: scale)
+                    context.setFillColor(Self.planeColor.cgColor)
+                    context.addPath(silhouette)
+                    context.fillPath()
+                } else {
+                    context.rotate(by: CGFloat((marker.heading - 90).radians))
+                    genericPlane?.draw(in: CGRect(x: -size / 2, y: -size / 2, width: size, height: size))
+                }
                 context.restoreGState()
             }
             if marker.selected || marker.showLabel || (!marker.isModel && showsPlaneDetails && markers.count < 35) {

@@ -503,6 +503,43 @@ struct MapLifecycleTests {
         #expect(continental == 11)
     }
 
+    @MainActor @Test(arguments: AircraftMapStyle.allCases)
+    func overviewMarkersUseAircraftTypeOnBothMapStyles(mapStyle: AircraftMapStyle) throws {
+        let store = TrackerStore()
+        store.is3D = false
+        let view = AircraftMapContainer(store: store, mapStyle: mapStyle)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+        let hud = try #require(view.subviews.compactMap { $0 as? AircraftHUDView }.first)
+        let fixtures: [(String, AircraftMapIcon)] = [
+            (" b77l\n", .widebody), ("B788", .widebody), ("CRJ9", .narrowbody), ("B738", .narrowbody),
+            ("C172", .lightPropeller), ("PC12", .lightPropeller), ("GLF6", .businessJet),
+            ("AT76", .turboprop), ("EC35", .helicopter), ("", .generic), ("ZZZZ", .generic),
+            ("MD90", .narrowbody), ("EXPL", .helicopter)
+        ]
+        let now = Date.now
+        store.tracks = fixtures.enumerated().map { index, fixture in
+            let flight = Flight(id: "\(index)", callsign: "TEST", registration: "TEST", aircraftType: fixture.0,
+                                position: .frankfurt, altitudeMeters: 3_000, geometricAltitude: true,
+                                speedKnots: 120, track: 0, trueHeading: 0, roll: nil, trackRate: nil,
+                                verticalRate: 0, trueAirspeed: nil, observedAt: now, onGround: false)
+            return FlightTrack(flight: flight, correctionFrom: nil, receivedAt: now)
+        }
+        view.map.setCamera(MKMapCamera(lookingAtCenter: GeoPoint.frankfurt.coordinate, fromDistance: 700_000,
+                                      pitch: 0, heading: 25), animated: false)
+        view.renderFrame(at: now, timestamp: 100)
+
+        #expect(hud.markers.count == fixtures.count)
+        for marker in hud.markers {
+            let index = try #require(Int(marker.id))
+            #expect(!marker.isModel)
+            #expect(marker.icon == fixtures[index].1)
+            #expect((marker.icon.silhouette == nil) == (marker.icon == .generic))
+            #expect(abs(marker.heading + view.map.camera.heading) < 0.001)
+        }
+    }
+
     @MainActor @Test func changingMapStyleKeepsCameraFramingAndPitch() {
         let view = AircraftMapContainer(store: TrackerStore(previewDemo: true))
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)

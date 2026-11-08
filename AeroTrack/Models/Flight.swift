@@ -84,10 +84,19 @@ struct FlightPose: Sendable {
 /// Predict motion from a sparse observation, then ease corrections without teleporting.
 struct FlightTrack: Sendable, Identifiable {
     var id: String { flight.id }
-    var flight: Flight
+    let flight: Flight
+    let mapIcon: AircraftMapIcon
     var correctionFrom: FlightPose?
     var receivedAt: Date
-    var correctionDuration: TimeInterval = 8
+    var correctionDuration: TimeInterval
+
+    init(flight: Flight, correctionFrom: FlightPose? = nil, receivedAt: Date, correctionDuration: TimeInterval = 8) {
+        self.flight = flight
+        mapIcon = AircraftMapIcon(icaoType: flight.aircraftType)
+        self.correctionFrom = correctionFrom
+        self.receivedAt = receivedAt
+        self.correctionDuration = correctionDuration
+    }
 
     func pose(at date: Date) -> FlightPose {
         // Never extrapolate indefinitely after a connection failure.
