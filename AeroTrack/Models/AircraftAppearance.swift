@@ -130,6 +130,23 @@ struct LiveryCatalog: Sendable {
     }
 
     static let bundled = LiveryCatalog(bundle: .main)
+    // ICAO operator designators from FAA Order JO 7340.2, chapter 3.
+    private static let liveriesByCallsignPrefix = [
+        "AUA": "austrian", "BEL": "brussels-airlines", "DLA": "air-dolomiti",
+        "DLH": "lufthansa", "EDW": "edelweiss", "EWG": "eurowings", "EWL": "eurowings",
+        "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
+        "OCN": "discover", "SWR": "swiss"
+    ]
+
+    // Aircraft with paint confirmed by their airline. Sources are in LIVERIES.md.
+    private static let liveriesByRegistration: [String: AircraftAppearance] = [
+        "DAIJP": .init(airframe: .a320neo, liveryID: "lufthansa-city"),
+        "DAIUR": .init(airframe: .a320200, liveryID: "discover"),
+        "HBIFB": .init(airframe: .a350900, liveryID: "swiss"),
+        "HBIHD": .init(airframe: .a350900, liveryID: "edelweiss"),
+        "HBIHF": .init(airframe: .a350900, liveryID: "edelweiss")
+    ]
+
     let entries: [Entry]
     private let entriesByAppearance: [AircraftAppearance: Entry]
 
@@ -167,6 +184,23 @@ struct LiveryCatalog: Sendable {
     }
 
     func entry(for appearance: AircraftAppearance) -> Entry? { entriesByAppearance[appearance] }
+
+    func liveAppearance(for flight: Flight) -> AircraftAppearance {
+        let airframe = AircraftModelKind(icaoType: flight.aircraftType)
+        let base = AircraftAppearance(airframe: airframe)
+        guard airframe != .genericJet else { return base }
+
+        let registration = flight.registration.uppercased().filter { !$0.isWhitespace && $0 != "-" }
+        if let confirmed = Self.liveriesByRegistration[registration], confirmed.airframe == airframe {
+            return entry(for: confirmed)?.appearance ?? base
+        }
+
+        let callsign = flight.callsign.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard callsign != registration,
+              let match = callsign.wholeMatch(of: /([A-Z]{3})(?=[A-Z0-9]*[0-9])[A-Z0-9]{1,5}/),
+              let liveryID = Self.liveriesByCallsignPrefix[String(match.1)] else { return base }
+        return entry(for: .init(airframe: airframe, liveryID: liveryID))?.appearance ?? base
+    }
 
     private enum CatalogError: LocalizedError {
         case missingCatalog

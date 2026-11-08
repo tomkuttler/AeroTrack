@@ -4,7 +4,7 @@ Use this guide when starting asset work in a new chat. Paths and commands are re
 
 ## Files and IDs
 
-Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies material overrides to that shared airframe and can add a decal USDZ. The catalog drives the debug model picker and offline demo.
+Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies material overrides to that shared airframe and can add a decal USDZ. The catalog drives live 3D paint, the debug model picker, and the offline demo.
 
 | Airframe ID | Live ICAO type |
 | --- | --- |
@@ -160,6 +160,16 @@ python3 Scripts/paint_b747_400_lufthansa.py
 ```
 
 ## Integration and verification
+
+Live tracks use the [ICAO operator designator](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_1.html) in the ADS-B callsign and require an exact airframe match in the livery catalog. The confirmed registrations below take priority. Review them if an aircraft changes operator or paint.
+
+| Registration | Bundled paint | Source |
+| --- | --- | --- |
+| `D-AIJP` | Lufthansa City Airlines A320neo | [Lufthansa Group delivery announcement](https://newsroom.lufthansagroup.com/en/lufthansa-city-airlines-takes-delivery-of-its-first-all-new-airbus-a320neo/) |
+| `D-AIUR` | Discover Airlines A320-200 | [Discover Airlines paint announcement](https://newsroom-en.discover-airlines.com/pressreleases/on-course-for-growth-with-new-brand-identity-eurowings-discover-is-now-discover-airlines-3270821) |
+| `HB-IFB` | SWISS A350-900 | [SWISS delivery announcement](https://newsroom.swiss.com/en/swiss-takes-delivery-of-its-second-airbus-a350/) |
+| `HB-IHD` | Edelweiss A350-900 | [Edelweiss fifth A350 delivery](https://newsroom.flyedelweiss.com/en/edelweiss-adds-fifth-airbus-a350-to-its-fleet/) |
+| `HB-IHF` | Edelweiss A350-900 | [Edelweiss first A350 delivery](https://newsroom.flyedelweiss.com/en/edelweiss-welcomes-first-airbus-a350-in-zurich/) |
 
 ### Lufthansa mainline blue
 

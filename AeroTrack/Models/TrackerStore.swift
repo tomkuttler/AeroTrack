@@ -384,7 +384,7 @@ final class TrackerStore {
 
     func appearance(for flight: Flight) -> AircraftAppearance {
         if isDemo, let appearance = DemoFlights.appearancesByID[flight.id] { return appearance }
-        return AircraftAppearance(airframe: AircraftModelKind(icaoType: flight.aircraftType))
+        return LiveryCatalog.bundled.liveAppearance(for: flight)
     }
 }
 
@@ -474,7 +474,7 @@ enum DemoFlights {
     // Synchronized orbits preserve the model rows and livery columns in flight.
     private static let lineup = grid(in: .bundled).enumerated().map { index, slot in
         (id: id(for: slot.appearance), callsign: "DEMO \(index + 1)",
-         type: slot.appearance.airframe.icaoType, center: slot.center)
+         appearance: slot.appearance, center: slot.center)
     }
 
     /// Local synthetic telemetry for a repeatable attitude test; never calls the API.
@@ -489,13 +489,14 @@ enum DemoFlights {
         return lineup.map { aircraft in
             let position = aircraft.center.destination(meters: radius, bearing: phase)
             let flight = Flight(id: aircraft.id, callsign: aircraft.callsign,
-                                registration: "Synthetic flight", aircraftType: aircraft.type, position: position,
+                                registration: "Synthetic flight", aircraftType: aircraft.appearance.airframe.icaoType,
+                                position: position,
                                 altitudeMeters: altitude, geometricAltitude: true, speedKnots: speed / 0.514444,
                                 track: heading, trueHeading: (heading - 4).wrappedHeading,
                                 roll: atan(speed * turnRate.radians / 9.80665).degrees,
                                 trackRate: turnRate, verticalRate: 7.5 * cos(t / 12) / 0.00508,
                                 trueAirspeed: speed / 0.514444, observedAt: date, onGround: false)
-            return FlightTrack(flight: flight, correctionFrom: nil, receivedAt: date)
+            return FlightTrack(flight: flight, receivedAt: date, appearance: aircraft.appearance)
         }
     }
 }

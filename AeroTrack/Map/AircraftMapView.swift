@@ -736,7 +736,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             }
             var screen = ground
             var inFront = true
-            let appearance = useModels || showDemoLabels ? store.appearance(for: track.flight) : nil
+            let appearance = useModels || showDemoLabels ? track.appearance : nil
             if useModels, let projection, let appearance {
                 let p = projection.project(east: x, north: north, altitude: pose.altitude)
                 screen = CGPoint(x: p.x, y: p.y)

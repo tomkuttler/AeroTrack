@@ -86,13 +86,16 @@ struct FlightTrack: Sendable, Identifiable {
     var id: String { flight.id }
     let flight: Flight
     let mapIcon: AircraftMapIcon
+    let appearance: AircraftAppearance
     var correctionFrom: FlightPose?
     var receivedAt: Date
     var correctionDuration: TimeInterval
 
-    init(flight: Flight, correctionFrom: FlightPose? = nil, receivedAt: Date, correctionDuration: TimeInterval = 8) {
+    init(flight: Flight, correctionFrom: FlightPose? = nil, receivedAt: Date,
+         correctionDuration: TimeInterval = 8, appearance: AircraftAppearance? = nil) {
         self.flight = flight
         mapIcon = AircraftMapIcon(icaoType: flight.aircraftType)
+        self.appearance = appearance ?? LiveryCatalog.bundled.liveAppearance(for: flight)
         self.correctionFrom = correctionFrom
         self.receivedAt = receivedAt
         self.correctionDuration = correctionDuration

@@ -540,6 +540,35 @@ struct MapLifecycleTests {
         }
     }
 
+    @MainActor @Test func unselectedAircraftOnTheMapUseLiveLiveries() throws {
+        let now = Date.now
+        let store = TrackerStore()
+        store.is3D = false
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand(at: now)
+        view.map.setCamera(MKMapCamera(lookingAtCenter: GeoPoint.frankfurt.coordinate, fromDistance: 12_000,
+                                      pitch: 0, heading: 0), animated: false)
+        let sceneView = try #require(view.subviews.compactMap { $0 as? SCNView }.first)
+        let scene = try #require(sceneView.scene)
+        var flight = Flight(id: "3c65d8", callsign: "DLH3EF", registration: "Unknown", aircraftType: "A20N",
+                            position: .frankfurt, altitudeMeters: 1_500, geometricAltitude: true,
+                            speedKnots: 120, track: 0, trueHeading: 0, roll: nil, trackRate: nil,
+                            verticalRate: 0, trueAirspeed: nil, observedAt: now, onGround: false)
+
+        store.tracks = [FlightTrack(flight: flight, receivedAt: now)]
+        view.renderFrame(at: now, timestamp: 100)
+        #expect(scene.rootNode.childNode(withName: "a320neo-lufthansa", recursively: false) != nil)
+
+        flight.registration = "D-AIJP"
+        store.tracks = [FlightTrack(flight: flight, receivedAt: now)]
+        view.renderFrame(at: now, timestamp: 100.1)
+        #expect(scene.rootNode.childNode(withName: "a320neo-lufthansa-city", recursively: false) != nil)
+        #expect(scene.rootNode.childNode(withName: "a320neo-lufthansa", recursively: false) == nil)
+        #expect(store.selectedID == nil)
+    }
+
     @MainActor @Test func changingMapStyleKeepsCameraFramingAndPitch() {
         let view = AircraftMapContainer(store: TrackerStore(previewDemo: true))
         view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
@@ -914,7 +943,7 @@ struct AircraftAssetTests {
         }
     }
 
-    @MainActor @Test func liveFlightsUseWhiteModelsForSupportedAircraft() {
+    @MainActor @Test func liveFlightsWithoutAnAirlineMatchUseWhiteModelsForSupportedAircraft() {
         let live = TrackerStore()
         let expected: [String: AircraftModelKind] = [
             "BCS1": .a220100, "BCS3": .a220300, "A319": .a319100, "A320": .a320200, "A20N": .a320neo,
@@ -937,6 +966,48 @@ struct AircraftAssetTests {
         }
     }
 
+    @MainActor @Test func livePaintPrefersVerifiedAircraftAndRequiresAnExactAirframe() {
+        let fixtures: [(callsign: String, registration: String, type: String, livery: String?)] = [
+            (" dlh3ef ", "D-AINX", " a20n ", "lufthansa"),
+            ("GEC82", "Unknown", "B77L", "lufthansa-cargo"),
+            ("AUA5B", "Unknown", "B772", "austrian"),
+            ("BEL7B", "Unknown", "A320", "brussels-airlines"),
+            ("DLA5ST", "Unknown", "E195", "air-dolomiti"),
+            ("EDW7", "Unknown", "A343", "edelweiss"),
+            ("EWG7", "Unknown", "A320", "eurowings"),
+            ("EWL7", "Unknown", "A320", "eurowings"),
+            ("ITY5B", "Unknown", "A339", "ita-airways"),
+            ("LHX5B", "Unknown", "A319", "lufthansa-city"),
+            ("OCN5B", "Unknown", "A333", "discover"),
+            ("SWR5B", "Unknown", "B77W", "swiss"),
+            ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
+            ("3C65D8", "DAIUR", "A320", "discover"),
+            ("EDW5B", "HB-IFB", "A359", "swiss"),
+            ("SWR5B", "HB-IHD", "A359", "edelweiss"),
+            ("", "HB-IHF", "A359", "edelweiss"),
+            ("DLH3EF", "D-AIJP", "A319", "lufthansa"),
+            ("DLH3EF", "Unknown", "B772", nil),
+            ("DLH3EF", "Unknown", "B738", nil),
+            ("DLH123", "D-LH123", "A20N", nil),
+            ("D-LH123", "Unknown", "A20N", nil),
+            ("DLHABC", "Unknown", "A20N", nil),
+            ("LH400", "Unknown", "A20N", nil),
+            ("CLH5B", "Unknown", "A20N", nil)
+        ]
+        let now = Date.now
+        let store = TrackerStore()
+        for fixture in fixtures {
+            let flight = Flight(id: "3c65d8", callsign: fixture.callsign, registration: fixture.registration,
+                                aircraftType: fixture.type, position: .frankfurt, altitudeMeters: 1_500,
+                                geometricAltitude: true, speedKnots: 120, track: 0, trueHeading: 0,
+                                roll: nil, trackRate: nil, verticalRate: 0, trueAirspeed: nil,
+                                observedAt: now, onGround: false)
+            let track = FlightTrack(flight: flight, receivedAt: now)
+            #expect(track.appearance.liveryID == fixture.livery, "\(fixture.callsign) \(fixture.registration) \(fixture.type)")
+            #expect(track.appearance == store.appearance(for: flight))
+        }
+    }
+
     @MainActor @Test func demoStartsWithOneAircraftPerModelAndLivery() throws {
         let store = TrackerStore()
         store.toggleDemo()
@@ -944,6 +1015,7 @@ struct AircraftAssetTests {
 
         let tracks = store.renderTracks(at: .now)
         let appearances = tracks.map { store.appearance(for: $0.flight) }
+        #expect(tracks.map(\.appearance) == appearances)
         let white = AircraftModelKind.allCases.map { AircraftAppearance(airframe: $0) }
         let expected = Set(white + LiveryCatalog.bundled.entries.map(\.appearance))
         #expect(appearances.count == expected.count)
