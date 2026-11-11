@@ -85,5 +85,10 @@
   { "airframe": "A330-300", "id": "discover", "displayName": "Discover Airlines", "materials": "A330-300/discover/materials.json", "decals": "decals.usdz" },
   { "airframe": "B777F", "id": "lufthansa-cargo", "displayName": "Lufthansa Cargo", "materials": "B777F/lufthansa-cargo/materials.json", "decals": "decals.usdz" },
   { "airframe": "B737-800", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-800/ryanair/materials.json" },
-  { "airframe": "B737-8200", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-8200/ryanair/materials.json" }
+  { "airframe": "B737-8200", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-8200/ryanair/materials.json" },
+  { "airframe": "A320-200", "id": "condor", "displayName": "Condor", "materials": "A320-200/condor/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A320neo", "id": "condor", "displayName": "Condor", "materials": "A320neo/condor/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A321", "id": "condor", "displayName": "Condor", "materials": "A321/condor/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A321neo", "id": "condor", "displayName": "Condor", "materials": "A321neo/condor/materials.json", "decals": "decals.usdz" },
+  { "airframe": "A330-900neo", "id": "condor", "displayName": "Condor", "materials": "A330-900neo/condor/materials.json", "decals": "decals.usdz" }
 ]

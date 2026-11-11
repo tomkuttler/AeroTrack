@@ -140,7 +140,7 @@ struct LiveryCatalog: Sendable {
     static let bundled = LiveryCatalog(bundle: .main)
     // ICAO operator designators from FAA Order JO 7340.2, chapter 3.
     private static let liveriesByCallsignPrefix = [
-        "AUA": "austrian", "BEL": "brussels-airlines", "DLA": "air-dolomiti",
+        "AUA": "austrian", "BEL": "brussels-airlines", "CFG": "condor", "DLA": "air-dolomiti",
         "DLH": "lufthansa", "EDW": "edelweiss", "EWG": "eurowings", "EWL": "eurowings",
         "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
         "OCN": "discover", "RYR": "ryanair", "SWR": "swiss"

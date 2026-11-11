@@ -382,6 +382,31 @@ Pass an airframe ID to rebuild one livery. The A350-900 uses projected surface
 decals on its solid-color airframe. All four are available in **Aircraft and
 Liveries** and in the offline demo's **Edelweiss** column.
 
+### Condor
+
+The `condor` liveries follow the five references supplied in
+`AssetSources/Airlines/Condor/`. The A320-200 uses Sunshine, the A320neo
+uses Passion, the A321 uses Sea, the A321neo uses Island, and the A330-900neo
+uses Beach. The painter wraps the rings around each fuselage and projects
+the Condor artwork onto the skin, fin, nacelles, and winglets. It uses
+separate paint geometry where the A321 UVs share space with the wings and
+nacelles. Each paint represents its reference colorway without an individual
+aircraft registration. [Condor fleet photography](https://condor-newsroom.condor.com/en/us/downloads/), [Condor stripe colors](https://www.condor.com/en-gb/company/our-striped-livery/)
+
+The wordmark and circular emblem come from Condor Flugdienst GmbH. The
+local A320neo and A321neo photographs credit Andre Gerwing, and the
+A330-900neo photograph credits Thilo Darmstadt. [Condor logo source](https://condor-newsroom.condor.com/static/images/airline_header/condor_logo.svg)
+
+```sh
+python3 Scripts/paint_condor.py
+```
+
+Pass an airframe ID to rebuild one paint. The script uses the bundled white
+USDZs and `rsvg-convert` for the bundled vector artwork. Run
+`--demo --a330-900neo-condor` to focus the Beach livery. Live `CFG`
+flights use the Condor paint where the aircraft type has a catalog entry.
+[FAA operator designators](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+
 ### Discover Airlines
 
 The A320-200 and A330-300 `discover` liveries use the side profiles in
