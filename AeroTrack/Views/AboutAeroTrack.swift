@@ -3,9 +3,7 @@ import SwiftUI
 struct AboutAeroTrack: View {
     let pollingInterval: TimeInterval
     @Environment(\.dismiss) private var dismiss
-    private static let dedicatedAircraftTypes = AircraftModelKind.allCases
-        .filter { $0 != .genericJet }
-        .map(\.icaoType)
+    private static let dedicatedAircraftTypes = AircraftModelKind.airframesByICAOType.keys.sorted()
         .formatted(.list(type: .and))
 
     var body: some View {

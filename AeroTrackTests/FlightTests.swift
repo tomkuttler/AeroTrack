@@ -975,12 +975,13 @@ struct AircraftAssetTests {
             ("DLA5ST", "Unknown", "E195", "air-dolomiti"),
             ("EDW7", "Unknown", "A343", "edelweiss"),
             ("EWG7", "Unknown", "A320", "eurowings"),
+            ("EWG7", "Unknown", "B38M", "eurowings"),
             ("EWL7", "Unknown", "A320", "eurowings"),
             ("ITY5B", "Unknown", "A339", "ita-airways"),
             ("LHX5B", "Unknown", "A319", "lufthansa-city"),
             ("OCN5B", "Unknown", "A333", "discover"),
             ("RYR5B", "Unknown", "B738", "ryanair"),
-            ("RYR5B", "Unknown", "B38M", nil),
+            ("RYR5B", "Unknown", "B38M", "ryanair"),
             ("SWR5B", "Unknown", "B77W", "swiss"),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
@@ -1006,6 +1007,10 @@ struct AircraftAssetTests {
                                 observedAt: now, onGround: false)
             let track = FlightTrack(flight: flight, receivedAt: now)
             #expect(track.appearance.liveryID == fixture.livery, "\(fixture.callsign) \(fixture.registration) \(fixture.type)")
+            if fixture.type == "B38M" {
+                let expectedAirframe: AircraftModelKind = fixture.livery == "ryanair" ? .b7378200 : .b737Max8
+                #expect(track.appearance.airframe == expectedAirframe)
+            }
             #expect(track.appearance == store.appearance(for: flight))
         }
     }
@@ -1041,6 +1046,8 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .e190))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-800-ryanair"])
                 == AircraftAppearance(airframe: .b737800, liveryID: "ryanair"))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-8200-ryanair"])
+                == AircraftAppearance(airframe: .b7378200, liveryID: "ryanair"))
         let austrianE195 = AircraftAppearance(airframe: .e195, liveryID: "austrian")
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--e195-austrian"]) == austrianE195)
         #expect(LiveryCatalog.bundled.entry(for: .init(airframe: .e195e2, liveryID: "austrian")) == nil)
@@ -1183,6 +1190,8 @@ struct AircraftAssetTests {
             (.init(airframe: .b737800, liveryID: "ryanair"), "B738", 39.50, 27_870),
             (.init(airframe: .b737Max8), "B38M", 39.50, 55_199),
             (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
+            (.init(airframe: .b7378200), "B38M", 39.50, 144_405),
+            (.init(airframe: .b7378200, liveryID: "ryanair"), "B38M", 39.50, 144_405),
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
@@ -1228,6 +1237,9 @@ struct AircraftAssetTests {
             }
             if appearance.airframe == .b737800 {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.80) < 0.05)
+            }
+            if appearance.airframe == .b7378200 {
+                #expect(abs(bounds.max.x - bounds.min.x - 35.90) < 0.05)
             }
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)
@@ -1398,6 +1410,10 @@ struct AircraftAssetTests {
         }
         try check(airframe: .b737800, folder: "Liveries/B737-800/ryanair",
                   fileExtension: "jpg", materialName: "M0", liveryID: "ryanair")
+        for (slot, atlas) in [("M1", "fuselage"), ("M2", "airframe-details"), ("M9", "winglets"), ("M11", "nacelles")] {
+            try check(airframe: .b7378200, folder: "Liveries/B737-8200/ryanair", fileName: atlas,
+                      fileExtension: "jpg", materialName: slot, liveryID: "ryanair")
+        }
         let swissAtlases: [(AircraftModelKind, String, String, String)] = [
             (.a220100, "M1", "basecolor", "png"),
             (.a220300, "M1", "basecolor", "png"),

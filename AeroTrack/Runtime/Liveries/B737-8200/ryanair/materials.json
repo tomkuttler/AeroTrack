@@ -1,0 +1,14 @@
+{
+  "M1": {
+    "baseColor": "fuselage.jpg"
+  },
+  "M2": {
+    "baseColor": "airframe-details.jpg"
+  },
+  "M9": {
+    "baseColor": "winglets.jpg"
+  },
+  "M11": {
+    "baseColor": "nacelles.jpg"
+  }
+}

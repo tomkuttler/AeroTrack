@@ -25,6 +25,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A380` | `A388` |
 | `B737-800` | `B738` |
 | `B737-MAX-8` | `B38M` |
+| `B737-8200` | `B38M` with a Ryanair callsign |
 | `B747-400` | `B744` |
 | `B747-8` | `B748` |
 | `B767-300` | `B763` |
@@ -138,6 +139,8 @@ Run `python3 Scripts/prepare_a330_900neo.py` to rebuild the white A330-900neo fr
 The [777-300ER converter](Scripts/prepare_b777_300er.py) uses the supplied `AssetSources/Models/B777/Boeing_777-300ER.glb`. It keeps the white paint and the source bind pose and scales the model to Boeing's published 73.9 m length. The bundled albedo maps are up to 2048 px across, and the normal and metallic-roughness maps are up to 1024 px across. [Boeing 777 specifications](https://www.boeing.com/commercial/777)
 
 Run `python3 Scripts/prepare_b737_800.py` to build the white 737-800 and the Ryanair livery from `AssetSources/Models/B737/B737-800_Ryanair.glb`. The converter uses a single gear-up mesh at 39.50 m long and 35.80 m wide, repaints the base atlas white, and saves the supplied Ryanair artwork as a material override with the individual registration removed. The source model is by BlueMesh. [BlueMesh’s B737-800 Ryanair model](https://sketchfab.com/3d-models/b737-800-ryanair-fe277589841f414dabff03badb25bfbb), [Boeing 737-800 dimensions](https://www.boeing.com/commercial/737ng)
+
+Run `python3 Scripts/prepare_b737_8200.py --meshoptimizer /path/to/meshopt_simplifier.js` to build the white 737-8200 and its Ryanair livery from `AssetSources/Models/B737/Boeing_737-8200_MAX_Ryanair.glb`. Both variants share a simplified gear-up mesh with the extra exits. The Ryanair paint uses the Irish flags from the supplied atlas and omits individual aircraft markings. The offline demo flag is `--demo --b737-8200-ryanair`. [Boeing 737 MAX dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf#page=26)
 
 The [767-300 converter](Scripts/prepare_b767_300.py) uses `AssetSources/Models/B767/icelandair_boeing_767-319.glb`. Supply `--meshoptimizer` with the path to `meshopt_simplifier.js`. The converter repaints the livery geometry white, lightens the upper wings, removes line primitives and overlapping inner faces, and simplifies the static mesh. The source winglets and extended landing gear are retained at a model length of 54.94 m. [Boeing 767-300 airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/767_REV_K.pdf)
 

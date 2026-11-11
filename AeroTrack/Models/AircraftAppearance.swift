@@ -21,6 +21,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case a380 = "A380"
     case b737800 = "B737-800"
     case b737Max8 = "B737-MAX-8"
+    case b7378200 = "B737-8200"
     case b747400 = "B747-400"
     case b7478 = "B747-8"
     case b767300 = "B767-300"
@@ -32,7 +33,10 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case e195 = "E195"
     case e195e2 = "E195-E2"
 
-    private static let airframesByICAOType = Dictionary(uniqueKeysWithValues: allCases.map { ($0.icaoType, $0) })
+    // The MAX 8 is the default for B38M. Its high-density variant shares the ICAO code.
+    static let airframesByICAOType = Dictionary(
+        uniqueKeysWithValues: allCases.filter { $0 != .genericJet && $0 != .b7378200 }.map { ($0.icaoType, $0) }
+    )
 
     init(icaoType: String) {
         let type = icaoType.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -43,6 +47,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         switch self {
         case .b737800: "737-800"
         case .b737Max8: "737 MAX 8"
+        case .b7378200: "737-8200"
         case .b747400: "747-400"
         case .b7478: "747-8"
         case .b767300: "767-300"
@@ -75,7 +80,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .a3501000: "A35K"
         case .a380: "A388"
         case .b737800: "B738"
-        case .b737Max8: "B38M"
+        case .b737Max8, .b7378200: "B38M"
         case .b747400: "B744"
         case .b7478: "B748"
         case .b767300: "B763"
@@ -202,7 +207,9 @@ struct LiveryCatalog: Sendable {
         guard callsign != registration,
               let match = callsign.wholeMatch(of: /([A-Z]{3})(?=[A-Z0-9]*[0-9])[A-Z0-9]{1,5}/),
               let liveryID = Self.liveriesByCallsignPrefix[String(match.1)] else { return base }
-        return entry(for: .init(airframe: airframe, liveryID: liveryID))?.appearance ?? base
+        let variant: AircraftModelKind = airframe == .b737Max8 && liveryID == "ryanair" ? .b7378200 : airframe
+        return entry(for: .init(airframe: variant, liveryID: liveryID))?.appearance
+            ?? .init(airframe: variant)
     }
 
     private enum CatalogError: LocalizedError {

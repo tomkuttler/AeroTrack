@@ -50,10 +50,9 @@ enum AircraftMapIcon: Hashable, Sendable {
             EXPL H500 MD52 MD60 MI2 MI8 MI17 MI24 MI26 MI28 R22 R44 R66 S55 S58 S61 S64 S70 S76 S92
             """)
         ]
-        let dedicatedModels = AircraftModelKind.allCases.filter { $0 != .genericJet }
-        var icons = Dictionary(uniqueKeysWithValues: dedicatedModels.map { model in
-            (model.icaoType, model.isWidebody ? Self.widebody : .narrowbody)
-        })
+        var icons = AircraftModelKind.airframesByICAOType.mapValues { model in
+            model.isWidebody ? Self.widebody : .narrowbody
+        }
         for (icon, codes) in additionalTypes {
             for code in codes.split(whereSeparator: \.isWhitespace) {
                 icons[String(code)] = icon
