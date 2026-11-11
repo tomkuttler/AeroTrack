@@ -83,5 +83,6 @@
   { "airframe": "A350-900", "id": "edelweiss", "displayName": "Edelweiss", "materials": "A350-900/edelweiss/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320-200", "id": "discover", "displayName": "Discover Airlines", "materials": "A320-200/discover/materials.json", "decals": "decals.usdz" },
   { "airframe": "A330-300", "id": "discover", "displayName": "Discover Airlines", "materials": "A330-300/discover/materials.json", "decals": "decals.usdz" },
-  { "airframe": "B777F", "id": "lufthansa-cargo", "displayName": "Lufthansa Cargo", "materials": "B777F/lufthansa-cargo/materials.json", "decals": "decals.usdz" }
+  { "airframe": "B777F", "id": "lufthansa-cargo", "displayName": "Lufthansa Cargo", "materials": "B777F/lufthansa-cargo/materials.json", "decals": "decals.usdz" },
+  { "airframe": "B737-800", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-800/ryanair/materials.json" }
 ]

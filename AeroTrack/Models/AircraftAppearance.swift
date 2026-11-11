@@ -19,6 +19,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case a350900 = "A350-900"
     case a3501000 = "A350-1000"
     case a380 = "A380"
+    case b737800 = "B737-800"
     case b737Max8 = "B737-MAX-8"
     case b747400 = "B747-400"
     case b7478 = "B747-8"
@@ -40,6 +41,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
 
     var displayName: String {
         switch self {
+        case .b737800: "737-800"
         case .b737Max8: "737 MAX 8"
         case .b747400: "747-400"
         case .b7478: "747-8"
@@ -72,6 +74,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .a350900: "A359"
         case .a3501000: "A35K"
         case .a380: "A388"
+        case .b737800: "B738"
         case .b737Max8: "B38M"
         case .b747400: "B744"
         case .b7478: "B748"
@@ -83,7 +86,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .e190: "E190"
         case .e195: "E195"
         case .e195e2: "E295"
-        case .genericJet: "B738"
+        case .genericJet: ""
         }
     }
 
@@ -135,7 +138,7 @@ struct LiveryCatalog: Sendable {
         "AUA": "austrian", "BEL": "brussels-airlines", "DLA": "air-dolomiti",
         "DLH": "lufthansa", "EDW": "edelweiss", "EWG": "eurowings", "EWL": "eurowings",
         "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
-        "OCN": "discover", "SWR": "swiss"
+        "OCN": "discover", "RYR": "ryanair", "SWR": "swiss"
     ]
 
     // Aircraft with paint confirmed by their airline. Sources are in LIVERIES.md.

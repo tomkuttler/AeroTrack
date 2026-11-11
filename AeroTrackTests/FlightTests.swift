@@ -950,10 +950,10 @@ struct AircraftAssetTests {
             "A321": .a321, "A21N": .a321neo, "A332": .a330200, "A333": .a330300,
             "A338": .a330800neo, "A339": .a330900neo,
             "A343": .a340300, "A359": .a350900,
-            "A35K": .a3501000, "A388": .a380, "B38M": .b737Max8, "B744": .b747400,
+            "A35K": .a3501000, "A388": .a380, "B738": .b737800, "B38M": .b737Max8, "B744": .b747400,
             "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er,
             "B77L": .b777f, "B789": .b7879,
-            "E190": .e190, "E195": .e195, "E295": .e195e2, "B738": .genericJet
+            "E190": .e190, "E195": .e195, "E295": .e195e2, "": .genericJet
         ]
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
@@ -979,6 +979,8 @@ struct AircraftAssetTests {
             ("ITY5B", "Unknown", "A339", "ita-airways"),
             ("LHX5B", "Unknown", "A319", "lufthansa-city"),
             ("OCN5B", "Unknown", "A333", "discover"),
+            ("RYR5B", "Unknown", "B738", "ryanair"),
+            ("RYR5B", "Unknown", "B38M", nil),
             ("SWR5B", "Unknown", "B77W", "swiss"),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
@@ -1037,6 +1039,8 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .a330900neo))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--e190-white"])
                 == AircraftAppearance(airframe: .e190))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-800-ryanair"])
+                == AircraftAppearance(airframe: .b737800, liveryID: "ryanair"))
         let austrianE195 = AircraftAppearance(airframe: .e195, liveryID: "austrian")
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--e195-austrian"]) == austrianE195)
         #expect(LiveryCatalog.bundled.entry(for: .init(airframe: .e195e2, liveryID: "austrian")) == nil)
@@ -1109,6 +1113,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " a388\n") == .a380)
         #expect(AircraftModelKind(icaoType: " bcs1\n") == .a220100)
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
+        #expect(AircraftModelKind(icaoType: " b738\n") == .b737800)
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
@@ -1121,7 +1126,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " e195\n") == .e195)
         #expect(AircraftModelKind(icaoType: " e295\n") == .e195e2)
         for type in ["A19N", "A342", "A345", "A346",
-                     "B738", "B788", "B78X", "Aircraft", ""] {
+                     "B788", "B78X", "Aircraft", ""] {
             #expect(AircraftModelKind(icaoType: type) == .genericJet)
         }
     }
@@ -1174,6 +1179,8 @@ struct AircraftAssetTests {
             (.init(airframe: .a350900, liveryID: "lufthansa"), "A359", 66.80, 60_882),
             (.init(airframe: .a350900), "A359", 66.80, 58_982),
             (.init(airframe: .a350900, liveryID: "swiss"), "A359", 66.80, 61_982),
+            (.init(airframe: .b737800), "B738", 39.50, 27_870),
+            (.init(airframe: .b737800, liveryID: "ryanair"), "B738", 39.50, 27_870),
             (.init(airframe: .b737Max8), "B38M", 39.50, 55_199),
             (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
@@ -1218,6 +1225,9 @@ struct AircraftAssetTests {
             if appearance.airframe == .a330800neo {
                 #expect(abs(bounds.max.x - bounds.min.x - 64.00) < 0.05)
                 #expect(abs(bounds.max.y - bounds.min.y - 17.39) < 0.05)
+            }
+            if appearance.airframe == .b737800 {
+                #expect(abs(bounds.max.x - bounds.min.x - 35.80) < 0.05)
             }
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)
@@ -1386,6 +1396,8 @@ struct AircraftAssetTests {
             try check(airframe: .b737Max8, folder: "Liveries/B737-MAX-8/eurowings",
                       materialName: slot, liveryID: "eurowings")
         }
+        try check(airframe: .b737800, folder: "Liveries/B737-800/ryanair",
+                  fileExtension: "jpg", materialName: "M0", liveryID: "ryanair")
         let swissAtlases: [(AircraftModelKind, String, String, String)] = [
             (.a220100, "M1", "basecolor", "png"),
             (.a220300, "M1", "basecolor", "png"),

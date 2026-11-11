@@ -23,6 +23,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A350-900` | `A359` |
 | `A350-1000` | `A35K` |
 | `A380` | `A388` |
+| `B737-800` | `B738` |
 | `B737-MAX-8` | `B38M` |
 | `B747-400` | `B744` |
 | `B747-8` | `B748` |
@@ -135,6 +136,8 @@ Run `python3 Scripts/prepare_a330_800neo.py` to rebuild the white A330-800neo fr
 Run `python3 Scripts/prepare_a330_900neo.py` to rebuild the white A330-900neo from `AssetSources/Models/A330/A330-900neo.glb`. The converter removes the STARLUX titles, fin artwork and colored paint from the texture while retaining the source mesh and mechanical details. It scales the airframe to 63.69 m long. [Airbus A330-900 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-900)
 
 The [777-300ER converter](Scripts/prepare_b777_300er.py) uses the supplied `AssetSources/Models/B777/Boeing_777-300ER.glb`. It keeps the white paint and the source bind pose and scales the model to Boeing's published 73.9 m length. The bundled albedo maps are up to 2048 px across, and the normal and metallic-roughness maps are up to 1024 px across. [Boeing 777 specifications](https://www.boeing.com/commercial/777)
+
+Run `python3 Scripts/prepare_b737_800.py` to build the white 737-800 and the Ryanair livery from `AssetSources/Models/B737/B737-800_Ryanair.glb`. The converter uses a single gear-up mesh at 39.50 m long and 35.80 m wide, repaints the base atlas white, and saves the supplied Ryanair artwork as a material override with the individual registration removed. The source model is by BlueMesh. [BlueMesh’s B737-800 Ryanair model](https://sketchfab.com/3d-models/b737-800-ryanair-fe277589841f414dabff03badb25bfbb), [Boeing 737-800 dimensions](https://www.boeing.com/commercial/737ng)
 
 The [767-300 converter](Scripts/prepare_b767_300.py) uses `AssetSources/Models/B767/icelandair_boeing_767-319.glb`. Supply `--meshoptimizer` with the path to `meshopt_simplifier.js`. The converter repaints the livery geometry white, lightens the upper wings, removes line primitives and overlapping inner faces, and simplifies the static mesh. The source winglets and extended landing gear are retained at a model length of 54.94 m. [Boeing 767-300 airport planning dimensions](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/767_REV_K.pdf)
 

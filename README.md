@@ -19,7 +19,7 @@ In a debug build, open **Settings → Debug → Aircraft and Liveries**. You can
 3. Open **Settings** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
 5. In **Settings → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
-6. In the demo grid, each row is one airframe, the left column is generic/White, and the next columns show Air Dolomiti, Austrian, Brussels Airlines, Discover Airlines, Edelweiss, Eurowings, ITA Airways, Lufthansa, Lufthansa Cargo, Lufthansa City, and SWISS. Missing liveries leave empty cells. Live flights use White paint on supported aircraft.
+6. In the demo grid, each row is one airframe, the left column is generic/White, and the other columns show the bundled airline liveries, including Ryanair. Missing liveries leave empty cells. Live flights use the matching airline livery when available and White paint for other flights with a dedicated model.
 7. Choose **Use live flight data** in Settings to return to adsb.lol. After a pan or zoom settles, the app refreshes traffic for the new area.
 
 On launch, the live map centers on your current location when available. Frankfurt is the fallback.
