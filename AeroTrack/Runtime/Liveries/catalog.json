@@ -86,6 +86,8 @@
   { "airframe": "B777F", "id": "lufthansa-cargo", "displayName": "Lufthansa Cargo", "materials": "B777F/lufthansa-cargo/materials.json", "decals": "decals.usdz" },
   { "airframe": "B737-800", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-800/ryanair/materials.json" },
   { "airframe": "B737-8200", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-8200/ryanair/materials.json" },
+  { "airframe": "B737-800", "id": "sunexpress", "displayName": "SunExpress", "materials": "B737-800/sunexpress/materials.json", "decals": "decals.usdz" },
+  { "airframe": "B737-MAX-8", "id": "sunexpress", "displayName": "SunExpress", "materials": "B737-MAX-8/sunexpress/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320-200", "id": "condor", "displayName": "Condor", "materials": "A320-200/condor/materials.json", "decals": "decals.usdz", "defaultStripeColor": "sunshine" },
   { "airframe": "A320neo", "id": "condor", "displayName": "Condor", "materials": "A320neo/condor/materials.json", "decals": "decals.usdz", "decalMaterials": "decal-materials.json", "defaultStripeColor": "passion" },
   { "airframe": "A321", "id": "condor", "displayName": "Condor", "materials": "A321/condor/materials.json", "decals": "decals.usdz", "decalMaterials": "decal-materials.json", "defaultStripeColor": "sea" },

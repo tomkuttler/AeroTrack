@@ -458,6 +458,24 @@ The paint is available in **Aircraft and Liveries** and the offline demo's
 **Lufthansa Cargo** column. Focus the freighter with
 `--demo --b777f-lufthansa-cargo`.
 
+### SunExpress
+
+The `B737-800` and `B737-MAX-8` paints follow the standard SunExpress scheme
+in `AssetSources/Airlines/Sunexpress/`. Both carry the blue belly, orange
+tail sweeps, sunburst, engine titles, and Turkish flags. The generic paints
+omit individual registrations. Both use surface decals on the engines.
+The MAX 8 also uses the shared profile UVs for the fuselage and surface
+decals for the belly fairing and winglets. [SunExpress fleet](https://www.sunexpress.com/en-gb/company/world-of-sunexpress/fleet), [SunExpress logo artwork](https://commons.wikimedia.org/wiki/File:SunExpress_Logo.svg)
+
+```sh
+python3 Scripts/paint_sunexpress.py
+```
+
+The script uses the bundled white USDZs and `rsvg-convert` for the vector
+artwork. Live `SXS` callsigns use the paint for the reported airframe. Use
+`--demo --b737-800-sunexpress` or `--demo --b737-max-8-sunexpress` to preview
+either aircraft. [IATA operator designators](https://www.iata.org/en/about/members/airline-list/sunexpress/407/)
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

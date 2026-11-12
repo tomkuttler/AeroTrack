@@ -1079,6 +1079,9 @@ struct AircraftAssetTests {
             ("OCN5B", "Unknown", "A333", "discover"),
             ("RYR5B", "Unknown", "B738", "ryanair"),
             ("RYR5B", "Unknown", "B38M", "ryanair"),
+            ("SXS7B", "Unknown", "B738", "sunexpress"),
+            ("SXS7B", "Unknown", "B38M", "sunexpress"),
+            ("SXS7B", "Unknown", "A320", nil),
             ("SWR5B", "Unknown", "B77W", "swiss"),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
@@ -1145,6 +1148,10 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .b737800, liveryID: "ryanair"))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-8200-ryanair"])
                 == AircraftAppearance(airframe: .b7378200, liveryID: "ryanair"))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-800-sunexpress"])
+                == AircraftAppearance(airframe: .b737800, liveryID: "sunexpress"))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-max-8-sunexpress"])
+                == AircraftAppearance(airframe: .b737Max8, liveryID: "sunexpress"))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-900neo-condor"])
                 == AircraftAppearance(airframe: .a330900neo, liveryID: "condor"))
         let austrianE195 = AircraftAppearance(airframe: .e195, liveryID: "austrian")
@@ -1509,6 +1516,12 @@ struct AircraftAssetTests {
         }
         try check(airframe: .b737800, folder: "Liveries/B737-800/ryanair",
                   fileExtension: "jpg", materialName: "M0", liveryID: "ryanair")
+        try check(airframe: .b737800, folder: "Liveries/B737-800/sunexpress",
+                  fileExtension: "jpg", materialName: "M0", liveryID: "sunexpress")
+        for slot in ["M12", "M19"] {
+            try check(airframe: .b737Max8, folder: "Liveries/B737-MAX-8/sunexpress",
+                      materialName: slot, liveryID: "sunexpress")
+        }
         for (slot, atlas) in [("M1", "fuselage"), ("M2", "airframe-details"), ("M9", "winglets"), ("M11", "nacelles")] {
             try check(airframe: .b7378200, folder: "Liveries/B737-8200/ryanair", fileName: atlas,
                       fileExtension: "jpg", materialName: slot, liveryID: "ryanair")
