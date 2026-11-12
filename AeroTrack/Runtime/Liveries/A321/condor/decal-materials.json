@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "baseColor": "stripe-decal-0.png",
+    "stripeMask": "stripe-decal-0-mask.png"
+  },
+  "M1": {
+    "baseColor": "stripe-decal-1.png",
+    "stripeMask": "stripe-decal-1-mask.png"
+  },
+  "M2": {
+    "baseColor": "stripe-decal-2.png",
+    "stripeMask": "stripe-decal-2-mask.png"
+  }
+}

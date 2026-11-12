@@ -90,9 +90,21 @@ class Paint:
         # Preserve the white model's dark glazing, seams, stencils and shading.
         brightness = color.mean(1)
         paintable = np.clip((brightness - 95) / 118, 0, 1)
-        shade = np.clip(brightness / 238, .62, 1.075)
-        color += (self.profile.rgb * shade[:, None] - color) * (self.stripe(z) * paintable)[:, None]
-        return np.column_stack((color.round().clip(0, 255).astype(np.uint8), base[:, 3:]))
+        shade = np.clip(brightness / 238, .62, 1)
+        coverage = self.stripe(z) * paintable
+        weight = shade * coverage
+        color += self.profile.rgb * weight[:, None] - color * coverage[:, None]
+        # The fifth channel tracks how much of the palette color each pixel
+        # receives, including the antialiased edge and existing shading.
+        return np.column_stack((color.round(), base[:, 3], (weight * 255).round())).astype(np.uint8)
+
+
+def save_stripe_texture(output, name, pixels):
+    texture = f"{name}.png"
+    mask = f"{name}-mask.png"
+    png(output / texture, pixels[..., :4])
+    png(output / mask, np.repeat(pixels[..., 4:5], 3, axis=2))
+    return {"baseColor": texture, "stripeMask": mask}
 
 
 def exterior(paint, parts):
@@ -122,13 +134,14 @@ def paint_profile_atlas(paint, parts, output):
     z = np.linspace(-HALF_LENGTH, HALF_LENGTH, 2048)
     y = np.linspace(TOP, BOTTOM, 640)
     opacity = paint.stripe(z)[None, :] * ((y[:, None] <= paint.profile.crown + .08) | (z > 7.0))
-    panel = np.rint(255 + (np.array(paint.profile.rgb) - 255) * opacity[:, :, None]).astype(np.uint8)
+    panel = np.full((*opacity.shape, 5), 255, dtype=np.uint8)
+    panel[..., :3] = np.rint(255 + (np.array(paint.profile.rgb) - 255) * opacity[:, :, None])
+    panel[..., 4] = np.rint(opacity * 255)
     atlas = np.concatenate([panel, panel[:, ::-1]])
     # The wings and stabilizers use a shared blank swatch near the atlas corner.
-    atlas[-22:-6, 12:28] = 255
-    filename = "stripes.png"
-    png(output / filename, atlas)
-    return {f"M{slot}": {"baseColor": filename} for slot in paint.profile.body_slots}
+    atlas[-22:-6, 12:28] = (255, 255, 255, 255, 0)
+    recipe = save_stripe_texture(output, "stripes", atlas)
+    return {f"M{slot}": recipe for slot in paint.profile.body_slots}
 
 
 def clip_at_z(polygon, edge, direction):
@@ -185,13 +198,13 @@ def paint_uv_atlases(paint, shell, archive, text, output, decals):
         base = read_png(base, 4)
         if slot in SHARED_UV_SLOTS.get(paint.airframe, ()):
             full_band = np.full(base.shape[0] * base.shape[1], paint.nose)
-            image = paint.tint(full_band, base.reshape(-1, 4)).reshape(base.shape)
+            image = paint.tint(full_band, base.reshape(-1, 4)).reshape(*base.shape[:2], 5)
             decals.append((image, [band_mesh(mesh, paint, len(decals)) for mesh in matches]))
             continue
-        pixels = bake(slot, base, matches, None, paint=lambda _, p, b, __: paint.tint(p[:, 2], b))
-        filename = f"paint-{slot}.png"
-        png(output / filename, pixels)
-        recipe[f"M{slot}"] = {"baseColor": filename}
+        # Bake and dilate the mask with its color pixels at the UV seams.
+        template = np.pad(base, ((0, 0), (0, 0), (0, 1)))
+        pixels = bake(slot, template, matches, None, paint=lambda _, p, b, __: paint.tint(p[:, 2], b))
+        recipe[f"M{slot}"] = save_stripe_texture(output, f"paint-{slot}", pixels)
     return recipe
 
 
@@ -241,9 +254,11 @@ def side_marks(decals, parts, marks, surface):
 
 def add_belly(decals, paint, parts):
     z = np.linspace(paint.nose, paint.tail, 2048)
-    row = np.rint(255 + paint.stripe(z)[:, None] * (np.array(paint.profile.rgb) - 255)).astype(np.uint8)
-    image = np.full((16, len(z), 4), 255, dtype=np.uint8)
+    opacity = paint.stripe(z)
+    row = np.rint(255 + opacity[:, None] * (np.array(paint.profile.rgb) - 255)).astype(np.uint8)
+    image = np.full((16, len(z), 5), 255, dtype=np.uint8)
     image[..., :3] = row
+    image[..., 4] = np.rint(opacity * 255)
     panels = []
     for mesh in parts:
         if mesh["name"] not in ("Part8", "Part21", "Part22") or mesh["uv"] is None:
@@ -311,10 +326,21 @@ def write_decals(paint, shell, parts, marks, folder, output, decals):
         add_belly(decals, paint, parts)
 
     textures = {}
+    recipe = {}
     for index, (image, _) in enumerate(decals):
         path = folder / f"artwork-{index}.png"
+        if image.shape[2] == 5:
+            recipe[f"M{index}"] = save_stripe_texture(output, f"stripe-decal-{index}", image)
+            # Keep the texture binding and alpha behavior in the USDZ. The
+            # material recipe supplies the actual texture for both map scales.
+            placeholder = np.full((2, 2, 4), 255, dtype=np.uint8)
+            if not np.all(image[..., 3] == 255):
+                placeholder[0, 0, 3] = 0
+            image = placeholder
         png(path, image)
         textures[index] = path.read_bytes()
+    if recipe:
+        (output / "decal-materials.json").write_text(json.dumps(recipe, indent=2) + "\n")
     source = SimpleNamespace(doc=dict(
         materials=[dict(alphaMode="OPAQUE" if np.all(image[..., 3] == 255) else "BLEND",
                         pbrMetallicRoughness=dict(baseColorTexture={"index": index},

@@ -108,20 +108,27 @@ struct AircraftAppearance: Hashable, Sendable {
     let airframe: AircraftModelKind
     // The airframe USDZ supplies the default white paint.
     let liveryID: String?
+    let condorStripeColor: CondorStripeColor?
 
-    init(airframe: AircraftModelKind, liveryID: String? = nil) {
+    init(airframe: AircraftModelKind, liveryID: String? = nil, condorStripeColor: CondorStripeColor? = nil) {
         self.airframe = airframe
         self.liveryID = liveryID
+        self.condorStripeColor = condorStripeColor
     }
 
     var id: String {
         let name = airframe.rawValue.lowercased()
-        return airframe == .genericJet ? name : "\(name)-\(liveryID ?? "white")"
+        let color = condorStripeColor.map { "-\($0.rawValue)" } ?? ""
+        return airframe == .genericJet ? name : "\(name)-\(liveryID ?? "white")\(color)"
     }
 
     func displayName(in catalog: LiveryCatalog = .bundled) -> String {
         guard airframe != .genericJet else { return airframe.displayName }
-        return "\(airframe.displayName) · \(catalog.entry(for: self)?.displayName ?? "White")"
+        let entry = catalog.entry(for: self)
+        let color = condorStripeColor ?? entry?.defaultStripeColor
+        let airline = entry?.displayName ?? "White"
+        let paint = color.map { "\(airline) \($0.displayName)" } ?? airline
+        return "\(airframe.displayName) · \(paint)"
     }
 }
 
@@ -133,6 +140,9 @@ struct LiveryCatalog: Sendable {
         // Relative to Liveries. Textures and decals are relative to this file.
         let materials: String
         let decals: String?
+        // Relative to the directory of the main material recipe.
+        let decalMaterials: String?
+        let defaultStripeColor: CondorStripeColor?
 
         var appearance: AircraftAppearance { .init(airframe: airframe, liveryID: id) }
     }
@@ -191,7 +201,9 @@ struct LiveryCatalog: Sendable {
         self.entriesByAppearance = entriesByAppearance
     }
 
-    func entry(for appearance: AircraftAppearance) -> Entry? { entriesByAppearance[appearance] }
+    func entry(for appearance: AircraftAppearance) -> Entry? {
+        entriesByAppearance[.init(airframe: appearance.airframe, liveryID: appearance.liveryID)]
+    }
 
     func liveAppearance(for flight: Flight) -> AircraftAppearance {
         let airframe = AircraftModelKind(icaoType: flight.aircraftType)
@@ -201,6 +213,12 @@ struct LiveryCatalog: Sendable {
         let registration = flight.registration.uppercased().filter { !$0.isWhitespace && $0 != "-" }
         if let confirmed = Self.liveriesByRegistration[registration], confirmed.airframe == airframe {
             return entry(for: confirmed)?.appearance ?? base
+        }
+        if let (confirmedAirframe, color) = CondorStripeColor.registrations[registration],
+           airframe == confirmedAirframe,
+           let condor = entry(for: .init(airframe: airframe, liveryID: "condor")),
+           let defaultColor = condor.defaultStripeColor {
+            return .init(airframe: airframe, liveryID: condor.id, condorStripeColor: color == defaultColor ? nil : color)
         }
 
         let callsign = flight.callsign.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()

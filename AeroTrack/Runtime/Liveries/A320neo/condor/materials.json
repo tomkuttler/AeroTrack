@@ -1,38 +1,50 @@
 {
   "M66": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M67": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M68": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M69": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M70": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M71": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M72": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M73": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M74": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M75": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M76": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   },
   "M77": {
-    "baseColor": "stripes.png"
+    "baseColor": "stripes.png",
+    "stripeMask": "stripes-mask.png"
   }
 }

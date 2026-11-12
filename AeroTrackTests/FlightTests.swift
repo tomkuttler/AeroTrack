@@ -845,6 +845,97 @@ struct MapLifecycleTests {
 }
 
 struct AircraftAssetTests {
+    @MainActor @Test func condorPaintUsesVerifiedRegistrationsAndKeepsTheAirframeDefault() {
+        let cases: [(registration: String, type: String, expected: CondorStripeColor?, callsign: String)] = [
+            ("D-AICA", "A320", .sea, "CFG12"),
+            ("D-AICT", "A320", .sea, "CFG12"),
+            ("D-ANCK", "A20N", .island, "CFG12"),
+            ("D-AIAA", "A321", .passion, "CFG12"),
+            ("D-ANLA", "A21N", .sunshine, "CFG12"),
+            (" d-anrb ", "A339", .sea, ""),
+            ("D-ANRA", "A339", .island, "CFG12"),
+            ("D-ANRH", "A339", nil, "CFG12"),
+            ("Unknown", "A339", nil, "CFG12"),
+            ("D-ANRB", "A20N", nil, "CFG12"),
+            ("D-AICS", "A320", nil, "CFG12")
+        ]
+        for fixture in cases {
+            let flight = Flight(id: "test", callsign: fixture.callsign, registration: fixture.registration,
+                                aircraftType: fixture.type, position: .frankfurt, altitudeMeters: 1_500,
+                                geometricAltitude: true, speedKnots: 120, track: 0, trueHeading: 0,
+                                roll: nil, trackRate: nil, verticalRate: 0, trueAirspeed: nil,
+                                observedAt: .now, onGround: false)
+            let appearance = LiveryCatalog.bundled.liveAppearance(for: flight)
+            #expect(appearance.liveryID == "condor", "\(fixture.registration)")
+            #expect(appearance.condorStripeColor == fixture.expected, "\(fixture.registration)")
+        }
+    }
+
+    @MainActor @Test func condorRuntimePaintRecolorsAtlasesAndDecalsAtBothTextureScales() throws {
+        func paintedMeshes(in node: SCNNode) -> [SCNGeometry] {
+            var result: [SCNGeometry] = []
+            node.enumerateChildNodes { child, _ in
+                if let geometry = child.geometry,
+                   geometry.materials.contains(where: { $0.diffuse.contents is UIImage }) {
+                    result.append(geometry)
+                }
+            }
+            return result
+        }
+
+        let map = AircraftModelLibrary(textureResolution: .map)
+        let original = AircraftModelLibrary()
+        let widebody = AircraftAppearance(airframe: .a330900neo, liveryID: "condor", condorStripeColor: .sea)
+        let mapNode = map.makeNode(for: widebody)
+        let mapBody = try #require(paintedMeshes(in: mapNode).first)
+        let mapPaint = try #require((mapBody.firstMaterial?.diffuse.contents as? UIImage)?.cgImage)
+        let fullBody = try #require(paintedMeshes(in: original.makeNode(for: widebody)).first)
+        let fullPaint = try #require((fullBody.firstMaterial?.diffuse.contents as? UIImage)?.cgImage)
+        #expect(mapPaint.width == 1024)
+        #expect(fullPaint.width == 2048)
+        #expect(paintedMeshes(in: map.makeNode(for: widebody)).first === mapBody)
+        #expect(widebody.displayName() == "A330-900neo · Condor Sea")
+
+        let data = try #require(mapPaint.dataProvider?.data)
+        let pixels = try #require(CFDataGetBytePtr(data))
+        var seaPixels = 0
+        var whitePixels = 0
+        for offset in stride(from: 0, to: CFDataGetLength(data), by: 4) {
+            let red = Int(pixels[offset])
+            let green = Int(pixels[offset + 1])
+            let blue = Int(pixels[offset + 2])
+            if red < 85 && green > 100 && blue > 150 { seaPixels += 1 }
+            if red > 200 && abs(red - green) < 10 && abs(red - blue) < 10 { whitePixels += 1 }
+        }
+        #expect(seaPixels > 1_000)
+        #expect(whitePixels > 1_000)
+
+        let narrowbodies: [(AircraftModelKind, CondorStripeColor, Int)] = [
+            (.a320200, .sea, 0), (.a320neo, .island, 1),
+            (.a321, .passion, 3), (.a321neo, .sunshine, 1)
+        ]
+        for (airframe, color, stripeDecals) in narrowbodies {
+            let appearance = AircraftAppearance(airframe: airframe, liveryID: "condor", condorStripeColor: color)
+            let node = map.makeNode(for: appearance)
+            #expect(!paintedMeshes(in: node).isEmpty)
+            let decals = try #require(node.childNodes.last)
+            #expect(paintedMeshes(in: decals).count >= stripeDecals)
+        }
+
+        let scene = SCNScene()
+        let camera = SCNNode()
+        camera.camera = SCNCamera()
+        camera.position = SCNVector3(70, 32, -48)
+        camera.look(at: SCNVector3Zero)
+        scene.rootNode.addChildNode(camera)
+        scene.rootNode.addChildNode(mapNode)
+        let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+        renderer.autoenablesDefaultLighting = true
+        renderer.scene = scene
+        renderer.pointOfView = camera
+        #expect(renderer.snapshot(atTime: 0, with: CGSize(width: 360, height: 240), antialiasingMode: .none).cgImage != nil)
+    }
+
     @MainActor @Test func mapAircraftUseReducedAirframeAndLiveryTextures() throws {
         let map = AircraftModelLibrary(textureResolution: .map)
         let original = AircraftModelLibrary()

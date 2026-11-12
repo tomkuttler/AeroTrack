@@ -1,5 +1,8 @@
 import Foundation
+import CoreGraphics
+import ImageIO
 import SceneKit
+import UIKit
 import os
 
 /// Flight nodes clone cached templates and share their geometry and materials.
@@ -33,7 +36,7 @@ final class AircraftModelLibrary {
         let airframe = airframeTemplate(for: appearance.airframe)
         guard airframe !== genericJet, let entry = catalog.entry(for: appearance) else { return airframe }
         if let cached = liveryTemplates[appearance] { return cached }
-        let painted = loadLivery(entry, for: airframe)
+        let painted = loadLivery(entry, for: airframe, stripeColor: appearance.condorStripeColor)
         liveryTemplates[appearance] = painted
         return painted
     }
@@ -56,35 +59,64 @@ final class AircraftModelLibrary {
 
     private struct MaterialOverride: Decodable {
         let baseColor: String?
+        let stripeMask: String?
         var baseColorLinearP3: [CGFloat]?
         var roughness: Double?
         var metalness: Double?
         var emissionUsesBaseColor: Bool?
     }
 
-    private func loadLivery(_ entry: LiveryCatalog.Entry, for airframe: SCNNode) -> SCNNode {
+    private func loadLivery(_ entry: LiveryCatalog.Entry, for airframe: SCNNode,
+                            stripeColor: CondorStripeColor?) -> SCNNode {
+        let delta: (Int, Int, Int)?
+        if let source = entry.defaultStripeColor?.rgb, let target = stripeColor?.rgb {
+            delta = (target.0 - source.0, target.1 - source.1, target.2 - source.2)
+        } else {
+            delta = nil
+        }
         do {
             let path = entry.materials as NSString
             let subdirectory = path.deletingLastPathComponent
             let folder = subdirectory.isEmpty ? "Liveries" : "Liveries/\(subdirectory)"
-            let recipe = try liveryResource(path.lastPathComponent, in: folder)
-            let overrides = try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: recipe))
-            let painted = try applyingLivery(overrides, in: folder, to: airframe)
+            let overrides = try materialRecipe(path.lastPathComponent, in: folder)
+            let painted = try applyingLivery(overrides, in: folder, to: airframe, stripeDelta: delta)
             if let decals = entry.decals {
                 let url = try liveryResource(decals, in: folder)
-                painted.addChildNode(try Self.loadScene(at: url))
+                let decalNode = try Self.loadScene(at: url)
+                if let recipe = entry.decalMaterials {
+                    let decalOverrides = try materialRecipe(recipe, in: folder)
+                    painted.addChildNode(try applyingLivery(decalOverrides, in: folder, to: decalNode, stripeDelta: delta))
+                } else {
+                    painted.addChildNode(decalNode)
+                }
             }
             return painted
         } catch {
             Logger(subsystem: "com.tomkuttler.AeroTrack", category: "AircraftAssets")
-                .error("\(entry.appearance.id) paint unavailable; using base paint: \(error.localizedDescription)")
-            return airframe
+                .error("\(entry.appearance.id) paint unavailable: \(error.localizedDescription)")
+            return stripeColor == nil ? airframe : template(for: entry.appearance)
         }
     }
 
-    private func applyingLivery(_ overrides: [String: MaterialOverride], in folder: String, to airframe: SCNNode) throws -> SCNNode {
+    private func materialRecipe(_ filename: String, in folder: String) throws -> [String: MaterialOverride] {
+        let url = try liveryResource(filename, in: folder)
+        return try JSONDecoder().decode([String: MaterialOverride].self, from: Data(contentsOf: url))
+    }
+
+    private func applyingLivery(_ overrides: [String: MaterialOverride], in folder: String, to airframe: SCNNode,
+                                stripeDelta: (Int, Int, Int)?) throws -> SCNNode {
+        var recolored: [[URL]: UIImage] = [:]
         let baseColors = try overrides.compactMapValues { material -> Any? in
-            if let texture = material.baseColor { return try liveryResource(texture, in: folder) }
+            if let texture = material.baseColor {
+                let url = try liveryResource(texture, in: folder)
+                guard let stripeDelta, let mask = material.stripeMask else { return url }
+                let maskURL = try liveryResource(mask, in: folder)
+                let key = [url, maskURL]
+                if let cached = recolored[key] { return cached }
+                let painted = try UIImage(cgImage: Self.recoloredTexture(url, mask: maskURL, delta: stripeDelta))
+                recolored[key] = painted
+                return painted
+            }
             guard let components = material.baseColorLinearP3 else { return nil }
             guard components.count == 3, let space = CGColorSpace(name: CGColorSpace.linearDisplayP3),
                   let color = CGColor(colorSpace: space, components: components + [1]) else {
@@ -113,6 +145,56 @@ final class AircraftModelLibrary {
         }
         if let name = unmatched.sorted().first { throw AssetError.missingMaterial(name) }
         return painted
+    }
+
+    private static let rgba = CGBitmapInfo.byteOrder32Big.union(
+        CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+    )
+
+    private static func recoloredTexture(_ textureURL: URL, mask maskURL: URL,
+                                         delta: (Int, Int, Int)) throws -> CGImage {
+        guard let texture = decodeImage(textureURL),
+              let mask = decodeImage(maskURL), texture.width == mask.width, texture.height == mask.height,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let colorContext = rasterize(texture, in: space),
+              let maskContext = rasterize(mask, in: space),
+              let pixels = colorContext.data?.assumingMemoryBound(to: UInt8.self),
+              let weights = maskContext.data?.assumingMemoryBound(to: UInt8.self) else {
+            throw AssetError.invalidStripeMask(maskURL.lastPathComponent)
+        }
+        let byteCount = texture.width * texture.height * 4
+        let adjustments = (0 ... 255).map { weight in
+            let fraction = Double(weight) / 255
+            return (Int((Double(delta.0) * fraction).rounded()),
+                    Int((Double(delta.1) * fraction).rounded()),
+                    Int((Double(delta.2) * fraction).rounded()))
+        }
+        for offset in stride(from: 0, to: byteCount, by: 4) where weights[offset] != 0 {
+            let alpha = Int(pixels[offset + 3])
+            let change = adjustments[(Int(weights[offset]) * alpha + 127) / 255]
+            pixels[offset] = UInt8(clamping: min(alpha, Int(pixels[offset]) + change.0))
+            pixels[offset + 1] = UInt8(clamping: min(alpha, Int(pixels[offset + 1]) + change.1))
+            pixels[offset + 2] = UInt8(clamping: min(alpha, Int(pixels[offset + 2]) + change.2))
+        }
+        guard let recolored = colorContext.makeImage() else {
+            throw AssetError.invalidStripeMask(maskURL.lastPathComponent)
+        }
+        return recolored
+    }
+
+    private static func decodeImage(_ url: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
+    private static func rasterize(_ image: CGImage, in space: CGColorSpace) -> CGContext? {
+        guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: image.width * 4, space: space, bitmapInfo: rgba.rawValue) else {
+            return nil
+        }
+        context.setBlendMode(.copy)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context
     }
 
     private static func useBaseColorForEmission(on material: SCNMaterial) {
@@ -175,12 +257,14 @@ final class AircraftModelLibrary {
         case missingGeometry
         case missingMaterial(String)
         case invalidBaseColor
+        case invalidStripeMask(String)
         var errorDescription: String? {
             switch self {
             case .missingFile(let filename): "Missing \(filename)"
             case .missingGeometry: "The aircraft asset has no mesh geometry"
             case .missingMaterial(let name): "The aircraft asset has no \(name) material"
             case .invalidBaseColor: "The livery's solid color must contain three linear Display P3 components"
+            case .invalidStripeMask(let filename): "Invalid Condor stripe mask \(filename)"
             }
         }
     }

@@ -1,20 +1,26 @@
 {
   "M0": {
-    "baseColor": "paint-0.png"
+    "baseColor": "paint-0.png",
+    "stripeMask": "paint-0-mask.png"
   },
   "M1": {
-    "baseColor": "paint-1.png"
+    "baseColor": "paint-1.png",
+    "stripeMask": "paint-1-mask.png"
   },
   "M2": {
-    "baseColor": "paint-2.png"
+    "baseColor": "paint-2.png",
+    "stripeMask": "paint-2-mask.png"
   },
   "M3": {
-    "baseColor": "paint-3.png"
+    "baseColor": "paint-3.png",
+    "stripeMask": "paint-3-mask.png"
   },
   "M13": {
-    "baseColor": "paint-13.png"
+    "baseColor": "paint-13.png",
+    "stripeMask": "paint-13-mask.png"
   },
   "M15": {
-    "baseColor": "paint-15.png"
+    "baseColor": "paint-15.png",
+    "stripeMask": "paint-15-mask.png"
   }
 }

@@ -15,13 +15,12 @@ if !arguments.contains("--keep-materials") {
         if let geometry = node.geometry { geometry.materials = [paint] }
     }
 }
-// Apply the same external material recipes used by the app's model library.
-if let option = arguments.firstIndex(of: "--livery"), option + 1 < arguments.count {
-    let folder = URL(fileURLWithPath: arguments[option + 1], isDirectory: true)
-    let data = try Data(contentsOf: folder.appendingPathComponent("materials.json"))
+// Apply the default colors in the same external material recipes as the app.
+func applyRecipe(_ filename: String, in folder: URL, to root: SCNNode) throws {
+    let data = try Data(contentsOf: folder.appendingPathComponent(filename))
     let recipe = try JSONSerialization.jsonObject(with: data) as! [String: [String: Any]]
     var unmatched = Set(recipe.keys)
-    scene.rootNode.enumerateChildNodes { node, _ in
+    root.enumerateChildNodes { node, _ in
         for material in node.geometry?.materials ?? [] {
             guard let name = material.name, let properties = recipe[name] else { continue }
             if let filename = properties["baseColor"] as? String {
@@ -44,9 +43,16 @@ if let option = arguments.firstIndex(of: "--livery"), option + 1 < arguments.cou
         }
     }
     precondition(unmatched.isEmpty, "Unmatched paint slots: \(unmatched)")
+}
+if let option = arguments.firstIndex(of: "--livery"), option + 1 < arguments.count {
+    let folder = URL(fileURLWithPath: arguments[option + 1], isDirectory: true)
+    try applyRecipe("materials.json", in: folder, to: scene.rootNode)
     let decals = folder.appendingPathComponent("decals.usdz")
     if FileManager.default.fileExists(atPath: decals.path) {
         let overlay = try SCNScene(url: decals, options: nil)
+        if FileManager.default.fileExists(atPath: folder.appendingPathComponent("decal-materials.json").path) {
+            try applyRecipe("decal-materials.json", in: folder, to: overlay.rootNode)
+        }
         for child in Array(overlay.rootNode.childNodes) { scene.rootNode.addChildNode(child) }
     }
 }

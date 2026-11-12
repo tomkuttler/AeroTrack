@@ -403,9 +403,26 @@ python3 Scripts/paint_condor.py
 
 Pass an airframe ID to rebuild one paint. The script uses the bundled white
 USDZs and `rsvg-convert` for the bundled vector artwork. Run
-`--demo --a330-900neo-condor` to focus the Beach livery. Live `CFG`
-flights use the Condor paint where the aircraft type has a catalog entry.
-[FAA operator designators](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+`--demo --a330-900neo-condor` to focus the reference Beach livery.
+
+Each airframe has one catalog entry. The painter exports a stripe mask next
+to each recolorable albedo texture. Its value combines stripe coverage and
+local shading. `decal-materials.json` supplies the same albedo and mask
+pairs for belly and split-shell geometry in `decals.usdz`. The app uses
+these masks to apply the difference between the reference and selected
+colors, then caches the resulting aircraft template by airframe and color.
+
+Live aircraft with a verified Condor registration use the corresponding
+standard color even when the callsign is missing. Other `CFG` flights use the
+reference color for their supported aircraft type, including special paints
+such as FlyPink and Eintracht Frankfurt. [Condor fleet color table](https://www.condor.com/de/blog/condor-streifen-unser-ikonisches-design-und-seine-geschichte/), [FAA operator designators](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+
+The registration table also includes later deliveries documented in flight
+and in delivery photographs. [A320neo fleet photos](https://www.planespottr.de/aircraft/airbus-a320neo), [A320neo and A321neo delivery records](https://xfw-spotter.blogspot.com/search/label/Condor), [D-ANCT](https://xfw-spotter.blogspot.com/search?q=DANCT), [D-ANCU](https://groups.io/g/IRLSpotters/topics?after=1794818722368613287&index=119863217&page=2), [D-ANLI](https://www.jetphotos.com/photo/12210892), [D-AIAH](https://www.jetphotos.com/photo/12261848), [D-ANRR](https://www.flickr.com/photos/tags/anrr/)
+
+The newer Match the Stripes list includes D-AICT in Sea. The older page
+lists D-ANRH in both Island and Beach. Beach agrees with Condor’s delivery
+announcement and subsequent photos of the aircraft. [Newer registration list](https://www.condor.com/de-de/entdecken/aktionen-specials/match-the-stripes/), [Older registration list](https://www.condor.com/de/entdecken/specials/match-the-stripes.jsp), [D-AICT photo](https://www.airhistory.net/photo/837383/D-AICT), [D-ANRH delivery announcement](https://condor-newsroom.condor.com/en/de/news-article/second-condor-a330neo-lands-in-frankfurt/), [D-ANRH photo](https://www.flickr.com/photos/igor_santorsula/55551869662/in/album-72177720335824270)
 
 ### Discover Airlines
 

@@ -1,5 +1,6 @@
 {
   "M0": {
-    "baseColor": "paint-0.png"
+    "baseColor": "paint-0.png",
+    "stripeMask": "paint-0-mask.png"
   }
 }
