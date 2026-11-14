@@ -476,6 +476,25 @@ artwork. Live `SXS` callsigns use the paint for the reported airframe. Use
 `--demo --b737-800-sunexpress` or `--demo --b737-max-8-sunexpress` to preview
 either aircraft. [IATA operator designators](https://www.iata.org/en/about/members/airline-list/sunexpress/407/)
 
+### Wizz Air
+
+The `A320-200`, `A320neo`, `A321`, and `A321neo` paints follow the
+four photographs in `AssetSources/Airlines/WizzAir/`. They include the
+outlined Wizz logo, diagonal magenta and blue fields, nacelle titles,
+wingtip paint, and Hungarian flags. The generic paints omit individual
+registrations. The A321 paint fits the short wingtip fences on the bundled
+model. The supplied photos credit Donato Bolelli, Raoul Andries,
+Rafał Kukowski, and Jost Gruchel, respectively. [Wizz Air logo artwork](https://commons.wikimedia.org/wiki/File:Wizz_Air_logo_2015.svg)
+
+```sh
+python3 Scripts/paint_wizz_air.py
+```
+
+The script uses the bundled white USDZs and `rsvg-convert` for the vector
+artwork. It uses surface decals where the wing and fuselage share texture
+coordinates. The catalog matches live Wizz Air Hungary `WZZ` callsigns and
+supports preview flags such as `--demo --a321neo-wizz-air`. [Wizz Air Hungary operator code](https://www.iata.org/en/iata-repository/publications/economic-reports/one-size-does-not-fit-all---airline-business-models/#page=22)
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.
