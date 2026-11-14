@@ -152,6 +152,7 @@ struct LiveryCatalog: Sendable {
     private static let liveriesByCallsignPrefix = [
         "AUA": "austrian", "BEL": "brussels-airlines", "CFG": "condor", "DLA": "air-dolomiti",
         "DLH": "lufthansa", "EDW": "edelweiss", "EWG": "eurowings", "EWL": "eurowings",
+        "EJU": "easyjet", "EZS": "easyjet", "EZY": "easyjet",
         "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
         "OCN": "discover", "RYR": "ryanair", "SWR": "swiss", "SXS": "sunexpress",
         "WZZ": "wizz-air"

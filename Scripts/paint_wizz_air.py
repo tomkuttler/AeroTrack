@@ -105,7 +105,7 @@ def tinted(base, ink, coverage):
     opacity = np.clip((brightness - 95) / 118, 0, 1) * coverage
     shade = np.clip(brightness / 238, .62, 1.08)
     rgb = base[:, :3] * (1 - opacity[:, None]) + ink * (shade * opacity)[:, None]
-    return np.column_stack((rgb.round(), base[:, 3:])).astype(np.uint8)
+    return np.column_stack((rgb.clip(0, 255).round(), base[:, 3:])).astype(np.uint8)
 
 
 def body_paint(profile, points, base):
@@ -242,7 +242,7 @@ def front_to_back_decal(decals, parts, panel, bounds, select):
     return append_decal(decals, parts, panel, uv, select)
 
 
-def engine_decals(decals, parts, spec, website):
+def engine_decals(decals, parts, spec, website=None, *, color=PINK):
     engine = [mesh for mesh in parts if mesh["name"] == spec.mesh]
     # One A320neo cowl section has inward normals in the donor. Offset the
     # painted surface toward the outside of the nacelle on both sections.
@@ -252,7 +252,7 @@ def engine_decals(decals, parts, spec, website):
     z, y = np.meshgrid(np.linspace(left, right, 512), np.linspace(-top, -bottom, 384))
     coverage = np.minimum(edge(z - spec.front), edge(spec.back - z))
     bounds = (left, top, right, bottom)
-    paint = rgba(np.rint(coverage * 255).astype(np.uint8), PINK)
+    paint = rgba(np.rint(coverage * 255).astype(np.uint8), color)
 
     def cowl(_, points, normals):
         x, y, _ = points.mean(1).T
@@ -265,6 +265,8 @@ def engine_decals(decals, parts, spec, website):
 
     if not front_to_back_decal(decals, engine, paint, bounds, cowl):
         raise ValueError(f"No nacelle faces on {spec.mesh}")
+    if website is None:
+        return
 
     def outside(mesh, points, normals, side):
         return cowl(mesh, points, normals) & (points[:, :, 0].mean(1) * side > spec.axis_x + .48)
@@ -275,9 +277,9 @@ def engine_decals(decals, parts, spec, website):
     side_marks(decals, offset, [title], outside)
 
 
-def tip_decals(decals, parts, profile):
+def tip_decals(decals, parts, profile, *, color=PINK):
     tip_names = ("Part17", "Part20") if profile.tip_part == "Part20" else (profile.tip_part,)
-    image = rgba(np.full((16, 16), 255, dtype=np.uint8), PINK)
+    image = rgba(np.full((16, 16), 255, dtype=np.uint8), color)
     for mesh in parts:
         if mesh["name"] not in tip_names:
             continue

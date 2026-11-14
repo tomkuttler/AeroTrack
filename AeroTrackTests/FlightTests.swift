@@ -1088,6 +1088,11 @@ struct AircraftAssetTests {
             ("WZZ4A", "Unknown", "A321", "wizz-air"),
             ("WZZ4A", "Unknown", "A21N", "wizz-air"),
             ("WZZ4A", "Unknown", "A319", nil),
+            ("EZY4A", "Unknown", "A319", "easyjet"),
+            ("EJU4A", "Unknown", "A320", "easyjet"),
+            ("EZS4A", "Unknown", "A20N", "easyjet"),
+            ("EZY4A", "Unknown", "A21N", "easyjet"),
+            ("EJU4A", "Unknown", "A321", nil),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
             ("EDW5B", "HB-IFB", "A359", "swiss"),
@@ -1160,6 +1165,10 @@ struct AircraftAssetTests {
         for airframe: AircraftModelKind in [.a320200, .a320neo, .a321, .a321neo] {
             #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(airframe.rawValue.lowercased())-wizz-air"])
                     == AircraftAppearance(airframe: airframe, liveryID: "wizz-air"))
+        }
+        for airframe: AircraftModelKind in [.a319100, .a320200, .a320neo, .a321neo] {
+            #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(airframe.rawValue.lowercased())-easyjet"])
+                    == AircraftAppearance(airframe: airframe, liveryID: "easyjet"))
         }
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-900neo-condor"])
                 == AircraftAppearance(airframe: .a330900neo, liveryID: "condor"))
@@ -1550,6 +1559,14 @@ struct AircraftAssetTests {
         for (airframe, slot, atlas) in wizzAirAtlases {
             try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/wizz-air", fileName: atlas,
                       materialName: slot, liveryID: "wizz-air")
+        }
+        let easyJetAtlases: [(AircraftModelKind, String, String)] = [
+            (.a319100, "M0", "paint-0"), (.a320200, "M0", "paint-0"),
+            (.a320neo, "M68", "basecolor"), (.a321neo, "M14", "paint-14")
+        ]
+        for (airframe, slot, atlas) in easyJetAtlases {
+            try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/easyjet", fileName: atlas,
+                      materialName: slot, liveryID: "easyjet")
         }
         let swissAtlases: [(AircraftModelKind, String, String, String)] = [
             (.a220100, "M1", "basecolor", "png"),

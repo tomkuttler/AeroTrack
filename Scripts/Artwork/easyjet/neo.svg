@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 270 124">
+  <defs>
+    <path id="blade" d="M7 1C13-13 25-23 42-25L46-14C26-14 15-6 7 3Z"/>
+  </defs>
+  <g fill="none" stroke="#667580" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 114V26l77 88V21M161 21h-54v93h59m-59-47h52"/>
+    <path d="M176 88a50 50 0 1 0-5-49"/>
+  </g>
+  <g fill="#667580" transform="translate(217 65)">
+    <use xlink:href="#blade"/><use xlink:href="#blade" transform="rotate(24)"/>
+    <use xlink:href="#blade" transform="rotate(48)"/><use xlink:href="#blade" transform="rotate(72)"/>
+    <use xlink:href="#blade" transform="rotate(96)"/><use xlink:href="#blade" transform="rotate(120)"/>
+    <use xlink:href="#blade" transform="rotate(144)"/><use xlink:href="#blade" transform="rotate(168)"/>
+    <use xlink:href="#blade" transform="rotate(192)"/><use xlink:href="#blade" transform="rotate(216)"/>
+    <use xlink:href="#blade" transform="rotate(240)"/><use xlink:href="#blade" transform="rotate(264)"/>
+    <use xlink:href="#blade" transform="rotate(288)"/><use xlink:href="#blade" transform="rotate(312)"/>
+    <use xlink:href="#blade" transform="rotate(336)"/>
+    <circle r="8"/><path d="M4 0a4 4 0 1 1-4-4" fill="none" stroke="#dde2e4" stroke-width="1.3"/>
+  </g>
+  <text x="0" y="0" fill="#667580" font-family="Arial, sans-serif" font-size="24"
+        transform="translate(28 34) rotate(47)">TYPE</text>
+</svg>

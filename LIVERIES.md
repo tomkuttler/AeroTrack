@@ -495,6 +495,24 @@ artwork. It uses surface decals where the wing and fuselage share texture
 coordinates. The catalog matches live Wizz Air Hungary `WZZ` callsigns and
 supports preview flags such as `--demo --a321neo-wizz-air`. [Wizz Air Hungary operator code](https://www.iata.org/en/iata-repository/publications/economic-reports/one-size-does-not-fit-all---airline-business-models/#page=22)
 
+### easyJet
+
+The `A319-100`, `A320-200`, `A320neo`, and `A321neo` paints follow the
+four photos in `AssetSources/Airlines/EasyJet/`. The orange ribbon wraps
+from the crown toward the belly, and the orange fin carries the angled
+white wordmark. Both neo aircraft carry their grey NEO markings with
+type-specific numerals. The generic paints omit individual registrations
+and operator-specific flags. The A320-200 paint fits the short wingtip
+fences on the bundled model. [easyJet logo artwork](https://commons.wikimedia.org/wiki/File:EasyJet_logo.svg), [Airbus A320neo launch livery](https://www.airbus.com/en/newsroom/press-releases/2017-06-easyjet-receives-first-of-130-a320neo-aircraft)
+
+```sh
+python3 Scripts/paint_easyjet.py
+```
+
+The script uses the bundled white USDZs and `rsvg-convert` for the vector
+artwork. The catalog matches live `EJU`, `EZS`, and `EZY` callsigns and
+supports preview flags such as `--demo --a321neo-easyjet`. [FAA operator designators](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.
