@@ -40,7 +40,7 @@ struct AboutAeroTrack: View {
                     Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
                 }
                 Section("737-900 model credits") {
-                    Text("AeroTrack converted the supplied Boeing 737-800 to a static meter-scale USDZ with optimized textures and geometry.")
+                    Text("AeroTrack repainted the supplied Boeing 737-900, added blended winglets, and converted it to meter-scale USDZ.")
                 }
                 Section("737 MAX 8 model credits") {
                     Text("Boeing 737 MAX 8 by Dlourine, licensed under Creative Commons Attribution 4.0. AeroTrack removed detached parts, simplified the mesh and converted it to meter-scale USDZ.")

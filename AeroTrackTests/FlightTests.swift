@@ -1326,7 +1326,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a350900, liveryID: "swiss"), "A359", 66.80, 61_982),
             (.init(airframe: .b737800), "B738", 39.50, 27_870),
             (.init(airframe: .b737800, liveryID: "ryanair"), "B738", 39.50, 27_870),
-            (.init(airframe: .b737900), "B739", 42.11, 4_714),
+            (.init(airframe: .b737900), "B739", 42.11, 5_462),
             (.init(airframe: .b737Max8), "B38M", 39.50, 55_199),
             (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
             (.init(airframe: .b7378200), "B38M", 39.50, 144_405),
@@ -1378,7 +1378,7 @@ struct AircraftAssetTests {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.80) < 0.05)
             }
             if appearance.airframe == .b737900 {
-                #expect(abs(bounds.max.x - bounds.min.x - 34.32) < 0.05)
+                #expect(abs(bounds.max.x - bounds.min.x - 35.80) < 0.05)
             }
             if appearance.airframe == .b7378200 {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.90) < 0.05)
