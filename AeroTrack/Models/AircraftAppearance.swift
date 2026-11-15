@@ -154,7 +154,7 @@ struct LiveryCatalog: Sendable {
         "DLH": "lufthansa", "EDW": "edelweiss", "EWG": "eurowings", "EWL": "eurowings",
         "EJU": "easyjet", "EZS": "easyjet", "EZY": "easyjet",
         "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
-        "OCN": "discover", "RYR": "ryanair", "SWR": "swiss", "SXS": "sunexpress",
+        "OCN": "discover", "PGT": "pegasus-airlines", "RYR": "ryanair", "SWR": "swiss", "SXS": "sunexpress",
         "WZZ": "wizz-air"
     ]
 

@@ -513,6 +513,26 @@ The script uses the bundled white USDZs and `rsvg-convert` for the vector
 artwork. The catalog matches live `EJU`, `EZS`, and `EZY` callsigns and
 supports preview flags such as `--demo --a321neo-easyjet`. [FAA operator designators](https://www.faa.gov/air_traffic/publications/atpubs/cnt_html/chap3_section_3.html)
 
+### Pegasus Airlines
+
+The `A320-200`, `A320neo`, `A321neo`, and `B737-800` paints follow the
+four photos in `AssetSources/Airlines/PegasusAirlines/`. The A320-200
+reproduces the white-tail reference, and the other three carry the yellow
+fin and winglets, Turkish flags, and red door outlines. The generic paints
+omit individual registrations. The fuselage wordmark comes from the
+airline's 2Q24 investor presentation, and the winglet emblem follows the
+supplied A320neo photograph. The 737 uses surface decals for the fin and
+fuselage markings where the donor atlas shares pixels with other parts.
+[Pegasus investor presentation](https://www.pegasusinvestorrelations.com/medium/image/2024-q2-investor-presentation_1447/view.aspx#page=1), [Pegasus tail wordmark](https://commons.wikimedia.org/wiki/File:Pegasus_Airlines_logo.svg)
+
+```sh
+python3 Scripts/paint_pegasus_airlines.py
+```
+
+The script uses the bundled white USDZs and `rsvg-convert` for the vector
+artwork. The catalog matches live `PGT` callsigns and supports preview
+flags such as `--demo --b737-800-pegasus-airlines`. [IATA operator designator](https://www.iata.org/en/about/members/airline-list/pegasus-airlines/378/)
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

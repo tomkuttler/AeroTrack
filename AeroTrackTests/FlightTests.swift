@@ -1093,6 +1093,11 @@ struct AircraftAssetTests {
             ("EZS4A", "Unknown", "A20N", "easyjet"),
             ("EZY4A", "Unknown", "A21N", "easyjet"),
             ("EJU4A", "Unknown", "A321", nil),
+            ("PGT4A", "Unknown", "A320", "pegasus-airlines"),
+            ("PGT4A", "Unknown", "A20N", "pegasus-airlines"),
+            ("PGT4A", "Unknown", "A21N", "pegasus-airlines"),
+            ("PGT4A", "Unknown", "B738", "pegasus-airlines"),
+            ("PGT4A", "Unknown", "B38M", nil),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
             ("EDW5B", "HB-IFB", "A359", "swiss"),
@@ -1169,6 +1174,10 @@ struct AircraftAssetTests {
         for airframe: AircraftModelKind in [.a319100, .a320200, .a320neo, .a321neo] {
             #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(airframe.rawValue.lowercased())-easyjet"])
                     == AircraftAppearance(airframe: airframe, liveryID: "easyjet"))
+        }
+        for airframe: AircraftModelKind in [.a320200, .a320neo, .a321neo, .b737800] {
+            #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(airframe.rawValue.lowercased())-pegasus-airlines"])
+                    == AircraftAppearance(airframe: airframe, liveryID: "pegasus-airlines"))
         }
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--a330-900neo-condor"])
                 == AircraftAppearance(airframe: .a330900neo, liveryID: "condor"))
@@ -1567,6 +1576,14 @@ struct AircraftAssetTests {
         for (airframe, slot, atlas) in easyJetAtlases {
             try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/easyjet", fileName: atlas,
                       materialName: slot, liveryID: "easyjet")
+        }
+        let pegasusAtlases: [(AircraftModelKind, String, String, String)] = [
+            (.a320200, "M0", "paint-0", "png"), (.a320neo, "M68", "basecolor", "png"),
+            (.a321neo, "M18", "paint-18", "png"), (.b737800, "M0", "basecolor", "jpg")
+        ]
+        for (airframe, slot, atlas, ext) in pegasusAtlases {
+            try check(airframe: airframe, folder: "Liveries/\(airframe.rawValue)/pegasus-airlines",
+                      fileName: atlas, fileExtension: ext, materialName: slot, liveryID: "pegasus-airlines")
         }
         let swissAtlases: [(AircraftModelKind, String, String, String)] = [
             (.a220100, "M1", "basecolor", "png"),

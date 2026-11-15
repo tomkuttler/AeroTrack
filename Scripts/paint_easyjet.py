@@ -207,11 +207,10 @@ def paint_atlases(airframe, profile, skin, archive, text, marks, decals, output)
     return recipe
 
 
-def tail_title(decals, skin, profile, wordmark):
+def tail_title(decals, skin, profile, wordmark, *, width=5.80, slope=53):
     cy = 5.05
     leading, trailing = chord(skin, cy, lambda x: abs(x) < .8, profile.length * .25)
     cz = leading + .45 * (trailing - leading)
-    width = 5.80
     height = width * wordmark.shape[0] / wordmark.shape[1]
     # The rising baseline follows the leading edge. Rotate the opposite way
     # on the starboard side so easyJet reads left to right on both fins.
@@ -220,7 +219,7 @@ def tail_title(decals, skin, profile, wordmark):
     width *= image.shape[1] / wordmark.shape[1]
     height *= image.shape[0] / wordmark.shape[0]
     for side in (-1, 1):
-        angle = np.deg2rad(53 * side)
+        angle = np.deg2rad(slope * side)
         sine, cosine = np.sin(angle), np.cos(angle)
 
         def uv(points):
@@ -234,7 +233,7 @@ def tail_title(decals, skin, profile, wordmark):
             return (x * side > .008) & (y > 2.45) & (z > profile.length * .25) & (normals[:, :, 0].mean(1) * side > .20)
 
         if not append_decal(decals, skin, image, uv, visible):
-            raise ValueError(f"No easyJet tail title faces on side {side}")
+            raise ValueError(f"No tail title faces on side {side}")
 
 
 def belly_decals(decals, airframe, profile, parts, skin):

@@ -32,20 +32,24 @@ ORANGE = np.array([243, 93, 33])
 WHITE = np.array([231, 231, 231])
 
 
-def artwork():
-    filename = ROOT / "Scripts/Artwork/sunexpress/sunexpress.svg"
-    logo = read_png(subprocess.check_output(["rsvg-convert", "-w", "1200", str(filename)]), 4)
+def turkish_flag():
     flag = b'''<svg xmlns="http://www.w3.org/2000/svg" width="180" height="120" viewBox="0 0 180 120">
       <path fill="#e30a17" d="M0 0h180v120H0z"/>
       <circle cx="60" cy="60" r="30" fill="#fff"/><circle cx="67.5" cy="60" r="24" fill="#e30a17"/>
       <path fill="#fff" d="m95 60 11.4-3.7v-11.5l7.2 9.2 11.3-3.4-6.9 9.4 6.9 9.4
                           -11.3-3.4-7.2 9.2v-11.5z"/>
     </svg>'''
+    return read_png(subprocess.check_output(["rsvg-convert"], input=flag), 4)
+
+
+def artwork():
+    filename = ROOT / "Scripts/Artwork/sunexpress/sunexpress.svg"
+    logo = read_png(subprocess.check_output(["rsvg-convert", "-w", "1200", str(filename)]), 4)
     return {
         "title": logo[66:245, 395:1198],
         "badge": logo[3:271, 3:271],
         "rays": logo[3:132, 3:271],
-        "flag": read_png(subprocess.check_output(["rsvg-convert"], input=flag), 4),
+        "flag": turkish_flag(),
         "website": rgba(lettering("sunexpress.com", True), (255, 255, 255)),
     }
 
