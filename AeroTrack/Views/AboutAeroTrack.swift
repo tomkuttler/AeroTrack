@@ -39,6 +39,9 @@ struct AboutAeroTrack: View {
                     Text("AeroTrack authored the A220-300, A320neo and A319-100 Lufthansa City paints from user-supplied side-profile references. Airline marks remain the property of their owners. The crane and Lufthansa title reuse the project's existing artwork; the alliance badge comes from the supplied A321 texture.")
                     Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
                 }
+                Section("737-900 model credits") {
+                    Text("AeroTrack converted the supplied Boeing 737-800 to a static meter-scale USDZ with optimized textures and geometry.")
+                }
                 Section("737 MAX 8 model credits") {
                     Text("Boeing 737 MAX 8 by Dlourine, licensed under Creative Commons Attribution 4.0. AeroTrack removed detached parts, simplified the mesh and converted it to meter-scale USDZ.")
                     Link("737 MAX 8 source", destination: URL(string: "https://sketchfab.com/3d-models/boeing-737-max-8-380d0315b8774117a3b1820f4857e00e")!)

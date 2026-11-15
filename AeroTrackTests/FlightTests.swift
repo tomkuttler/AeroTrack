@@ -1041,7 +1041,8 @@ struct AircraftAssetTests {
             "A321": .a321, "A21N": .a321neo, "A332": .a330200, "A333": .a330300,
             "A338": .a330800neo, "A339": .a330900neo,
             "A343": .a340300, "A359": .a350900,
-            "A35K": .a3501000, "A388": .a380, "B738": .b737800, "B38M": .b737Max8, "B744": .b747400,
+            "A35K": .a3501000, "A388": .a380, "B738": .b737800, "B739": .b737900, "B38M": .b737Max8,
+            "B744": .b747400,
             "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er,
             "B77L": .b777f, "B789": .b7879,
             "E190": .e190, "E195": .e195, "E295": .e195e2, "": .genericJet
@@ -1097,6 +1098,7 @@ struct AircraftAssetTests {
             ("PGT4A", "Unknown", "A20N", "pegasus-airlines"),
             ("PGT4A", "Unknown", "A21N", "pegasus-airlines"),
             ("PGT4A", "Unknown", "B738", "pegasus-airlines"),
+            ("PGT4A", "Unknown", "B739", nil),
             ("PGT4A", "Unknown", "B38M", nil),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
@@ -1161,6 +1163,8 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .e190))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-800-ryanair"])
                 == AircraftAppearance(airframe: .b737800, liveryID: "ryanair"))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-900-white"])
+                == AircraftAppearance(airframe: .b737900))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-8200-ryanair"])
                 == AircraftAppearance(airframe: .b7378200, liveryID: "ryanair"))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-800-sunexpress"])
@@ -1254,6 +1258,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " bcs1\n") == .a220100)
         #expect(AircraftModelKind(icaoType: " bcs3\n") == .a220300)
         #expect(AircraftModelKind(icaoType: " b738\n") == .b737800)
+        #expect(AircraftModelKind(icaoType: " b739\n") == .b737900)
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
@@ -1321,6 +1326,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a350900, liveryID: "swiss"), "A359", 66.80, 61_982),
             (.init(airframe: .b737800), "B738", 39.50, 27_870),
             (.init(airframe: .b737800, liveryID: "ryanair"), "B738", 39.50, 27_870),
+            (.init(airframe: .b737900), "B739", 42.11, 4_714),
             (.init(airframe: .b737Max8), "B38M", 39.50, 55_199),
             (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
             (.init(airframe: .b7378200), "B38M", 39.50, 144_405),
@@ -1370,6 +1376,9 @@ struct AircraftAssetTests {
             }
             if appearance.airframe == .b737800 {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.80) < 0.05)
+            }
+            if appearance.airframe == .b737900 {
+                #expect(abs(bounds.max.x - bounds.min.x - 34.32) < 0.05)
             }
             if appearance.airframe == .b7378200 {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.90) < 0.05)
