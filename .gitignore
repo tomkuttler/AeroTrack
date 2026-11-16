@@ -84,5 +84,4 @@ Ignore projectfiles (only if xcodegen is used)
 
 # Reproducible livery baking intermediates and Apple USD scratch directories
 __pycache__/
-AssetSources/OpenSource/A380/processed/*/*.usda
-AssetSources/OpenSource/A380/processed/*/*.usdc
+AssetSources/
