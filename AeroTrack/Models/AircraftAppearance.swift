@@ -12,6 +12,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case a321 = "A321"
     case a321neo = "A321neo"
     case a330200 = "A330-200"
+    case a330200f = "A330-200F"
     case a330300 = "A330-300"
     case a330800neo = "A330-800neo"
     case a330900neo = "A330-900neo"
@@ -35,9 +36,11 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
     case e195 = "E195"
     case e195e2 = "E195-E2"
 
-    // The MAX 8 is the default for B38M. Its high-density variant shares the ICAO code.
+    // A332 defaults to the passenger A330-200 and B38M defaults to the MAX 8.
     static let airframesByICAOType = Dictionary(
-        uniqueKeysWithValues: allCases.filter { $0 != .genericJet && $0 != .b7378200 }.map { ($0.icaoType, $0) }
+        uniqueKeysWithValues: allCases
+            .filter { $0 != .genericJet && $0 != .a330200f && $0 != .b7378200 }
+            .map { ($0.icaoType, $0) }
     )
 
     init(icaoType: String) {
@@ -75,7 +78,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
         case .a320neo: "A20N"
         case .a321: "A321"
         case .a321neo: "A21N"
-        case .a330200: "A332"
+        case .a330200, .a330200f: "A332"
         case .a330300: "A333"
         case .a330800neo: "A338"
         case .a330900neo: "A339"
@@ -103,7 +106,7 @@ enum AircraftModelKind: String, CaseIterable, Decodable, Sendable {
 
     var isWidebody: Bool {
         switch self {
-        case .a330200, .a330300, .a330800neo, .a330900neo, .a340300, .a350900, .a3501000,
+        case .a330200, .a330200f, .a330300, .a330800neo, .a330900neo, .a340300, .a350900, .a3501000,
              .a380, .b747400, .b7478, .b767300, .b777200er, .b777300er, .b777f, .b7879: true
         default: false
         }
@@ -173,6 +176,11 @@ struct LiveryCatalog: Sendable {
         "HBIHF": .init(airframe: .a350900, liveryID: "edelweiss")
     ]
 
+    // Known factory-built freighters with the shared A332 designator. See LIVERIES.md.
+    private static let a330FreighterRegistrations: Set<String> = [
+        "FHMRI", "HALHU", "TCJCI", "TCJDO", "TCJDP", "TCJDR", "TCJDS", "TCJOO", "TCJOU", "TCJOV"
+    ]
+
     let entries: [Entry]
     private let entriesByAppearance: [AircraftAppearance: Entry]
 
@@ -214,11 +222,13 @@ struct LiveryCatalog: Sendable {
     }
 
     func liveAppearance(for flight: Flight) -> AircraftAppearance {
-        let airframe = AircraftModelKind(icaoType: flight.aircraftType)
+        let reportedAirframe = AircraftModelKind(icaoType: flight.aircraftType)
+        let registration = flight.registration.uppercased().filter { !$0.isWhitespace && $0 != "-" }
+        let airframe: AircraftModelKind = reportedAirframe == .a330200 && Self.a330FreighterRegistrations.contains(registration)
+            ? .a330200f : reportedAirframe
         let base = AircraftAppearance(airframe: airframe)
         guard airframe != .genericJet else { return base }
 
-        let registration = flight.registration.uppercased().filter { !$0.isWhitespace && $0 != "-" }
         if let confirmed = Self.liveriesByRegistration[registration], confirmed.airframe == airframe {
             return entry(for: confirmed)?.appearance ?? base
         }

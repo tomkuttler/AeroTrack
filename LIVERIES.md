@@ -16,6 +16,7 @@ Each aircraft has a white base USDZ in `AeroTrack/Runtime/`. A livery applies ma
 | `A321` | `A321` |
 | `A321neo` | `A21N` |
 | `A330-200` | `A332` |
+| `A330-200F` | `A332` with a verified factory-freighter registration |
 | `A330-300` | `A333` |
 | `A330-800neo` | `A338` |
 | `A330-900neo` | `A339` |
@@ -133,6 +134,10 @@ The Python painters use NumPy and ImageMagick. Converters also use Apple's `usdc
 Run `python3 Scripts/prepare_a220_100.py` to rebuild the white A220-100 from the bundled A220-300. It shortens the cabin ahead of and behind the wing, adjusts the span outside the nacelles, and redraws the cabin windows and doors. The original BlueMesh model is credited in the app. [Airbus A220 dimensions](https://mediaassets.airbus.com/pm_38_914_914151-otwj0mvcnm.pdf)
 
 Run `python3 Scripts/prepare_a330_200.py` to rebuild the white A330-200 from the bundled white A330-300. The converter shortens the cabin ahead of and behind the wing, adapts the window rows, and raises the fin. The derived airframe is 58.82 m long with a 60.30 m wingspan. The source mesh is by Craig Ritchie, with a paint kit by Kyle Meeks and Juergen Baumbusch. [Airbus A330-200 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-200?v=1.0.23), [Airbus A330-300 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-300)
+
+Run `python3 Scripts/prepare_a330_200f.py` to build the white A330-200F from the bundled white A330-200. The converter removes the passenger windows and exits, adds the forward port cargo door and starboard bulk door, and reshapes the belly around the retracted nose gear. The model is 58.82 m long with a 60.30 m wingspan. Use `--demo --a330-200f-white` to preview it. [Airbus dimensions](https://www.aircraft.airbus.com/sites/default/files/2025-12/AC_A330_20251201.pdf#page=70), [Airbus door locations](https://www.aircraft.airbus.com/sites/default/files/2025-12/AC_A330_20251201.pdf#page=121)
+
+The passenger A330-200 and the A330-200F share the `A332` designator. Live selection uses the freighter model for the known factory-built registrations in `a330FreighterRegistrations` and defaults to the passenger model for other `A332` flights. [EUROCONTROL designator](https://learningzone.eurocontrol.int/Ilp/Customs/ATCPFDB/details.aspx?ICAO=A332), [Turkish Cargo fleet](https://airlinefleet.info/images/air/tc/tc-turkishcargo.pdf), [HA-LHU aircraft record](https://www.planespotters.net/airframe/airbus-a330-200-ha-lhu-government-of-hungary/rqp0z2), [F-HMRI aircraft record](https://www.planespotters.net/airframe/airbus-a330-200-f-hmri-cma-cgm-air-cargo/e226qd)
 
 Run `python3 Scripts/prepare_a330_800neo.py` to rebuild the white A330-800neo from the bundled white A330-900neo. The converter shortens the cabin on both sides of the wing, repaints the window rows, and adjusts the fin and wingspan. The derived airframe measures 58.36 m long with a 64.00 m wingspan and a 22.18 m wheelbase. [Airbus A330-800 specifications](https://www.aircraft.airbus.com/en/aircraft/a330/a330-800)
 
