@@ -514,6 +514,7 @@ struct MapLifecycleTests {
         let hud = try #require(view.subviews.compactMap { $0 as? AircraftHUDView }.first)
         let fixtures: [(String, AircraftMapIcon)] = [
             (" b77l\n", .widebody), ("B788", .widebody), ("CRJ9", .narrowbody), ("B738", .narrowbody),
+            ("B39M", .narrowbody),
             ("C172", .lightPropeller), ("PC12", .lightPropeller), ("GLF6", .businessJet),
             ("AT76", .turboprop), ("EC35", .helicopter), ("", .generic), ("ZZZZ", .generic),
             ("MD90", .narrowbody), ("EXPL", .helicopter)
@@ -1042,7 +1043,7 @@ struct AircraftAssetTests {
             "A338": .a330800neo, "A339": .a330900neo,
             "A343": .a340300, "A359": .a350900,
             "A35K": .a3501000, "A388": .a380, "B738": .b737800, "B739": .b737900, "B38M": .b737Max8,
-            "B744": .b747400,
+            "B39M": .b737Max9, "B744": .b747400,
             "B748": .b7478, "B763": .b767300, "B772": .b777200er, "B77W": .b777300er,
             "B77L": .b777f, "B789": .b7879,
             "E190": .e190, "E195": .e195, "E295": .e195e2, "": .genericJet
@@ -1080,6 +1081,7 @@ struct AircraftAssetTests {
             ("OCN5B", "Unknown", "A333", "discover"),
             ("RYR5B", "Unknown", "B738", "ryanair"),
             ("RYR5B", "Unknown", "B38M", "ryanair"),
+            ("RYR5B", "Unknown", "B39M", nil),
             ("SXS7B", "Unknown", "B738", "sunexpress"),
             ("SXS7B", "Unknown", "B38M", "sunexpress"),
             ("SXS7B", "Unknown", "A320", nil),
@@ -1165,6 +1167,8 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .b737800, liveryID: "ryanair"))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-900-white"])
                 == AircraftAppearance(airframe: .b737900))
+        #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-max-9-white"])
+                == AircraftAppearance(airframe: .b737Max9))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-8200-ryanair"])
                 == AircraftAppearance(airframe: .b7378200, liveryID: "ryanair"))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-800-sunexpress"])
@@ -1260,6 +1264,7 @@ struct AircraftAssetTests {
         #expect(AircraftModelKind(icaoType: " b738\n") == .b737800)
         #expect(AircraftModelKind(icaoType: " b739\n") == .b737900)
         #expect(AircraftModelKind(icaoType: " b38m\n") == .b737Max8)
+        #expect(AircraftModelKind(icaoType: " b39m\n") == .b737Max9)
         #expect(AircraftModelKind(icaoType: " b744\n") == .b747400)
         #expect(AircraftModelKind(icaoType: " b748\n") == .b7478)
         #expect(AircraftModelKind(icaoType: " b763\n") == .b767300)
@@ -1331,6 +1336,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b737Max8, liveryID: "eurowings"), "B38M", 39.50, 55_199),
             (.init(airframe: .b7378200), "B38M", 39.50, 144_405),
             (.init(airframe: .b7378200, liveryID: "ryanair"), "B38M", 39.50, 144_405),
+            (.init(airframe: .b737Max9), "B39M", 42.11, 149_053),
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
@@ -1382,6 +1388,9 @@ struct AircraftAssetTests {
             }
             if appearance.airframe == .b7378200 {
                 #expect(abs(bounds.max.x - bounds.min.x - 35.90) < 0.05)
+            }
+            if appearance.airframe == .b737Max9 {
+                #expect(abs(bounds.max.x - bounds.min.x - 35.92) < 0.05)
             }
             if appearance.airframe == .b777200er {
                 #expect(abs(bounds.max.x - bounds.min.x - 60.93) < 0.05)

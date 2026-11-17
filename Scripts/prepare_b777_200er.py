@@ -96,10 +96,11 @@ def replace_geometry(block, mesh):
         "points": vectors(p),
         "extent": vectors([p.min(0), p.max(0)]),
         "normals": vectors(mesh["n"]),
-        "primvars:st": vectors(mesh["uv"]),
         "faceVertexCounts": ", ".join(["3"] * len(f)),
         "faceVertexIndices": ", ".join(map(str, f.ravel())),
     }
+    if mesh["uv"] is not None:
+        attributes["primvars:st"] = vectors(mesh["uv"])
     for name, value in attributes.items():
         pattern = r"(\b" + re.escape(name) + r" = \[)[^\]]*(\])"
         block, replaced = re.subn(pattern, lambda match: match[1] + value + match[2], block)
