@@ -1102,6 +1102,14 @@ struct AircraftAssetTests {
             ("PGT4A", "Unknown", "B738", "pegasus-airlines"),
             ("PGT4A", "Unknown", "B739", nil),
             ("PGT4A", "Unknown", "B38M", nil),
+            ("THY7A", "Unknown", "A332", "turkish-airlines"),
+            ("THY9", "Unknown", "B38M", "turkish-airlines"),
+            ("THY9", "Unknown", "B39M", "turkish-airlines"),
+            ("THY6001", " tc-jdo ", "A332", "turkish-cargo"),
+            ("THY6002", "Unknown", "B77L", "turkish-cargo"),
+            ("TKC6001", "TC-JDO", "A332", "turkish-cargo"),
+            ("TKC6002", "Unknown", "B77L", "turkish-cargo"),
+            ("TKC6001", "Unknown", "A332", nil),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
             ("3C65D8", "DAIUR", "A320", "discover"),
             ("EDW5B", "HB-IFB", "A359", "swiss"),
@@ -1139,7 +1147,7 @@ struct AircraftAssetTests {
         let now = Date.now
         let flights = DemoFlights.tracks(at: now, epoch: now).map(\.flight)
         var flight = try #require(flights.first { $0.aircraftType == "A332" })
-        flight.callsign = "THY6001"
+        flight.callsign = "TST6001"
         flight.registration = " tc-jdo "
         #expect(store.appearance(for: flight) == .init(airframe: .a330200f))
         flight.registration = "Unknown"
@@ -1720,6 +1728,28 @@ struct AircraftAssetTests {
         #expect(paintedTail.doubleValue == 0)
         #expect(whiteFuselage.doubleValue == 0)
         #expect(abs(roughness.doubleValue - 0.2) < 0.000001)
+    }
+
+    @MainActor @Test func turkishLiveriesLoadDecalsOverTheSharedAirframes() throws {
+        let passengerAirframes: [AircraftModelKind] = [
+            .a319100, .a320200, .a321, .a321neo, .a330200, .a330300, .a350900,
+            .b737800, .b737900, .b737Max8, .b737Max9, .b777300er, .b7879
+        ]
+        let expected = passengerAirframes.map { AircraftAppearance(airframe: $0, liveryID: "turkish-airlines") }
+            + [AircraftModelKind.a330200f, .b777f].map { AircraftAppearance(airframe: $0, liveryID: "turkish-cargo") }
+        let entries = LiveryCatalog.bundled.entries.filter { $0.id == "turkish-airlines" || $0.id == "turkish-cargo" }
+        #expect(Set(entries.map(\.appearance)) == Set(expected))
+        for appearance in expected {
+            #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(appearance.id)"]) == appearance)
+            let library = AircraftModelLibrary()
+            let white = library.makeNode(for: .init(airframe: appearance.airframe))
+            let painted = library.makeNode(for: appearance)
+            let whiteGeometry = try #require(AircraftModelLibrary.airframeGeometry(in: white))
+            #expect(AircraftModelLibrary.airframeGeometry(in: painted) === whiteGeometry)
+            #expect(painted.childNodes.count == white.childNodes.count + 1, "\(appearance.id)")
+            let decals = try #require(painted.childNodes.last)
+            #expect(AircraftModelLibrary.airframeGeometry(in: decals) != nil)
+        }
     }
 
     @Test func appBundlesOneAirframeForModelsWithSeparateLiveries() {

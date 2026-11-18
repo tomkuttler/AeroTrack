@@ -544,6 +544,29 @@ The script uses the bundled white USDZs and `rsvg-convert` for the vector
 artwork. The catalog matches live `PGT` callsigns and supports preview
 flags such as `--demo --b737-800-pegasus-airlines`. [IATA operator designator](https://www.iata.org/en/about/members/airline-list/pegasus-airlines/378/)
 
+### Turkish Airlines and Turkish Cargo
+
+The 15 paints use the photographs in `AssetSources/Airlines/TurkishAirlines/`.
+The 13 passenger aircraft have navy Turkish Airlines titles. The A330-200F
+and 777 Freighter have Turkish Cargo titles. The painter places the red
+fin, white tail emblem, Turkish flags, and wingtip paint on each model.
+It adds the Star Alliance badge where it appears in the references and
+omits individual names and registrations. The tracked vector logos supply
+the lettering and emblem; the photographs guide their placement.
+[Turkish Airlines logo](https://commons.wikimedia.org/wiki/File:Turkish_Airlines_logo_2019.svg), [Turkish Cargo logo](https://commons.wikimedia.org/wiki/File:Turkish_Cargo_logo.svg)
+
+```sh
+python3 Scripts/paint_turkish_airlines.py
+```
+
+The script uses the bundled airframes and `rsvg-convert`. Pass an airframe ID
+to rebuild a single paint. Live `THY` callsigns use the paint for the reported
+airframe, including Turkish Cargo on recognized freighters. `TKC` selects
+the Turkish Cargo paint for supported freighters. For `A332` the registration
+still identifies the factory freighter variant. Example previews are
+`--demo --b737-max-9-turkish-airlines` and `--demo --a330-200f-turkish-cargo`.
+[FAA operator designators](https://www.faa.gov/documentLibrary/media/Order/JO_7340.2P_CHG_1_dtd_11_27_25_Final.pdf#page=242)
+
 ## Prompt for a new chat
 
 Attach the reference image or include its available file path with this prompt.

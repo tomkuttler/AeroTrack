@@ -164,7 +164,7 @@ struct LiveryCatalog: Sendable {
         "EJU": "easyjet", "EZS": "easyjet", "EZY": "easyjet",
         "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
         "OCN": "discover", "PGT": "pegasus-airlines", "RYR": "ryanair", "SWR": "swiss", "SXS": "sunexpress",
-        "WZZ": "wizz-air"
+        "THY": "turkish-airlines", "TKC": "turkish-cargo", "WZZ": "wizz-air"
     ]
 
     // Aircraft with paint confirmed by their airline. Sources are in LIVERIES.md.
@@ -244,7 +244,9 @@ struct LiveryCatalog: Sendable {
               let match = callsign.wholeMatch(of: /([A-Z]{3})(?=[A-Z0-9]*[0-9])[A-Z0-9]{1,5}/),
               let liveryID = Self.liveriesByCallsignPrefix[String(match.1)] else { return base }
         let variant: AircraftModelKind = airframe == .b737Max8 && liveryID == "ryanair" ? .b7378200 : airframe
-        return entry(for: .init(airframe: variant, liveryID: liveryID))?.appearance
+        let isTurkishFreighter = liveryID == "turkish-airlines" && (variant == .a330200f || variant == .b777f)
+        let paint = isTurkishFreighter ? "turkish-cargo" : liveryID
+        return entry(for: .init(airframe: variant, liveryID: paint))?.appearance
             ?? .init(airframe: variant)
     }
 
