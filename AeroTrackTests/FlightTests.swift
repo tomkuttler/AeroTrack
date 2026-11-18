@@ -1084,6 +1084,9 @@ struct AircraftAssetTests {
             ("RYR5B", "Unknown", "B39M", nil),
             ("SXS7B", "Unknown", "B738", "sunexpress"),
             ("SXS7B", "Unknown", "B38M", "sunexpress"),
+            (" tUi7b ", "Unknown", "B738", "tuifly"),
+            ("TUI7B", "Unknown", "B38M", "tuifly"),
+            ("TOM7B", "Unknown", "B38M", nil),
             ("SXS7B", "Unknown", "A320", nil),
             ("SWR5B", "Unknown", "B77W", "swiss"),
             ("WZZ4A", "Unknown", "A320", "wizz-air"),
@@ -1200,6 +1203,10 @@ struct AircraftAssetTests {
                 == AircraftAppearance(airframe: .b737800, liveryID: "sunexpress"))
         #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--b737-max-8-sunexpress"])
                 == AircraftAppearance(airframe: .b737Max8, liveryID: "sunexpress"))
+        for airframe: AircraftModelKind in [.b737800, .b737Max8] {
+            let appearance = AircraftAppearance(airframe: airframe, liveryID: "tuifly")
+            #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(appearance.id)"]) == appearance)
+        }
         for airframe: AircraftModelKind in [.a320200, .a320neo, .a321, .a321neo] {
             #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(airframe.rawValue.lowercased())-wizz-air"])
                     == AircraftAppearance(airframe: airframe, liveryID: "wizz-air"))
@@ -1592,7 +1599,11 @@ struct AircraftAssetTests {
         for slot in ["M12", "M19"] {
             try check(airframe: .b737Max8, folder: "Liveries/B737-MAX-8/sunexpress",
                       materialName: slot, liveryID: "sunexpress")
+            try check(airframe: .b737Max8, folder: "Liveries/B737-MAX-8/tuifly",
+                      materialName: slot, liveryID: "tuifly")
         }
+        try check(airframe: .b737800, folder: "Liveries/B737-800/tuifly",
+                  fileExtension: "jpg", materialName: "M0", liveryID: "tuifly")
         for (slot, atlas) in [("M1", "fuselage"), ("M2", "airframe-details"), ("M9", "winglets"), ("M11", "nacelles")] {
             try check(airframe: .b7378200, folder: "Liveries/B737-8200/ryanair", fileName: atlas,
                       fileExtension: "jpg", materialName: slot, liveryID: "ryanair")

@@ -487,6 +487,25 @@ artwork. Live `SXS` callsigns use the paint for the reported airframe. Use
 `--demo --b737-800-sunexpress` or `--demo --b737-max-8-sunexpress` to preview
 either aircraft. [IATA operator designators](https://www.iata.org/en/about/members/airline-list/sunexpress/407/)
 
+### TUIfly
+
+The `B737-800` and `B737-MAX-8` paints follow the two photos in
+`AssetSources/Airlines/TUIfly/`, credited to Jan Seler and Florian Resech.
+Both have the blue wave, navy aft band, red TUI titles and tail smile, German
+flag, and TUI.COM engine lettering. The 737-800 keeps the silver winglets
+shown in its photo. The MAX 8 carries pale blue winglets with the smile
+emblem. The paints omit individual aircraft names and registrations.
+[TUI logo artwork](https://commons.wikimedia.org/wiki/File:TUI_Logo_2016.svg)
+
+```sh
+python3 Scripts/paint_tuifly.py
+```
+
+The script uses the bundled airframes and `rsvg-convert`. Live `TUI`
+callsigns select the paint for the reported airframe. Use
+`--demo --b737-800-tuifly` or `--demo --b737-max-8-tuifly` to preview either
+aircraft. [IATA operator designator](https://www.iata.org/en/about/members/airline-list/tuifly/279/)
+
 ### Wizz Air
 
 The `A320-200`, `A320neo`, `A321`, and `A321neo` paints follow the

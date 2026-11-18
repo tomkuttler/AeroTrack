@@ -164,7 +164,7 @@ struct LiveryCatalog: Sendable {
         "EJU": "easyjet", "EZS": "easyjet", "EZY": "easyjet",
         "GEC": "lufthansa-cargo", "ITY": "ita-airways", "LHX": "lufthansa-city",
         "OCN": "discover", "PGT": "pegasus-airlines", "RYR": "ryanair", "SWR": "swiss", "SXS": "sunexpress",
-        "THY": "turkish-airlines", "TKC": "turkish-cargo", "WZZ": "wizz-air"
+        "THY": "turkish-airlines", "TKC": "turkish-cargo", "TUI": "tuifly", "WZZ": "wizz-air"
     ]
 
     // Aircraft with paint confirmed by their airline. Sources are in LIVERIES.md.

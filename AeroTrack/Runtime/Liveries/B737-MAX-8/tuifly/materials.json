@@ -1,0 +1,17 @@
+{
+  "M12": {
+    "baseColor": "basecolor.png"
+  },
+  "M19": {
+    "baseColor": "basecolor.png"
+  },
+  "M13": {
+    "baseColorLinearP3": [
+      0.4148779468604537,
+      0.7177083308184995,
+      0.9132933705290792
+    ],
+    "metalness": 0,
+    "roughness": 0.48
+  }
+}

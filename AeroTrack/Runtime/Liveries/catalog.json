@@ -88,6 +88,8 @@
   { "airframe": "B737-8200", "id": "ryanair", "displayName": "Ryanair", "materials": "B737-8200/ryanair/materials.json" },
   { "airframe": "B737-800", "id": "sunexpress", "displayName": "SunExpress", "materials": "B737-800/sunexpress/materials.json", "decals": "decals.usdz" },
   { "airframe": "B737-MAX-8", "id": "sunexpress", "displayName": "SunExpress", "materials": "B737-MAX-8/sunexpress/materials.json", "decals": "decals.usdz" },
+  { "airframe": "B737-800", "id": "tuifly", "displayName": "TUIfly", "materials": "B737-800/tuifly/materials.json", "decals": "decals.usdz" },
+  { "airframe": "B737-MAX-8", "id": "tuifly", "displayName": "TUIfly", "materials": "B737-MAX-8/tuifly/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320-200", "id": "wizz-air", "displayName": "Wizz Air", "materials": "A320-200/wizz-air/materials.json", "decals": "decals.usdz" },
   { "airframe": "A320neo", "id": "wizz-air", "displayName": "Wizz Air", "materials": "A320neo/wizz-air/materials.json", "decals": "decals.usdz" },
   { "airframe": "A321", "id": "wizz-air", "displayName": "Wizz Air", "materials": "A321/wizz-air/materials.json", "decals": "decals.usdz" },
