@@ -8,6 +8,13 @@ import ImageIO
 @testable import AeroTrack
 
 struct FlightTests {
+    @Test func worldwideSearchChoosesTheLiveLookupRoutes() {
+        #expect(LiveFlightQuery(" dlh 123 ")?.lookupPaths == ["callsign/DLH123", "registration/DLH123"])
+        #expect(LiveFlightQuery("d-aiqr")?.lookupPaths == ["registration/D-AIQR"])
+        #expect(LiveFlightQuery("4CA87C")?.lookupPaths.first == "hex/4ca87c")
+        #expect(LiveFlightQuery("DLH/123") == nil)
+    }
+
     @Test func decodingSparseAndGroundTelemetry() throws {
         let json = #"""
         {"now": 1794250000000, "ac": [
@@ -645,6 +652,42 @@ struct MapLifecycleTests {
         }
     }
 
+    @MainActor @Test(arguments: AircraftMapStyle.allCases)
+    func leavingDemoRestoresTheLiveCameraAndScanArea(mapStyle: AircraftMapStyle) throws {
+        let store = TrackerStore()
+        let view = AircraftMapContainer(store: store, mapStyle: mapStyle)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+
+        let liveCenter = GeoPoint(latitude: 40.64, longitude: -73.78)
+        view.map.setCamera(MKMapCamera(lookingAtCenter: liveCenter.coordinate, fromDistance: 18_000,
+                                      pitch: 32, heading: 42), animated: false)
+        let liveCamera = view.map.camera
+        try #require(liveCamera.pitch > 0.5)
+
+        store.showDemo()
+        view.applyCameraCommand()
+        #expect(GeoPoint(view.map.centerCoordinate).distance(to: .frankfurt) < 2_000)
+        store.toggle3D()
+        view.applyCameraCommand()
+        #expect(view.map.camera.pitch == 0)
+        store.showDemo()
+        view.applyCameraCommand()
+
+        store.toggleDemo()
+        view.applyCameraCommand()
+        view.renderFrame(at: .now, timestamp: 100)
+        let restored = view.map.camera
+        #expect(!store.isDemo)
+        #expect(store.is3D)
+        #expect(GeoPoint(restored.centerCoordinate).distance(to: liveCenter) < 1)
+        #expect(abs(restored.centerCoordinateDistance - liveCamera.centerCoordinateDistance) < 1)
+        #expect(abs(restored.heading - liveCamera.heading) < 0.01)
+        #expect(abs(restored.pitch - liveCamera.pitch) < 0.01)
+        #expect(store.scanArea?.contains(liveCenter) == true)
+    }
+
     @MainActor @Test(arguments: [false, true], AircraftMapStyle.allCases)
     func togglingPerspectivePreservesMapFraming(isFollowing: Bool, mapStyle: AircraftMapStyle) throws {
         let store = TrackerStore(previewDemo: true)
@@ -817,6 +860,38 @@ struct MapLifecycleTests {
             #expect(abs(screen.x - view.bounds.midX) < 1)
             #expect(abs(screen.y - view.bounds.height * 0.375) < 1)
         }
+    }
+
+    @MainActor @Test func worldwideSearchSelectionMovesTheMapToAnAircraftOutsideTheScan() throws {
+        let store = TrackerStore()
+        store.is3D = false
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        let now = Date.now
+        view.renderFrame(at: now, timestamp: 100)
+        view.renderFrame(at: now, timestamp: 100.5)
+        let initialArea = try #require(store.scanArea)
+
+        let position = GeoPoint(latitude: 40.64, longitude: -73.78)
+        var flight = Flight(id: "abc001", callsign: "TEST1", registration: "N123AA", aircraftType: "A320",
+                            position: position, altitudeMeters: 3_000, geometricAltitude: true,
+                            speedKnots: 0, track: 0, trueHeading: 0, roll: nil, trackRate: nil,
+                            verticalRate: 0, trueAirspeed: nil, observedAt: now.addingTimeInterval(-121), onGround: false)
+        #expect(!initialArea.contains(position))
+        #expect(!store.focusSearchResult(flight))
+        #expect(store.selected == nil)
+
+        flight.observedAt = now
+        #expect(store.focusSearchResult(flight))
+        view.renderFrame(at: now, timestamp: 101)
+        view.renderFrame(at: now, timestamp: 101.5)
+
+        #expect(store.selectedID == flight.id)
+        #expect(store.isFollowing)
+        #expect(store.selectedTrail.points.last?.position == position)
+        #expect(GeoPoint(view.map.camera.centerCoordinate).distance(to: position) < 20_000)
+        #expect(store.scanArea?.contains(position) == true)
     }
 
     @MainActor @Test func initialLayoutKeepsTheScanAndCameraAtFrankfurt() async throws {

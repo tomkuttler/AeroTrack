@@ -59,6 +59,10 @@ struct Flight: Identifiable, Sendable {
     var squawk: String? = nil
     var emergencyStatus: EmergencyStatus? = nil
 
+    func hasLivePosition(at date: Date) -> Bool {
+        date.timeIntervalSince(observedAt) < 120
+    }
+
     var pitchEstimate: Double {
         guard !onGround, speedKnots > 30 else { return 0 }
         let horizontalSpeed = (trueAirspeed ?? speedKnots) * 0.514444

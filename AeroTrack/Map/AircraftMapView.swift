@@ -124,6 +124,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var userMovedMap = false
     private var lastRevision = -1
     private var lastPerspectiveRevision = 0
+    private var lastCameraWasDemo = false
+    private var liveCameraBeforeDemo: MKMapCamera?
     private var nextStatusUpdate: CFTimeInterval = 0
     private var followDistance: Double?
     private var followProjection: MapProjection?
@@ -576,6 +578,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         defer {
             lastRevision = revision
             lastPerspectiveRevision = perspectiveRevision
+            lastCameraWasDemo = store.isDemo
             isApplyingInitialCamera = false
         }
         trailProjectionNeedsUpdate = true
@@ -586,14 +589,27 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             return
         }
 
+        if store.isDemo && !lastCameraWasDemo && !isApplyingInitialCamera {
+            liveCameraBeforeDemo = map.camera
+        }
         userMovedMap = false
         followDistance = nil
         if !isApplyingInitialCamera { launchLocation = nil }
         stopUserTracking()
         // Assign from configured values so a camera change cannot reapply effective safe-area insets.
         map.layoutMargins = mapLayoutMargins
+        if !store.isDemo, let liveCameraBeforeDemo {
+            self.liveCameraBeforeDemo = nil
+            map.setCamera(liveCameraBeforeDemo, animated: false)
+            store.overviewCenter = GeoPoint(map.centerCoordinate)
+            store.is3D = map.camera.pitch > 0.5
+            noteViewportMovement()
+            return
+        }
         if store.isFollowing, let track = store.selected {
-            startFollowing(track.pose(at: date), pitch: pitch)
+            let pose = track.pose(at: date)
+            startFollowing(pose, pitch: pitch)
+            if store.scanArea?.contains(pose.position) == false { noteViewportMovement() }
         } else if store.selectedID == nil {
             // Account for the demo altitude and leave room below the last row for labels.
             let center = demoOverview
@@ -919,7 +935,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         if store.isFollowing {
             followDistance = mapView.camera.centerCoordinateDistance
         } else {
-            if userMovedMap { store.overviewCenter = GeoPoint(mapView.centerCoordinate) }
+            if userMovedMap, !store.isDemo { store.overviewCenter = GeoPoint(mapView.centerCoordinate) }
             updateScanArea(at: .now)
         }
         if lastViewportChange != nil { noteViewportMovement() }

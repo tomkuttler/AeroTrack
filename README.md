@@ -14,7 +14,7 @@ In a debug build, open **Settings → Debug → Aircraft and Liveries**. You can
 
 ## Try the orientation test
 
-1. Choose **Show all demo aircraft** in Settings, or open Flights and choose **Try offline orientation demo**. The demo makes no flight API requests.
+1. Choose **Show all demo aircraft** in Settings. The demo makes no flight API requests.
 2. Select an aircraft on the map or in **Flights** to follow it. Rotate the map, switch between 2D and 3D, and inspect its climb, heading and bank.
 3. Open **Settings** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.

@@ -69,6 +69,7 @@ final class TrackerStore {
     }
 
     private var selection: Selection?
+    private var isSearchSelection = false
     var tracks: [FlightTrack] = []
     private(set) var airportCatalog: AirportCatalog?
     var isDemo = false
@@ -154,7 +155,7 @@ final class TrackerStore {
 
     func renderTracks(at date: Date) -> [FlightTrack] {
         if isDemo { return DemoFlights.tracks(at: date, epoch: demoEpoch) }
-        return tracks.filter { date.timeIntervalSince($0.flight.observedAt) < 120 }
+        return tracks.filter { $0.flight.hasLivePosition(at: date) }
     }
 
     func updateScanArea(_ area: ScanArea) {
@@ -212,20 +213,25 @@ final class TrackerStore {
 
     private func merge(_ flights: [Flight], scannedArea: ScanArea, at date: Date) {
         let previous = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
-        let unique = Dictionary(flights.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
+        var unique = Dictionary(flights.map { ($0.id, $0) }, uniquingKeysWith: { _, newest in newest })
+        if isSearchSelection, let selectedID, let scanned = unique[selectedID],
+           let last = previous[selectedID], scanned.observedAt < last.flight.observedAt {
+            unique.removeValue(forKey: selectedID)
+        }
         var updated = unique.values.map { flight in
             FlightTrack(flight: flight, correctionFrom: previous[flight.id]?.pose(at: date), receivedAt: date, correctionDuration: correctionDuration)
         }
         if let selectedID {
             if let flight = unique[selectedID] {
+                isSearchSelection = false
                 let transition = previous[selectedID].map { _ in
                     FlightTrail.Transition(startedAt: date, duration: correctionDuration)
                 }
                 selectedTrail.append(flight, transition: transition)
-            } else if let last = previous[selectedID], date.timeIntervalSince(last.flight.observedAt) < 120 {
+            } else if let last = previous[selectedID], last.flight.hasLivePosition(at: date) {
                 let position = last.pose(at: date).position
-                if !scannedArea.contains(position), isFollowing || scanArea?.contains(position) == true {
-                    // An in-flight scan may still cover the viewport from before the camera moved.
+                if isSearchSelection || (!scannedArea.contains(position) && (isFollowing || scanArea?.contains(position) == true)) {
+                    // A searched aircraft can lead the first area scan after moving the camera.
                     updated.append(last)
                 } else {
                     deselect()
@@ -243,6 +249,25 @@ final class TrackerStore {
         guard selectedID != id else { return }
         changeSelection(to: .aircraft(id))
         if !isDemo, let flight = selected?.flight { selectedTrail.append(flight) }
+    }
+
+    @discardableResult
+    func focusSearchResult(_ flight: Flight) -> Bool {
+        guard !isDemo else { return false }
+        let now = Date.now
+        let index = tracks.firstIndex { $0.id == flight.id }
+        let previous = index.map { tracks[$0] }
+        if let previous, previous.flight.observedAt >= flight.observedAt {
+            guard previous.flight.hasLivePosition(at: now) else { return false }
+        } else {
+            guard flight.hasLivePosition(at: now) else { return false }
+            let track = FlightTrack(flight: flight, receivedAt: now)
+            if let index { tracks[index] = track } else { tracks.append(track) }
+        }
+        select(flight.id)
+        isSearchSelection = true
+        followSelectedAircraft()
+        return true
     }
 
     func selectAirport(_ airport: Airport) {
@@ -343,7 +368,6 @@ final class TrackerStore {
     func toggleDemo() {
         guard isDemo else { showDemo(); return }
         isDemo = false
-        overviewCenter = .frankfurt
         scanArea = nil
         scanCoverage = nil
         overview()
@@ -356,7 +380,6 @@ final class TrackerStore {
             modelScale = 6
             isDemo = true
         }
-        overviewCenter = .frankfurt
         overview()
     }
 
@@ -372,6 +395,7 @@ final class TrackerStore {
 
     private func changeSelection(to selection: Selection?) {
         isFollowing = false
+        isSearchSelection = false
         self.selection = selection
         selectedFlightStatus = nil
         clearTrail()

@@ -65,7 +65,28 @@ struct RequestBudget: Sendable {
     }
 }
 
-/// Live scans share a persisted request budget. Scans and trace downloads never overlap.
+struct LiveFlightQuery: Equatable, Sendable {
+    let identifier: String
+
+    init?(_ text: String) {
+        let identifier = text.uppercased().filter { !$0.isWhitespace }
+        guard identifier.count <= 16,
+              identifier.wholeMatch(of: /[A-Z0-9]+(?:-[A-Z0-9]+)*/) != nil else { return nil }
+        self.identifier = identifier
+    }
+
+    var lookupPaths: [String] {
+        let registration = "registration/\(identifier)"
+        if identifier.contains("-") { return [registration] }
+        let names = ["callsign/\(identifier)", registration]
+        if identifier.wholeMatch(of: /[0-9A-F]{6}/) != nil {
+            return ["hex/\(identifier.lowercased())"] + names
+        }
+        return names
+    }
+}
+
+/// Live scans share a persisted request budget. Scans, searches, and trace downloads never overlap.
 actor ADSBService {
     private enum TraceScope: String {
         case full, recent
@@ -118,11 +139,37 @@ actor ADSBService {
         let lat = area.center.latitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
         let lon = area.center.longitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
         let url = URL(string: "https://api.adsb.lol/v2/lat/\(lat)/lon/\(lon)/dist/\(area.coverage.radius)")!
-        var request = URLRequest(url: url)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
         await onStart()
+        return try await fetchFlights(URLRequest(url: url))
+    }
+
+    func search(_ query: LiveFlightQuery) async throws -> [Flight] {
+        while inFlight { try await Task.sleep(for: .milliseconds(250)) }
         try Task.checkCancellation()
+        inFlight = true
+        defer { inFlight = false }
+
+        for path in query.lookupPaths {
+            let url = URL(string: "https://api.adsb.lol/v2/\(path)")!
+            let flights = try await fetchFlights(URLRequest(url: url, timeoutInterval: 8))
+            let now = Date.now
+            let live = flights.filter { $0.hasLivePosition(at: now) }
+            if !live.isEmpty {
+                let unique = Dictionary(live.map { ($0.id, $0) }, uniquingKeysWith: { first, second in
+                    first.observedAt >= second.observedAt ? first : second
+                })
+                return unique.values.sorted { ($0.callsign, $0.id) < ($1.callsign, $1.id) }
+            }
+        }
+        return []
+    }
+
+    private func fetchFlights(_ request: URLRequest) async throws -> [Flight] {
+        try Task.checkCancellation()
+        var request = request
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
+        try Task.checkCancellation()
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw ServiceError.http((response as? HTTPURLResponse)?.statusCode ?? 0)
         }

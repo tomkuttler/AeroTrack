@@ -3,6 +3,11 @@ import MapKit
 import UIKit
 
 struct BottomSheet: View {
+    private struct SearchRequest: Equatable {
+        let query: LiveFlightQuery
+        let id = UUID()
+    }
+
     static let compactHeight: CGFloat = 80
     static let compactDetent = PresentationDetent.height(compactHeight)
     nonisolated static let expandedHeight: CGFloat = 350
@@ -15,12 +20,12 @@ struct BottomSheet: View {
     @FocusState private var isFocused: Bool
     
     @State private var searchText = ""
+    @State private var searchRequest: SearchRequest?
+    @State private var worldwideState: WorldwideFlightResults.State?
     
     var body: some View {
         ScrollView {
-            if let store {
-                FlightList(store: store, search: searchText, collapseSheet: collapse)
-            }
+            searchContent
         }
         .safeAreaInset(edge: .top) {
             HStack(spacing: 10) {
@@ -37,8 +42,11 @@ struct BottomSheet: View {
                     .accessibilityLabel("Focus search field")
                     .padding(.leading, 8)
 
-                    TextField("Search...", text: $searchText)
+                    TextField(store?.isDemo == true ? "Search demo aircraft" : "Search flights", text: $searchText)
                         .focused($isFocused)
+                        .autocorrectionDisabled()
+                        .submitLabel(store?.isDemo == true ? .done : .search)
+                        .onSubmit { submitSearch() }
                         .padding(.vertical, 12)
 
                     if !searchText.isEmpty {
@@ -113,6 +121,59 @@ struct BottomSheet: View {
                 sheetDetent = .large
             } else if sheetDetent == .large {
                 sheetDetent = Self.expandedDetent
+            }
+        }
+        .onChange(of: searchText) {
+            searchRequest = nil
+            worldwideState = nil
+        }
+        .task(id: searchRequest) { [searchRequest] in
+            guard let searchRequest else { return }
+            await loadWorldwideResults(for: searchRequest)
+        }
+    }
+
+    @ViewBuilder private var searchContent: some View {
+        if let worldwideState, store?.isDemo == false {
+            WorldwideFlightResults(state: worldwideState, retry: submitSearch, select: focusResult)
+        } else if let store {
+            FlightList(store: store, search: searchText, collapseSheet: collapse, searchWorldwide: submitSearch)
+        }
+    }
+
+    private func focusResult(_ flight: Flight) {
+        if store?.focusSearchResult(flight) == true {
+            collapse()
+        } else {
+            worldwideState = .expired
+        }
+    }
+
+    private func submitSearch() {
+        isFocused = false
+        guard let store, !store.isDemo, !store.isPreview,
+              !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if sheetDetent == Self.compactDetent { sheetDetent = Self.expandedDetent }
+        guard let query = LiveFlightQuery(searchText) else {
+            searchRequest = nil
+            worldwideState = .invalidQuery
+            return
+        }
+        searchRequest = SearchRequest(query: query)
+        worldwideState = .loading
+    }
+
+    private func loadWorldwideResults(for request: SearchRequest) async {
+        do {
+            let flights = try await ADSBService.shared.search(request.query)
+            guard !Task.isCancelled, searchRequest == request else { return }
+            worldwideState = .results(flights)
+        } catch {
+            guard !Task.isCancelled, searchRequest == request else { return }
+            if case .http(429)? = error as? ADSBService.ServiceError {
+                worldwideState = .rateLimited
+            } else {
+                worldwideState = .failure
             }
         }
     }

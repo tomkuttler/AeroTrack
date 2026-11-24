@@ -4,16 +4,24 @@ struct FlightList: View {
     let store: TrackerStore
     let search: String
     let collapseSheet: () -> Void
+    var searchWorldwide: (() -> Void)?
 
     var body: some View {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let flights = store.renderTracks(at: context.date).filter {
-                search.isEmpty || $0.flight.callsign.localizedStandardContains(search)
-                    || $0.flight.registration.localizedStandardContains(search)
-                    || (store.isDemo && store.appearance(for: $0.flight).displayName().localizedStandardContains(search))
+                query.isEmpty || $0.flight.callsign.localizedStandardContains(query)
+                    || $0.flight.registration.localizedStandardContains(query)
+                    || (!store.isDemo && $0.flight.id.localizedStandardContains(query))
+                    || (store.isDemo && store.appearance(for: $0.flight).displayName().localizedStandardContains(query))
             }
 
             LazyVStack(alignment: .leading, spacing: 0) {
+                if let searchWorldwide, !store.isDemo, !store.isPreview, !query.isEmpty {
+                    Button("Search worldwide", systemImage: "globe", action: searchWorldwide)
+                        .padding(.bottom, 16)
+                }
+
                 VStack(alignment: .leading, spacing: 4) {
                     Text(store.isDemo ? "Demo aircraft" : "Nearby flights")
                         .font(.headline)
@@ -28,8 +36,8 @@ struct FlightList: View {
                     ContentUnavailableView(
                         store.isLoading ? "Scanning airspace" : "No matching aircraft",
                         systemImage: "airplane",
-                        description: search.isEmpty
-                            ? Text("Move the map to another area for the next scan, or use the demo to test 3D motion.")
+                        description: query.isEmpty
+                            ? Text("Move the map to another area for the next scan.")
                             : Text("Try another search.")
                     )
                 }
@@ -37,51 +45,27 @@ struct FlightList: View {
                 ForEach(flights) { track in
                     Button {
                         store.select(track.id)
+                        if !store.isDemo, !query.isEmpty { store.followSelectedAircraft() }
                         collapseSheet()
                     } label: {
-                        flightRow(track)
+                        FlightListRow(flight: track.flight, demoName: store.isDemo ? store.appearance(for: track.flight).displayName() : nil)
                     }
                     .buttonStyle(.plain)
                     Divider()
                 }
 
-                Button(store.isDemo ? "Switch to live adsb.lol data" : "Try offline orientation demo",
-                       systemImage: store.isDemo ? "antenna.radiowaves.left.and.right" : "play.circle") {
-                    store.toggleDemo()
-                    collapseSheet()
+                if store.isDemo {
+                    Button("Switch to live adsb.lol data", systemImage: "antenna.radiowaves.left.and.right") {
+                        store.toggleDemo()
+                        collapseSheet()
+                    }
+                    .padding(.top, 12)
                 }
-                .padding(.vertical, 12)
-
-                Text("Moving or zooming the map refreshes traffic once the map settles. Selecting a flight loads its recorded path back to departure when available.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-    }
-
-    private func flightRow(_ track: FlightTrack) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: "airplane")
-                .foregroundStyle(TrackerTheme.accent)
-                .frame(width: 36, height: 36)
-                .background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(store.isDemo ? store.appearance(for: track.flight).displayName() : track.flight.callsign)
-                    .font(.headline)
-                Text("\(store.isDemo ? track.flight.callsign : track.flight.registration) · \(track.flight.aircraftType)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text("\(Int(track.flight.altitudeMeters / 0.3048)) ft")
-                .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(.secondary)
-        }
-        .padding(.vertical, 8)
-        .contentShape(Rectangle())
     }
 
     private func flightSummary(count: Int) -> Text {
@@ -90,6 +74,93 @@ struct FlightList: View {
             return Text("\(count) aircraft · \(coverage.radius) NM radius · Partial coverage")
         }
         return Text("\(count) aircraft · \(coverage.radius) NM radius")
+    }
+}
+
+struct WorldwideFlightResults: View {
+    enum State {
+        case invalidQuery, loading, results([Flight]), expired, rateLimited, failure
+    }
+
+    let state: State
+    let retry: () -> Void
+    let select: (Flight) -> Void
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            Text("Worldwide results")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 8)
+
+            switch state {
+            case .invalidQuery:
+                ContentUnavailableView("Enter a flight identifier", systemImage: "magnifyingglass",
+                                       description: Text("Use a full callsign, registration, or ICAO hex code."))
+            case .loading:
+                ProgressView("Searching worldwide…")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 24)
+            case .results(let flights) where flights.isEmpty:
+                ContentUnavailableView("No matching live aircraft", systemImage: "airplane",
+                                       description: Text("Try a full callsign, registration, or ICAO hex code."))
+            case .results(let flights):
+                ForEach(flights) { flight in
+                    Button { select(flight) } label: {
+                        FlightListRow(flight: flight)
+                    }
+                    .buttonStyle(.plain)
+                    Divider()
+                }
+            case .expired:
+                retryView("Position expired", message: "Search again for the aircraft’s latest position.")
+            case .rateLimited:
+                ContentUnavailableView("Live feed limit reached", systemImage: "clock",
+                                       description: Text("adsb.lol is limiting requests. Try again later."))
+            case .failure:
+                retryView("Search unavailable", message: "The live feed couldn’t complete the search.")
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 24)
+    }
+
+    private func retryView(_ title: LocalizedStringKey, message: LocalizedStringKey) -> some View {
+        ContentUnavailableView {
+            Label(title, systemImage: "airplane")
+        } description: {
+            Text(message)
+        } actions: {
+            Button("Search again", action: retry)
+        }
+    }
+}
+
+private struct FlightListRow: View {
+    let flight: Flight
+    var demoName: String?
+
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "airplane")
+                .foregroundStyle(TrackerTheme.accent)
+                .frame(width: 36, height: 36)
+                .background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(demoName ?? flight.callsign)
+                    .font(.headline)
+                Text("\(demoName == nil ? flight.registration : flight.callsign) · \(flight.aircraftType)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text("\(Int(flight.altitudeMeters / 0.3048)) ft")
+                .font(.system(.caption, design: .monospaced))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
     }
 }
 
