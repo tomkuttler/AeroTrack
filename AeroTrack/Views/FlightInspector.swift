@@ -386,7 +386,7 @@ private struct FlightScheduleSheetPreview: View {
             store.select(DemoFlights.id(for: Self.aircraft))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .secondarySystemBackground))
+        .background(TrackerTheme.surface)
         .tint(TrackerTheme.accent)
         .sheet(isPresented: Binding(
             get: { store.selectedID != nil },
@@ -464,8 +464,8 @@ struct AttitudeIndicator: View {
                 context.translateBy(x: size.width / 2, y: size.height / 2)
                 context.rotate(by: .degrees(-roll))
                 context.translateBy(x: 0, y: pitch * 1.3)
-                context.fill(Path(CGRect(x: -100, y: -150, width: 200, height: 150)), with: .color(Color(red: 0.12, green: 0.31, blue: 0.42)))
-                context.fill(Path(CGRect(x: -100, y: 0, width: 200, height: 150)), with: .color(Color(red: 0.17, green: 0.21, blue: 0.23)))
+                context.fill(Path(CGRect(x: -100, y: -150, width: 200, height: 150)), with: .color(TrackerTheme.instrumentSky))
+                context.fill(Path(CGRect(x: -100, y: 0, width: 200, height: 150)), with: .color(TrackerTheme.instrumentGround))
                 var line = Path(); line.move(to: CGPoint(x: -100, y: 0)); line.addLine(to: CGPoint(x: 100, y: 0))
                 context.stroke(line, with: .color(.white.opacity(0.6)), lineWidth: 1)
                 for y in [-20.0, -10, 10, 20] {

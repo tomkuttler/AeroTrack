@@ -86,7 +86,7 @@ struct AboutAeroTrack: View {
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
                 }
                 Section("A380 model credits") {
-                    Text("Airbus A380 - 800 and Airbus A380-841 Lufthansa by Nobilis 2, licensed under Creative Commons Attribution 4.0.")
+                    Text("Airbus A380 - 800 and Airbus A380-841 Lufthansa by Nobilis 2, licensed under Creative Commons Attribution 4.0. The app icon illustration is based on the white A380.")
                     Link("White A380 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a380-800-cfd1092a207b4085a32fbb89c6b32f25")!)
                     Link("Lufthansa A380 source", destination: URL(string: "https://sketchfab.com/3d-models/airbus-a380-841-lufthansa-edbffac71f88480c82f5690b777e7416")!)
                     Link("CC BY 4.0 license", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
@@ -112,6 +112,8 @@ struct AboutAeroTrack: View {
                     Link("Lufthansa crane artwork", destination: URL(string: "https://commons.wikimedia.org/wiki/File:Lufthansa_Logo_(Crane).svg")!)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(TrackerTheme.surface)
             .navigationTitle("About AeroTrack").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }.tint(TrackerTheme.accent)

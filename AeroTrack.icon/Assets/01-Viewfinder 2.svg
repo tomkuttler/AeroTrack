@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <title>Flight Lock viewfinder</title>
+  <defs>
+    <linearGradient id="cyan" x1="45" y1="45" x2="211" y2="211" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8DFFF"/>
+      <stop offset="1" stop-color="#99ABFF"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#cyan)" d="
+    M40.5 83V62A21.5 21.5 0 0 1 62 40.5H83A4.5 4.5 0 0 1 83 49.5H62A12.5 12.5 0 0 0 49.5 62V83A4.5 4.5 0 0 1 40.5 83Z
+    M173 40.5H194A21.5 21.5 0 0 1 215.5 62V83A4.5 4.5 0 0 1 206.5 83V62A12.5 12.5 0 0 0 194 49.5H173A4.5 4.5 0 0 1 173 40.5Z
+    M215.5 173V194A21.5 21.5 0 0 1 194 215.5H173A4.5 4.5 0 0 1 173 206.5H194A12.5 12.5 0 0 0 206.5 194V173A4.5 4.5 0 0 1 215.5 173Z
+    M83 215.5H62A21.5 21.5 0 0 1 40.5 194V173A4.5 4.5 0 0 1 49.5 173V194A12.5 12.5 0 0 0 62 206.5H83A4.5 4.5 0 0 1 83 215.5Z"/>
+</svg>

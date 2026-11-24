@@ -80,20 +80,21 @@ struct ContentView: View {
 }
 
 enum TrackerTheme {
-    private static let darkAccent = UIColor(red: 0.35, green: 0.89, blue: 0.93, alpha: 1)
+    static let accentColor = UIColor(named: "AccentColor") ?? .systemIndigo
+    static let periwinkleColor = accentColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark))
+    static let indigoColor = UIColor(red: 59 / 255, green: 71 / 255, blue: 122 / 255, alpha: 1)
 
-    static let panelColor = UIColor { traits in
+    static let surfaceColor = UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.035, green: 0.065, blue: 0.10, alpha: 0.96)
-            : UIColor(white: 1, alpha: 0.96)
-    }
-
-    static let accentColor = UIColor { traits in
-        traits.userInterfaceStyle == .dark ? darkAccent : UIColor(red: 0, green: 0.35, blue: 0.40, alpha: 1)
+            ? UIColor(red: 34 / 255, green: 39 / 255, blue: 71 / 255, alpha: 1)
+            : UIColor(red: 241 / 255, green: 243 / 255, blue: 1, alpha: 1)
     }
 
     static let accent = Color(uiColor: accentColor)
-    static let instrumentAccent = Color(uiColor: darkAccent)
+    static let surface = Color(uiColor: surfaceColor)
+    static let instrumentAccent = Color(uiColor: periwinkleColor)
+    static let instrumentSky = Color(uiColor: indigoColor)
+    static let instrumentGround = Color(red: 27 / 255, green: 28 / 255, blue: 59 / 255)
     static let warning = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark ? .systemOrange : UIColor(red: 0.58, green: 0.25, blue: 0, alpha: 1)
     })

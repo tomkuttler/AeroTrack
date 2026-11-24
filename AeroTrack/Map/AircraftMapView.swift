@@ -875,7 +875,8 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let reuseIdentifier = cluster == nil ? AirportMarkerView.reuseIdentifier : MKMapViewDefaultClusterAnnotationViewReuseIdentifier
         guard let view = mapView.dequeueReusableAnnotationView(withIdentifier: reuseIdentifier,
                                                                for: annotation) as? AirportMarkerView else { return nil }
-        view.markerTintColor = isHighlighted ? .systemTeal : .systemIndigo
+        view.markerTintColor = isHighlighted ? TrackerTheme.accentColor : TrackerTheme.indigoColor
+        view.glyphTintColor = isHighlighted ? TrackerTheme.surfaceColor : .white
         view.displayPriority = isHighlighted ? .required : .defaultLow
         view.titleVisibility = isHighlighted ? .visible : .adaptive
         view.transform = isHighlighted ? CGAffineTransform(scaleX: 1.25, y: 1.25) : .identity
@@ -1235,7 +1236,7 @@ final class AircraftHUDView: UIView {
     var markers: [Marker] = []
     var columnHeaders: [(point: CGPoint, title: String)] = []
     var cameraDistance = TrackerStore.modelThreshold
-    private static let planeColor = UIColor(red: 0.25, green: 0.86, blue: 0.96, alpha: 1)
+    private static let planeColor = TrackerTheme.periwinkleColor
     private let genericPlane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
         .withTintColor(AircraftHUDView.planeColor, renderingMode: .alwaysOriginal)
 
@@ -1247,13 +1248,13 @@ final class AircraftHUDView: UIView {
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         let labelColor = UIColor.label.resolvedColor(with: traitCollection)
-        let labelBackground = TrackerTheme.panelColor.resolvedColor(with: traitCollection)
+        let labelBackground = TrackerTheme.surfaceColor.resolvedColor(with: traitCollection)
         let selectionColor = TrackerTheme.accentColor.resolvedColor(with: traitCollection)
         let planeIconSize = Self.planeIconSize(cameraDistance: cameraDistance)
         let showsPlaneDetails = cameraDistance <= 230_000
         for marker in markers {
             if marker.selected {
-                context.setStrokeColor(selectionColor.withAlphaComponent(0.4).cgColor)
+                context.setStrokeColor(selectionColor.withAlphaComponent(0.65).cgColor)
                 context.setLineWidth(1)
                 if marker.isModel {
                     context.move(to: marker.ground)
@@ -1267,9 +1268,8 @@ final class AircraftHUDView: UIView {
                 let size = marker.selected ? max(18, planeIconSize) : planeIconSize
                 context.saveGState()
                 context.translateBy(x: marker.point.x, y: marker.point.y)
-                if marker.selected || showsPlaneDetails {
-                    context.setShadow(offset: .zero, blur: size * (4 / 26.0), color: UIColor.black.cgColor)
-                }
+                let shadowScale = marker.selected || showsPlaneDetails ? 4.0 : 2.0
+                context.setShadow(offset: .zero, blur: size * CGFloat(shadowScale / 26), color: UIColor.black.cgColor)
                 if let silhouette = marker.icon.silhouette {
                     let scale = size / AircraftMapIcon.canvasSize
                     context.rotate(by: CGFloat(marker.heading.radians))
@@ -1307,7 +1307,7 @@ final class AircraftHUDView: UIView {
             let size = text.size(withAttributes: attributes)
             let box = CGRect(x: header.point.x - size.width / 2 - 7,
                              y: header.point.y - 12, width: size.width + 14, height: 24)
-            labelBackground.setFill()
+            labelBackground.withAlphaComponent(0.96).setFill()
             UIBezierPath(roundedRect: box, cornerRadius: 6).fill()
             text.draw(at: CGPoint(x: box.minX + 7, y: box.minY + 6), withAttributes: attributes)
         }

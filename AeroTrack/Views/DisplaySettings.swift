@@ -110,6 +110,8 @@ struct DisplaySettings: View {
                     Button("About AeroTrack", systemImage: "info.circle") { showsAbout = true }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(TrackerTheme.surface)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

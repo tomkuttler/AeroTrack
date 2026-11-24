@@ -427,6 +427,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
             }
             .sheet(isPresented: $showBottomSheet) {
                 sheetContent
+                    .background(TrackerTheme.surface.opacity(0.25))
                     .alert("Location Access", isPresented: $locationControl.showsPermissionAlert) {
                         Button("Open Settings") {
                             if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }

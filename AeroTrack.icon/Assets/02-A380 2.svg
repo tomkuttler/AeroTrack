@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>Airbus A380 from directly overhead</title>
+  <desc>AeroTrack Flight Lock. Smooth vector illustration based on a render of Airbus A380 - 800 by Nobilis 2, licensed under CC BY 4.0. Source: https://sketchfab.com/3d-models/airbus-a380-800-cfd1092a207b4085a32fbb89c6b32f25 . License: https://creativecommons.org/licenses/by/4.0/ .</desc>
+  <defs>
+    <linearGradient id="tail-metal" x1="327" y1="594" x2="351" y2="663" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f8fcff" />
+      <stop offset="1" stop-color="#a8bdce" />
+    </linearGradient>
+    <linearGradient id="wing-metal" x1="186" y1="334" x2="221" y2="419" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#e4edf4" />
+      <stop offset=".23" stop-color="#f7fcff" />
+      <stop offset=".7" stop-color="#d5e0e9" />
+      <stop offset="1" stop-color="#afc0cf" />
+    </linearGradient>
+    <linearGradient id="wing-panel" x1="221" y1="298" x2="246" y2="377" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d5dfe8" />
+      <stop offset="1" stop-color="#aebfce" />
+    </linearGradient>
+    <linearGradient id="engine-metal" x1="-19" y1="0" x2="19" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a8becf" />
+      <stop offset=".23" stop-color="#e5eff6" />
+      <stop offset=".55" stop-color="#fcfeff" />
+      <stop offset=".84" stop-color="#e3edf5" />
+      <stop offset="1" stop-color="#b2c7d7" />
+    </linearGradient>
+    <linearGradient id="fuselage-metal" x1="343" y1="0" x2="422" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9eb4c6" />
+      <stop offset=".21" stop-color="#dce8f1" />
+      <stop offset=".47" stop-color="#ffffff" />
+      <stop offset=".68" stop-color="#fafcff" />
+      <stop offset=".86" stop-color="#e5edf5" />
+      <stop offset="1" stop-color="#adc4d6" />
+    </linearGradient>
+    <linearGradient id="fin-metal" x1="374" y1="0" x2="390" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a3b9cb" />
+      <stop offset=".53" stop-color="#f6fbff" />
+      <stop offset="1" stop-color="#d2e0eb" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(528 528) rotate(135) scale(.77225) translate(-382 -350.5)">
+    <g>
+      <path d="M365 561 255 650Q244 659 240 675L236 698 373 647Z" fill="url(#tail-metal)" />
+      <path d="M365 580 284 635 292 647 370 612Z" fill="#e1ebf3" stroke="#9eb3c4" stroke-width="1.5" stroke-linejoin="round" />
+      <path d="M250 682 372 628 373 647 247 694Z" fill="#dbe8f2" />
+    </g>
+    <g transform="translate(764 0) scale(-1 1)">
+      <path d="M365 561 255 650Q244 659 240 675L236 698 373 647Z" fill="url(#tail-metal)" />
+      <path d="M365 580 284 635 292 647 370 612Z" fill="#e1ebf3" stroke="#9eb3c4" stroke-width="1.5" stroke-linejoin="round" />
+      <path d="M250 682 372 628 373 647 247 694Z" fill="#dbe8f2" />
+    </g>
+    <g transform="translate(138 294)">
+      <path d="M-12 0H12Q19 0 19 14C19 32 17 51 12 60Q0 65-12 60C-17 52-19 33-19 14Q-19 0-12 0Z" fill="url(#engine-metal)" />
+      <path d="M-15 4Q0 0 15 4L16 8Q0 5-16 8Z" fill="#f3f9ff" />
+      <path d="M-4 38Q0 35 4 38L3 57H-3Z" fill="#7f95a7" />
+      <path d="M0 39V54" stroke="#d3e2ec" stroke-width="1.4" stroke-linecap="round" />
+    </g>
+    <g transform="translate(242 216)">
+      <path d="M-12 0H12Q19 0 19 14C19 32 17 51 12 60Q0 65-12 60C-17 52-19 33-19 14Q-19 0-12 0Z" fill="url(#engine-metal)" />
+      <path d="M-15 4Q0 0 15 4L16 8Q0 5-16 8Z" fill="#f3f9ff" />
+      <path d="M-4 38Q0 35 4 38L3 57H-3Z" fill="#7f95a7" />
+      <path d="M0 39V54" stroke="#d3e2ec" stroke-width="1.4" stroke-linecap="round" />
+    </g>
+    <g transform="translate(522 216)">
+      <path d="M-12 0H12Q19 0 19 14C19 32 17 51 12 60Q0 65-12 60C-17 52-19 33-19 14Q-19 0-12 0Z" fill="url(#engine-metal)" />
+      <path d="M-15 4Q0 0 15 4L16 8Q0 5-16 8Z" fill="#f3f9ff" />
+      <path d="M-4 38Q0 35 4 38L3 57H-3Z" fill="#7f95a7" />
+      <path d="M0 39V54" stroke="#d3e2ec" stroke-width="1.4" stroke-linecap="round" />
+    </g>
+    <g transform="translate(626 294)">
+      <path d="M-12 0H12Q19 0 19 14C19 32 17 51 12 60Q0 65-12 60C-17 52-19 33-19 14Q-19 0-12 0Z" fill="url(#engine-metal)" />
+      <path d="M-15 4Q0 0 15 4L16 8Q0 5-16 8Z" fill="#f3f9ff" />
+      <path d="M-4 38Q0 35 4 38L3 57H-3Z" fill="#7f95a7" />
+      <path d="M0 39V54" stroke="#d3e2ec" stroke-width="1.4" stroke-linecap="round" />
+    </g>
+    <g>
+      <path d="M347 183C339 196 311 219 263 254L14 443Q3 452 1 466L1 490Q1 492 4 491L241 392                Q288 372 349 355L362 209Z" fill="url(#wing-metal)" />
+      <path d="M348 210 319 236 321 260Q285 273 252 288L14 454 19 468 244 354Q280 335 330 325                L329 315Q329 308 346 302Z" fill="url(#wing-panel)" />
+      <path d="M344 337Q272 355 227 378L2 482 1 490Q1 492 4 491L241 392Q291 370 349 355Z" fill="#edf6fd" />
+      <path d="M24 477 238 384Q291 362 348 347M104 442l-4-10M151 422l-4-10M199 401l-4-11M241 384l-3-11M278 368l-3-11" fill="none" stroke="#a9bfce" stroke-width="1.35" stroke-linecap="round" />
+      <path d="M130 433 137 448 141 429 M168 417 174 437 180 413 M208 400 215 421 220 395                M248 383 253 396 258 380 M288 368 292 382 297 364" fill="#e3edf5" />
+      <path d="M316 337 344 327 344 335 317 345Z" fill="#536a7d" />
+    </g>
+    <g transform="translate(764 0) scale(-1 1)">
+      <path d="M347 183C339 196 311 219 263 254L14 443Q3 452 1 466L1 490Q1 492 4 491L241 392                Q288 372 349 355L362 209Z" fill="url(#wing-metal)" />
+      <path d="M348 210 319 236 321 260Q285 273 252 288L14 454 19 468 244 354Q280 335 330 325                L329 315Q329 308 346 302Z" fill="url(#wing-panel)" />
+      <path d="M344 337Q272 355 227 378L2 482 1 490Q1 492 4 491L241 392Q291 370 349 355Z" fill="#edf6fd" />
+      <path d="M24 477 238 384Q291 362 348 347M104 442l-4-10M151 422l-4-10M199 401l-4-11M241 384l-3-11M278 368l-3-11" fill="none" stroke="#a9bfce" stroke-width="1.35" stroke-linecap="round" />
+      <path d="M130 433 137 448 141 429 M168 417 174 437 180 413 M208 400 215 421 220 395                M248 383 253 396 258 380 M288 368 292 382 297 364" fill="#e3edf5" />
+      <path d="M316 337 344 327 344 335 317 345Z" fill="#536a7d" />
+    </g>
+    <path d="M382 1C366 1 351 45 349 102L347 182 344 338C343 361 347 390 348 417L350 515              C351 544 360 576 370 625L380 678Q382 684 384 678L394 625C404 576 413 544 414 515              L416 417C417 390 421 361 420 338L417 182 415 102C413 45 398 1 382 1Z" fill="url(#fuselage-metal)" />
+    <path d="M354 127V374M354 397V520" fill="none" stroke="#819bad" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.1 5" />
+    <path d="M354 127V374M354 397V520" fill="none" stroke="#819bad" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.1 5" transform="translate(764 0) scale(-1 1)" />
+    <path d="M364 35Q370 26 380 20L381 23Q372 30 365 37Z              M400 35Q394 26 384 20L383 23Q392 30 399 37Z" fill="#354c60" />
+    <path d="M371 28l2 3m20-3-2 3" fill="none" stroke="#e8f2f8" stroke-width="1.3" />
+    <path d="M382 518C374 535 372 552 375 575L381 672C381 680 381 688 382 698              C383 688 383 680 383 672L389 575C392 552 390 535 382 518Z" fill="url(#fin-metal)" />
+  </g>
+</svg>
