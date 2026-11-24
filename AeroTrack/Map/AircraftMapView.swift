@@ -1236,9 +1236,36 @@ final class AircraftHUDView: UIView {
     var markers: [Marker] = []
     var columnHeaders: [(point: CGPoint, title: String)] = []
     var cameraDistance = TrackerStore.modelThreshold
-    private static let planeColor = TrackerTheme.periwinkleColor
-    private let genericPlane = UIImage(systemName: "airplane", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .bold))?
-        .withTintColor(AircraftHUDView.planeColor, renderingMode: .alwaysOriginal)
+    private static let lightMarkerColors = (
+        fill: UIColor(red: 39 / 255, green: 55 / 255, blue: 120 / 255, alpha: 1),
+        outline: UIColor(red: 245 / 255, green: 247 / 255, blue: 1, alpha: 1)
+    )
+    private static let darkMarkerColors = (
+        fill: TrackerTheme.periwinkleColor,
+        outline: UIColor(red: 20 / 255, green: 29 / 255, blue: 54 / 255, alpha: 1)
+    )
+    private static let markerOutlineWidth: CGFloat = 1.55
+    private static let lightGenericPlane = makeGenericPlane(fill: lightMarkerColors.fill, outline: lightMarkerColors.outline)
+    private static let darkGenericPlane = makeGenericPlane(fill: darkMarkerColors.fill, outline: darkMarkerColors.outline)
+
+    private static func makeGenericPlane(fill: UIColor, outline: UIColor) -> UIImage? {
+        let size = AircraftMapIcon.canvasSize
+        let configuration = UIImage.SymbolConfiguration(pointSize: size, weight: .bold)
+        guard let symbol = UIImage(systemName: "airplane", withConfiguration: configuration) else { return nil }
+        let fillImage = symbol.withTintColor(fill, renderingMode: .alwaysOriginal)
+        let outlineImage = symbol.withTintColor(outline, renderingMode: .alwaysOriginal)
+        let radius = markerOutlineWidth / 2
+        let imageSize = size + markerOutlineWidth
+        let bounds = CGRect(x: radius, y: radius, width: size, height: size)
+        return UIGraphicsImageRenderer(size: CGSize(width: imageSize, height: imageSize)).image { _ in
+            // Render the halo once per appearance so the fallback stays cheap to draw.
+            for step in 0..<8 {
+                let angle = CGFloat(step) * .pi / 4
+                outlineImage.draw(in: bounds.offsetBy(dx: radius * cos(angle), dy: radius * sin(angle)))
+            }
+            fillImage.draw(in: bounds)
+        }
+    }
 
     static func planeIconSize(cameraDistance: Double) -> CGFloat {
         let zoomScale = TrackerStore.modelThreshold / max(cameraDistance, TrackerStore.modelThreshold)
@@ -1250,6 +1277,8 @@ final class AircraftHUDView: UIView {
         let labelColor = UIColor.label.resolvedColor(with: traitCollection)
         let labelBackground = TrackerTheme.surfaceColor.resolvedColor(with: traitCollection)
         let selectionColor = TrackerTheme.accentColor.resolvedColor(with: traitCollection)
+        let isDark = traitCollection.userInterfaceStyle == .dark
+        let markerColors = isDark ? Self.darkMarkerColors : Self.lightMarkerColors
         let planeIconSize = Self.planeIconSize(cameraDistance: cameraDistance)
         let showsPlaneDetails = cameraDistance <= 230_000
         for marker in markers {
@@ -1268,18 +1297,24 @@ final class AircraftHUDView: UIView {
                 let size = marker.selected ? max(18, planeIconSize) : planeIconSize
                 context.saveGState()
                 context.translateBy(x: marker.point.x, y: marker.point.y)
-                let shadowScale = marker.selected || showsPlaneDetails ? 4.0 : 2.0
-                context.setShadow(offset: .zero, blur: size * CGFloat(shadowScale / 26), color: UIColor.black.cgColor)
+                let scale = size / AircraftMapIcon.canvasSize
                 if let silhouette = marker.icon.silhouette {
-                    let scale = size / AircraftMapIcon.canvasSize
                     context.rotate(by: CGFloat(marker.heading.radians))
                     context.scaleBy(x: scale, y: scale)
-                    context.setFillColor(Self.planeColor.cgColor)
+                    context.setLineJoin(.round)
+                    context.setLineWidth(Self.markerOutlineWidth)
+                    context.setStrokeColor(markerColors.outline.cgColor)
+                    context.addPath(silhouette)
+                    context.strokePath()
+                    context.setFillColor(markerColors.fill.cgColor)
                     context.addPath(silhouette)
                     context.fillPath()
                 } else {
                     context.rotate(by: CGFloat((marker.heading - 90).radians))
-                    genericPlane?.draw(in: CGRect(x: -size / 2, y: -size / 2, width: size, height: size))
+                    let genericPlane = isDark ? Self.darkGenericPlane : Self.lightGenericPlane
+                    let outlinedSize = size + Self.markerOutlineWidth * scale
+                    genericPlane?.draw(in: CGRect(x: -outlinedSize / 2, y: -outlinedSize / 2,
+                                                  width: outlinedSize, height: outlinedSize))
                 }
                 context.restoreGState()
             }

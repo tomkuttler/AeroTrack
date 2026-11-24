@@ -503,6 +503,52 @@ struct MapLifecycleTests {
         #expect(continental == 11)
     }
 
+    @MainActor @Test(arguments: [false, true])
+    func aircraftIconsDrawTheirFillAndOutlineAtMinimumSize(isDark: Bool) throws {
+        let hud = AircraftHUDView(frame: CGRect(x: 0, y: 0, width: 48, height: 24))
+        let window = UIWindow(frame: hud.bounds)
+        defer { withExtendedLifetime(window) {} }
+        let appearance: UIUserInterfaceStyle = isDark ? .dark : .light
+        hud.overrideUserInterfaceStyle = appearance
+        window.addSubview(hud)
+        hud.updateTraitsIfNeeded()
+        try #require(hud.traitCollection.userInterfaceStyle == appearance)
+        hud.cameraDistance = 3_000_000
+        let icons: [AircraftMapIcon] = [.widebody, .generic]
+        hud.markers = icons.enumerated().map { index, icon in
+            let point = CGPoint(x: 12 + index * 24, y: 12)
+            return .init(id: "\(index)", point: point, ground: point, heading: 25, label: "",
+                         selected: false, isModel: false, icon: icon, showLabel: false, labelOffset: 0)
+        }
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 4
+        let renderer = UIGraphicsImageRenderer(size: hud.bounds.size, format: format)
+        let image = try #require(renderer.image { _ in hud.draw(hud.bounds) }.cgImage)
+        let colorSpace = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(CGContext(data: nil, width: image.width, height: image.height,
+                                             bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                             space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let bytes = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        let fill = isDark ? [184, 198, 255] : [39, 55, 120]
+        let outline = isDark ? [20, 29, 54] : [245, 247, 255]
+        for half in 0..<2 {
+            let halfWidth = image.width / 2
+            let offsets = (0..<image.height).flatMap { row in
+                (half * halfWidth..<(half + 1) * halfWidth).map { row * context.bytesPerRow + $0 * 4 }
+            }
+            for color in [fill, outline] {
+                #expect(offsets.contains { offset in
+                    let alpha = Int(bytes[offset + 3])
+                    return alpha > 127 && color.indices.allSatisfy {
+                        abs(Int(bytes[offset + $0]) * 255 / alpha - color[$0]) < 10
+                    }
+                })
+            }
+        }
+    }
+
     @MainActor @Test(arguments: AircraftMapStyle.allCases)
     func overviewMarkersUseAircraftTypeOnBothMapStyles(mapStyle: AircraftMapStyle) throws {
         let store = TrackerStore()
