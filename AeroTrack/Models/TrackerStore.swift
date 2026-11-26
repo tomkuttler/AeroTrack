@@ -275,6 +275,11 @@ final class TrackerStore {
         changeSelection(to: .airport(airport))
     }
 
+    func focusAirportSearchResult(_ airport: Airport) {
+        selectAirport(airport)
+        cameraRevision += 1
+    }
+
     func followSelectedAircraft() {
         guard !isFollowing, selected != nil else { return }
         isFollowing = true

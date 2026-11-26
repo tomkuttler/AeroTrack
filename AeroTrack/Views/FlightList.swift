@@ -17,29 +17,34 @@ struct FlightList: View {
             }
 
             LazyVStack(alignment: .leading, spacing: 0) {
-                if let searchWorldwide, !store.isDemo, !store.isPreview, !query.isEmpty {
-                    Button("Search worldwide", systemImage: "globe", action: searchWorldwide)
-                        .padding(.bottom, 16)
-                }
-
                 VStack(alignment: .leading, spacing: 4) {
                     Text(store.isDemo ? "Demo aircraft" : "Nearby flights")
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
-                    flightSummary(count: flights.count)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Group {
+                        if flights.isEmpty, !query.isEmpty {
+                            Text(store.isLoading ? "Scanning airspace…" : "No matches")
+                        } else {
+                            flightSummary(count: flights.count)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 .padding(.bottom, 8)
 
-                if flights.isEmpty {
+                if flights.isEmpty && query.isEmpty {
                     ContentUnavailableView(
                         store.isLoading ? "Scanning airspace" : "No matching aircraft",
                         systemImage: "airplane",
-                        description: query.isEmpty
-                            ? Text("Move the map to another area for the next scan.")
-                            : Text("Try another search.")
+                        description: Text("Move the map to another area for the next scan.")
                     )
+                }
+
+                if let searchWorldwide, !store.isDemo, !store.isPreview, !query.isEmpty {
+                    Button("Search flights worldwide", systemImage: "globe", action: searchWorldwide)
+                        .font(.subheadline)
+                        .padding(.vertical, 8)
                 }
 
                 ForEach(flights) { track in
@@ -88,7 +93,7 @@ struct WorldwideFlightResults: View {
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
-            Text("Worldwide results")
+            Text("Worldwide flights")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 8)

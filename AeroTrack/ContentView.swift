@@ -30,7 +30,7 @@ struct ContentView: View {
                                 controlsInset: mapControlsInset, mapStyle: mapStyle, locationControl: locationControl,
                                 airportCatalog: store.isDemo ? nil : store.airportCatalog, selectedRoute: route)
                     .ignoresSafeArea()
-                    .accessibilityLabel("Aircraft map. Open the bottom sheet to browse and search for flights.")
+                    .accessibilityLabel("Aircraft map. Open the bottom sheet to search for flights and airports.")
             }
             .environment(store)
             VStack(spacing: 14) {

@@ -4,11 +4,6 @@ struct AirportInspector: View {
     let airport: Airport
     let close: () -> Void
 
-    private var location: String {
-        let country = Locale.current.localizedString(forRegionCode: airport.country) ?? airport.country
-        return [airport.municipality, country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -36,7 +31,7 @@ struct AirportInspector: View {
                 .padding(.bottom, 44)
             }
             .navigationTitle(airport.name)
-            .navigationSubtitle(location)
+            .navigationSubtitle(airport.displayLocation)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -34,6 +34,10 @@ struct Airport: Decodable, Equatable, Identifiable, Sendable {
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
     var displayCode: String { iata ?? icao ?? identifier }
+    var displayLocation: String {
+        let countryName = Locale.current.localizedString(forRegionCode: country) ?? country
+        return [municipality, countryName].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
     // The catalog uses positive OurAirports IDs. Route-only airports use negative IDs.
     var isFromCatalog: Bool { id > 0 }
 }
@@ -46,12 +50,14 @@ final class AirportCatalog: Sendable {
 
     private static let cellsPerSide = 128
     private static let cellSize = MKMapRect.world.width / Double(cellsPerSide)
+    private let airports: [Airport]
     private let largeAirports: [Entry]
     private let cells: [Int: [Entry]]
     private let airportsByICAO: [String: Airport]
     private let airportsByIATA: [String: Airport]
 
     init(airports: [Airport]) {
+        self.airports = airports
         let entries = airports.compactMap { airport -> Entry? in
             let point = MKMapPoint(airport.coordinate)
             guard point.x.isFinite, point.y.isFinite else { return nil }
@@ -74,6 +80,34 @@ final class AirportCatalog: Sendable {
     }
 
     @concurrent static func loadBundled() async throws -> AirportCatalog { try load() }
+
+    @concurrent func search(_ query: String) async -> [Airport] {
+        let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard !terms.isEmpty else { return [] }
+        let code = terms.count == 1 ? terms[0].uppercased() : nil
+        var matches: [(airport: Airport, exactCode: Bool)] = []
+
+        for airport in airports {
+            guard !Task.isCancelled else { return [] }
+            let exactCode = code.map { airport.iata == $0 || airport.icao == $0 || airport.identifier == $0 } ?? false
+            if exactCode || terms.allSatisfy({ term in
+                airport.name.localizedStandardContains(term)
+                    || airport.municipality?.localizedStandardContains(term) == true
+                    || airport.identifier.localizedStandardContains(term)
+                    || airport.iata?.localizedStandardContains(term) == true
+                    || airport.icao?.localizedStandardContains(term) == true
+            }) {
+                matches.append((airport, exactCode))
+            }
+        }
+
+        return matches.sorted { left, right in
+            if left.exactCode != right.exactCode { return left.exactCode }
+            if left.airport.size != right.airport.size { return left.airport.size.rawValue < right.airport.size.rawValue }
+            let nameOrder = left.airport.name.localizedStandardCompare(right.airport.name)
+            return nameOrder == .orderedSame ? left.airport.id < right.airport.id : nameOrder == .orderedAscending
+        }.map(\.airport)
+    }
 
     func airport(icao: String?, iata: String?) -> Airport? {
         let icao = Self.normalizedCode(icao)

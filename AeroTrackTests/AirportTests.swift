@@ -19,6 +19,42 @@ struct AirportTests {
         #expect(catalog.airports(in: viewport, upTo: .medium).contains { $0.icao == "EDFE" })
     }
 
+    @Test func airportSearchRanksExactCodesAndMatchesNamesAndCities() async throws {
+        let catalog = try await AirportCatalog.loadBundled()
+        let iataMatches = await catalog.search(" fra ")
+        let icaoMatches = await catalog.search("eddf")
+        let cityMatches = await catalog.search("Frankfurt am Main")
+        let nameMatches = await catalog.search("Zurich airport")
+        let smallAirportMatches = await catalog.search("4ny0")
+        let blankMatches = await catalog.search("  ")
+
+        #expect(iataMatches.first?.icao == "EDDF")
+        #expect(icaoMatches.first?.iata == "FRA")
+        #expect(cityMatches.contains { $0.iata == "FRA" })
+        #expect(nameMatches.contains { $0.iata == "ZRH" })
+        #expect(smallAirportMatches.first?.identifier == "4NY0")
+        #expect(blankMatches.isEmpty)
+    }
+
+    @MainActor @Test func airportSearchMovesTheMapAboveTheInspector() throws {
+        let catalog = try AirportCatalog.load()
+        let airport = try #require(catalog.airport(icao: nil, iata: "JFK"))
+        let store = TrackerStore()
+        store.is3D = false
+        let view = AircraftMapContainer(store: store)
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutIfNeeded()
+        view.applyCameraCommand()
+
+        store.focusAirportSearchResult(airport)
+        view.applyCameraCommand()
+
+        let point = view.map.convert(airport.coordinate, toPointTo: view)
+        #expect(store.selectedAirport?.id == airport.id)
+        #expect(view.bounds.contains(point))
+        #expect(point.y < view.bounds.height - BottomSheet.expandedHeight)
+    }
+
     @Test func airportViewportCrossesTheAntimeridian() {
         let east = airport(id: 1, longitude: 179.5)
         let west = airport(id: 2, longitude: -179.5)

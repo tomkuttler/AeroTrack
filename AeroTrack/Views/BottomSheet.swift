@@ -25,7 +25,9 @@ struct BottomSheet: View {
     
     var body: some View {
         ScrollView {
-            searchContent
+            VStack(alignment: .leading, spacing: 8) {
+                searchContent
+            }
         }
         .safeAreaInset(edge: .top) {
             HStack(spacing: 10) {
@@ -42,11 +44,11 @@ struct BottomSheet: View {
                     .accessibilityLabel("Focus search field")
                     .padding(.leading, 8)
 
-                    TextField(store?.isDemo == true ? "Search demo aircraft" : "Search flights", text: $searchText)
+                    TextField(store?.isDemo == true ? "Search demo aircraft" : "Search flights or airports", text: $searchText)
                         .focused($isFocused)
                         .autocorrectionDisabled()
-                        .submitLabel(store?.isDemo == true ? .done : .search)
-                        .onSubmit { submitSearch() }
+                        .submitLabel(.done)
+                        .onSubmit { isFocused = false }
                         .padding(.vertical, 12)
 
                     if !searchText.isEmpty {
@@ -97,7 +99,7 @@ struct BottomSheet: View {
                             }
                         }
                     } label: {
-                        Text("XX")
+                        Image(systemName: "person")
                             .font(.title2.bold())
                             .tint(.primary)
                             .frame(width: 48, height: 48)
@@ -134,10 +136,19 @@ struct BottomSheet: View {
     }
 
     @ViewBuilder private var searchContent: some View {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !query.isEmpty, let store, !store.isDemo, let catalog = store.airportCatalog {
+            AirportSearchResults(catalog: catalog, query: query) { airport in
+                store.focusAirportSearchResult(airport)
+                collapse()
+            }
+            .id(query)
+        }
+
         if let worldwideState, store?.isDemo == false {
             WorldwideFlightResults(state: worldwideState, retry: submitSearch, select: focusResult)
         } else if let store {
-            FlightList(store: store, search: searchText, collapseSheet: collapse, searchWorldwide: submitSearch)
+            FlightList(store: store, search: query, collapseSheet: collapse, searchWorldwide: submitSearch)
         }
     }
 
@@ -182,6 +193,85 @@ struct BottomSheet: View {
         sheetDetent = Self.compactDetent
         isFocused = false
         searchText = ""
+    }
+}
+
+private struct AirportSearchResults: View {
+    let catalog: AirportCatalog
+    let query: String
+    let select: (Airport) -> Void
+
+    @State private var matches: [Airport] = []
+    @State private var showsAll = false
+    private let previewCount = 3
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if !matches.isEmpty {
+                HStack {
+                    Text("Airports")
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if showsAll {
+                        Button("Show fewer", systemImage: "chevron.up") { showsAll = false }
+                            .font(.subheadline)
+                            .accessibilityLabel("Show fewer airports")
+                    }
+                }
+                .padding(.bottom, 8)
+
+                ForEach(matches.prefix(showsAll ? matches.count : previewCount)) { airport in
+                    Button { select(airport) } label: { AirportSearchRow(airport: airport) }
+                        .buttonStyle(.plain)
+                    Divider()
+                }
+
+                if !showsAll, matches.count > previewCount {
+                    Button("Show all \(matches.count) airports", systemImage: "chevron.down") { showsAll = true }
+                        .font(.subheadline)
+                        .padding(.top, 12)
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, matches.isEmpty ? 0 : 8)
+        .task {
+            let results = await catalog.search(query)
+            if !Task.isCancelled { matches = results }
+        }
+    }
+}
+
+private struct AirportSearchRow: View {
+    let airport: Airport
+
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "mappin.circle.fill")
+                .foregroundStyle(TrackerTheme.accent)
+                .frame(width: 36, height: 36)
+                .background(TrackerTheme.accent.opacity(0.1), in: .rect(cornerRadius: 10))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(airport.name)
+                    .font(.headline)
+                Text(airport.displayLocation)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(airport.displayCode).bold()
+                if let icao = airport.icao, icao != airport.displayCode {
+                    Text(icao).foregroundStyle(.secondary)
+                }
+            }
+            .font(.system(.caption, design: .monospaced))
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.vertical, 8)
+        .contentShape(.rect)
     }
 }
 

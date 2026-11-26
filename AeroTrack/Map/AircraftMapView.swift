@@ -610,6 +610,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             let pose = track.pose(at: date)
             startFollowing(pose, pitch: pitch)
             if store.scanArea?.contains(pose.position) == false { noteViewportMovement() }
+        } else if let airport = store.selectedAirport {
+            centerAirport(airport, pitch: pitch)
+            noteViewportMovement()
         } else if store.selectedID == nil {
             // Account for the demo altitude and leave room below the last row for labels.
             let center = demoOverview
@@ -621,6 +624,23 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         } else {
             setCameraPitch(pitch)
         }
+    }
+
+    private func centerAirport(_ airport: Airport, pitch: CGFloat) {
+        let visibleHeight = bounds.height - BottomSheet.expandedHeight - (window?.safeAreaInsets.bottom ?? 0)
+        let anchor = SIMD2<Double>(bounds.midX, max(visibleHeight / 2, bounds.height * 0.2))
+        let position = GeoPoint(airport.coordinate)
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        map.setCamera(MKMapCamera(lookingAtCenter: airport.coordinate, fromDistance: 18_000,
+                                 pitch: pitch, heading: map.camera.heading), animated: false)
+        let camera = map.camera
+        if let center = cameraCenter(for: position, altitude: 0, at: anchor, projection: mapProjection(for: camera)) {
+            camera.centerCoordinate = center
+            map.setCamera(camera, animated: false)
+        }
+        CATransaction.commit()
     }
 
     private func startFollowing(_ pose: FlightPose, pitch: CGFloat) {
@@ -657,12 +677,16 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private func followTarget(for pose: FlightPose, camera: MKMapCamera, distance: Double, projection: MapProjection?) -> CLLocationCoordinate2D {
         let anchor = SIMD2<Double>(bounds.midX, bounds.minY + bounds.height * 0.375)
         let altitude = distance < TrackerStore.modelThreshold ? pose.altitude : 0
+        return cameraCenter(for: pose.position, altitude: altitude, at: anchor, projection: projection)
+            ?? target(for: pose, pitch: camera.pitch, heading: camera.heading)
+    }
+
+    private func cameraCenter(for position: GeoPoint, altitude: Double, at anchor: SIMD2<Double>,
+                              projection: MapProjection?) -> CLLocationCoordinate2D? {
         guard let offset = projection?.horizontalPosition(at: anchor, altitude: altitude) else {
-            return target(for: pose, pitch: camera.pitch, heading: camera.heading)
+            return nil
         }
-        // Offset the camera center so the aircraft projects to the same point at every detent.
-        return pose.position.destination(meters: hypot(offset.x, offset.y),
-                                         bearing: atan2(-offset.x, -offset.y).degrees).coordinate
+        return position.destination(meters: hypot(offset.x, offset.y), bearing: atan2(-offset.x, -offset.y).degrees).coordinate
     }
 
     func mapProjection(for camera: MKMapCamera) -> MapProjection? {
