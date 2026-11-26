@@ -490,6 +490,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
     var airport: Airport? = nil
     var onToolbarInsetChange: (CGFloat) -> Void = { _ in }
     @Binding var mapStyle: AircraftMapStyle
+    @Binding var scanErrorAlertMessage: String?
     let locationControl: MapLocationControl
     @ViewBuilder let map: MapContent
 
@@ -587,6 +588,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
                     } message: {
                         Text("Allow AeroTrack to use your location in Settings to center the map on you.")
                     }
+                    .scanErrorAlert(message: $scanErrorAlertMessage)
                     .presentationDetents(
                         detents,
                         selection: detent
@@ -658,7 +660,8 @@ struct MapWithBottomSheet<MapContent: View>: View {
 }
 
 #Preview {
-    MapWithBottomSheet(mapStyle: .constant(.standard), locationControl: MapLocationControl()) {
+    MapWithBottomSheet(mapStyle: .constant(.standard), scanErrorAlertMessage: .constant(nil),
+                       locationControl: MapLocationControl()) {
         Map()
     }
 }

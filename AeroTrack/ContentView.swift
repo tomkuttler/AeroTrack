@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var store: TrackerStore
     @State private var locationControl = MapLocationControl()
     @State private var mapControlsInset = AircraftMapView.defaultControlsInset
+    @State private var scanErrorAlertMessage: String?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
     @AppStorage(AircraftMapStyle.settingsKey) private var mapStyle = AircraftMapStyle.standard
@@ -24,7 +25,8 @@ struct ContentView: View {
         ZStack {
             MapWithBottomSheet(selected: selected, airport: store.selectedAirport,
                                onToolbarInsetChange: { mapControlsInset = $0 },
-                               mapStyle: $mapStyle, locationControl: locationControl) {
+                               mapStyle: $mapStyle, scanErrorAlertMessage: $scanErrorAlertMessage,
+                               locationControl: locationControl) {
                 AircraftMapView(store: store, isActive: scenePhase == .active || store.isPreview,
                                 trail: trail, trailAircraftID: selected?.id, trailFitRevision: store.trailFitRevision,
                                 controlsInset: mapControlsInset, mapStyle: mapStyle, locationControl: locationControl,
@@ -71,10 +73,12 @@ struct ContentView: View {
                     activity: store.scanActivity,
                     errorMessage: store.errorMessage,
                     details: .init(aircraftCount: store.renderTracks(at: context.date).count, coverage: store.scanCoverage)
-                )
+                ) { scanErrorAlertMessage = $0 }
             }
         } else {
-            ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage, details: nil)
+            ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage, details: nil) {
+                scanErrorAlertMessage = $0
+            }
         }
     }
 }

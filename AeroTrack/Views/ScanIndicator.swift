@@ -21,27 +21,23 @@ struct ScanIndicator: View {
     let activity: ScanActivity
     let errorMessage: String?
     let details: Details?
+    var onShowError: ((String) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var alertMessage: String?
 
     private var visibleError: String? { activity.isFetching ? nil : errorMessage }
-
-    private var showsErrorAlert: Binding<Bool> {
-        Binding(get: { alertMessage != nil }, set: { if !$0 { alertMessage = nil } })
-    }
 
     var body: some View {
         indicator
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Flight data")
             .accessibilityValue(accessibilityStatus)
-            .accessibilityHidden(visibleError != nil)
+            .accessibilityHidden(visibleError != nil && onShowError != nil)
             .allowsHitTesting(false)
             .frame(minWidth: 44, minHeight: 44, alignment: .topLeading)
             .overlay {
-                if let visibleError {
+                if let visibleError, let onShowError {
                     Button {
-                        alertMessage = visibleError
+                        onShowError(visibleError)
                     } label: {
                         Color.clear.contentShape(Rectangle())
                     }
@@ -49,11 +45,6 @@ struct ScanIndicator: View {
                     .accessibilityLabel("Show scan error")
                     .accessibilityValue(accessibilityStatus)
                 }
-            }
-            .alert("Unable to refresh flights", isPresented: showsErrorAlert, presenting: alertMessage) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { message in
-                Text(message)
             }
     }
 
@@ -129,6 +120,20 @@ struct ScanIndicator: View {
     }
 }
 
+extension View {
+    func scanErrorAlert(message: Binding<String?>) -> some View {
+        let isPresented = Binding(
+            get: { message.wrappedValue != nil },
+            set: { if !$0 { message.wrappedValue = nil } }
+        )
+        return alert("Unable to refresh flights", isPresented: isPresented, presenting: message.wrappedValue) { _ in
+            Button("OK", role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
+    }
+}
+
 #Preview("Compact", traits: .sizeThatFitsLayout) {
     ScanIndicatorStatePreviews(details: nil)
 }
@@ -147,6 +152,7 @@ struct ScanIndicator: View {
 
 private struct ScanIndicatorStatePreviews: View {
     let details: ScanIndicator.Details?
+    @State private var alertMessage: String?
 
     private static let activeScan: ScanActivity = {
         var activity = ScanActivity()
@@ -166,9 +172,12 @@ private struct ScanIndicatorStatePreviews: View {
             }
             GridRow {
                 Text("Error")
-                ScanIndicator(activity: ScanActivity(), errorMessage: "The request timed out.", details: details)
+                ScanIndicator(activity: ScanActivity(), errorMessage: "The request timed out.", details: details) {
+                    alertMessage = $0
+                }
             }
         }
         .padding()
+        .scanErrorAlert(message: $alertMessage)
     }
 }
