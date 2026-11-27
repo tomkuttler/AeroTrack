@@ -18,7 +18,7 @@ In a debug build, open **Settings → Debug → Aircraft and Liveries**. You can
 2. Select an aircraft on the map or in **Flights** to follow it. Rotate the map, switch between 2D and 3D, and inspect its climb, heading and bank.
 3. Open **Settings** to adjust aircraft magnification from **1×** to **40×**. Magnification affects the model geometry only.
 4. Drag the map to stop following, or tap the overview button to return to the full lineup.
-5. In **Settings → Live flight updates**, use the **1–60 second** slider or the 2s/5s/10s/60s presets. The default is **5 seconds**. This controls live requests.
+5. In **Settings → Live flight updates**, use the **3–60 second** slider or the 3s/5s/10s/60s presets. The default is **5 seconds**. This controls scheduled scans.
 6. In the demo grid, each row is one airframe, the left column is generic/White, and the other columns show the bundled airline liveries, including Ryanair. Missing liveries leave empty cells. Live flights use the matching airline livery when available and White paint for other flights with a dedicated model.
 7. Choose **Use live flight data** in Settings to return to adsb.lol. After a pan or zoom settles, the app refreshes traffic for the new area.
 
@@ -48,13 +48,13 @@ The Debug launch argument `--demo` opens the full lineup. Add `--<airframe-id-in
 
 ## Choosing an update interval
 
-As an engineering starting point, use **5 seconds** for live tracking, compare **1–2 seconds** during turns, and try **5–10 seconds** during steady cruise. At 450 kt an aircraft travels about 14 km in a minute; unobserved changes in course or speed can produce large corrections after 60 seconds. Rendering still runs independently at up to 60 fps. Source freshness, network latency and prediction quality also affect the result, so no polling interval guarantees perfect motion.
+As an engineering starting point, use **5 seconds** for live tracking, compare **3 seconds** during turns, and try **5–10 seconds** during steady cruise. At 450 kt an aircraft travels about 14 km in a minute. Unobserved changes in course or speed can produce large corrections after 60 seconds. Rendering still runs independently at up to 60 fps. Source freshness, network latency and prediction quality also affect the result, so no polling interval guarantees perfect motion.
 
 ## API budget
 
 Live area scans use `https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{radius}`. At launch, the first scan waits for the map viewport. AeroTrack adds a 15% buffer to the visible map radius and clamps the scan to 10–250 nautical miles. The header shows partial coverage when the view extends beyond the 250 NM limit. The scan includes the followed aircraft even when the tilted camera looks ahead of it.
 
-The service reserves each scan **before** starting network work and persists the attempt timestamp across relaunches, including failures and cancellations. Traffic polling pauses while the user moves or zooms the map. Once it settles, one scan uses the final viewport as soon as the current request finishes, and the regular interval starts again from that attempt. Follow-camera movements use regular polling. The live update slider ranges from 1 to 60 seconds (default 5 seconds) and persists across launches. Map tiles are supplied independently by MapKit.
+Area scans, searches, and trace downloads start at least three seconds apart. Traffic polling pauses while the user moves or zooms the map. Once it settles and the next request can start, one scan uses the latest viewport and restarts the scheduled interval. Follow-camera movements use regular polling. When adsb.lol returns HTTP 429, AeroTrack honors its `Retry-After` header and remembers the cooldown across relaunches. Map tiles are supplied independently by MapKit.
 
 Selecting a live aircraft loads its full trace from `https://api.adsb.lol/1/trace/full/{icao_hex}` and fills in newer positions from the recent trace when needed. AeroTrack draws the current leg, including any departure positions the feed recorded. The app caches trace responses for one minute and serializes trace requests with area scans. The recorded trail runs from blue at ground level through turquoise to gold at 40,000 ft and above. Gray marks missing altitude. The trail follows the aircraft’s smoothed position between reports and gets thinner as you zoom out. Tap **Fit path** to zoom out to the available trail in 2D.
 

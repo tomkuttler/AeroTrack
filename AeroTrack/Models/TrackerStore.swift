@@ -179,9 +179,9 @@ final class TrackerStore {
         guard !isPreview else { return }
         while !Task.isCancelled {
             if !isDemo, scanArea != nil {
-                let remaining = await service.secondsUntilNextRequest(interval: pollingInterval)
+                let scheduledScanIsDue = await service.canStartScheduledScan(interval: pollingInterval)
                 if !Task.isCancelled, !isDemo, let scanArea,
-                   let trigger = mapScanRefresh.trigger(regularScanIsDue: remaining == 0) {
+                   let trigger = mapScanRefresh.trigger(regularScanIsDue: scheduledScanIsDue) {
                     await scan(area: scanArea, trigger: trigger)
                 }
             }
@@ -197,8 +197,10 @@ final class TrackerStore {
         }
         do {
             let flights = try await service.fetch(area: area, interval: pollingInterval, trigger: trigger) {
-                guard !Task.isCancelled, !self.isDemo else { return }
+                guard !Task.isCancelled, !self.isDemo, !self.mapScanRefresh.isMoving,
+                      revision == self.mapScanRefresh.revision else { return false }
                 self.scanActivity.start(request, at: .now)
+                return true
             }
             guard let flights,
                   !Task.isCancelled, !isDemo, revision == mapScanRefresh.revision else { return }

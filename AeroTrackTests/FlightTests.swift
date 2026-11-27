@@ -182,41 +182,55 @@ struct FlightTests {
         #expect(wide.width >= 2)
     }
 
-    @Test func budgetCountsFailedAttemptsAndRegionChanges() {
-        let start = Date(timeIntervalSince1970: 1000)
+    @Test func budgetCountsScanAttemptsAndRestoresTheLastScan() {
+        let start = ContinuousClock.now
         var budget = RequestBudget()
-        let reservation1 = budget.reserve(at: start)
-        #expect(reservation1)
-        let reservation2 = !budget.reserve(at: start.addingTimeInterval(59.999))
-        #expect(reservation2)
-        let reservation3 = !budget.reserve(at: start.addingTimeInterval(-100))
-        #expect(reservation3)
-        // Restoring the persisted timestamp still blocks the next request.
-        var restored = RequestBudget(lastAttempt: budget.lastAttempt)
-        let reservation4 = !restored.reserve(at: start.addingTimeInterval(30))
-        #expect(reservation4)
-        let reservation5 = restored.reserve(at: start.addingTimeInterval(60))
-        #expect(reservation5)
-        let reservation6 = !restored.reserve(at: start.addingTimeInterval(60))
-        #expect(reservation6)
-        let reservation7 = restored.reserve(at: start.addingTimeInterval(120))
-        #expect(reservation7)
+        #expect(budget.remaining(at: start) == .zero)
+        budget.recordRequest(at: start, isScan: true)
+        #expect(budget.remaining(at: start + .milliseconds(59_999)) == .milliseconds(1))
+
+        let restored = RequestBudget(lastScan: budget.lastScan)
+        #expect(restored.remaining(at: start + .seconds(30)) == .seconds(30))
+        #expect(restored.remaining(at: start + .seconds(60)) == .zero)
     }
 
-    @Test func settledMapScanCanRunEarlyAndRestartsThePollingInterval() {
-        let start = Date(timeIntervalSince1970: 1_000)
-        let settledAt = start.addingTimeInterval(2)
-        var budget = RequestBudget(lastAttempt: start)
+    @Test func settledMapScansRespectTheSharedMinimumAndRestartPolling() {
+        let start = ContinuousClock.now
+        let settledAt = start + .seconds(3)
+        var budget = RequestBudget(lastScan: start)
 
-        let earlyScheduled = budget.reserve(at: settledAt, interval: 5)
-        let mapRefresh = budget.reserve(at: settledAt, interval: 5, trigger: .mapSettled)
-        #expect(!earlyScheduled)
-        #expect(mapRefresh)
-        #expect(budget.lastAttempt == settledAt)
-        let originalSchedule = budget.reserve(at: start.addingTimeInterval(5), interval: 5)
-        let updatedSchedule = budget.reserve(at: settledAt.addingTimeInterval(5), interval: 5)
-        #expect(!originalSchedule)
-        #expect(updatedSchedule)
+        #expect(budget.remaining(at: start + .seconds(2), interval: 5, scan: .mapSettled) == .seconds(1))
+        #expect(budget.remaining(at: settledAt, interval: 5) == .seconds(2))
+        #expect(budget.remaining(at: settledAt, interval: 5, scan: .mapSettled) == .zero)
+        budget.recordRequest(at: settledAt, isScan: true)
+        #expect(budget.remaining(at: settledAt, scan: nil) == .seconds(3))
+        #expect(budget.remaining(at: start + .seconds(5), interval: 5) == .seconds(3))
+        #expect(budget.remaining(at: settledAt + .seconds(5), interval: 5) == .zero)
+    }
+
+    @Test func searchesAndTracesShareTheSpacingAndServerCooldown() {
+        let start = ContinuousClock.now
+        let lookup = start + .seconds(3)
+        var budget = RequestBudget(lastScan: start, retryAfter: start + .seconds(120))
+        #expect(budget.remaining(at: lookup, scan: nil) == .seconds(117))
+        #expect(budget.remaining(at: lookup, scan: .mapSettled) == .seconds(117))
+        #expect(budget.remaining(at: lookup) == .seconds(117))
+
+        budget.retryAfter = nil
+        budget.recordRequest(at: lookup, isScan: false)
+        #expect(budget.remaining(at: lookup, scan: nil) == .seconds(3))
+        #expect(budget.remaining(at: lookup, interval: 5, scan: .mapSettled) == .seconds(3))
+        #expect(budget.remaining(at: start + .seconds(5), interval: 5) == .seconds(1))
+        #expect(budget.remaining(at: start + .seconds(6), interval: 5) == .zero)
+    }
+
+    @Test func adsbRetryAfterAcceptsSecondsAndHTTPDates() {
+        let receivedAt = Date(timeIntervalSince1970: 0)
+        #expect(ADSBService.retryDelay(for: " 3600 ", receivedAt: receivedAt) == 3600)
+        #expect(ADSBService.retryDelay(for: "Thu, 01 Jan 1970 01:00:00 GMT", receivedAt: receivedAt) == 3600)
+        #expect(ADSBService.retryDelay(for: nil, receivedAt: receivedAt) == 60)
+        #expect(ADSBService.retryDelay(for: "invalid", receivedAt: receivedAt) == 60)
+        #expect(ADSBService.retryDelay(for: "0", receivedAt: receivedAt) == 3)
     }
 
     @Test func scanPulseSurvivesFastCompletionAndNearbyScans() {
@@ -300,24 +314,21 @@ struct FlightTests {
     }
 
     @Test func changingPollingIntervalReusesTheLastRequestTimestamp() {
-        let start = Date(timeIntervalSince1970: 1000)
-        var budget = RequestBudget(lastAttempt: start)
-        #expect(budget.remaining(at: start.addingTimeInterval(3), interval: 5) == 2)
-        #expect(budget.remaining(at: start.addingTimeInterval(3), interval: 60) == 57)
-        let early = budget.reserve(at: start.addingTimeInterval(4.999), interval: 5)
-        #expect(!early)
-        let shorter = budget.reserve(at: start.addingTimeInterval(5), interval: 5)
-        #expect(shorter)
-        let duplicate = budget.reserve(at: start.addingTimeInterval(5), interval: 1)
-        #expect(!duplicate)
-        let longer = budget.reserve(at: start.addingTimeInterval(64.999), interval: 60)
-        #expect(!longer)
-        let next = budget.reserve(at: start.addingTimeInterval(65), interval: 60)
-        #expect(next)
+        let start = ContinuousClock.now
+        let nextScan = start + .seconds(5)
+        var budget = RequestBudget(lastScan: start)
+        #expect(budget.remaining(at: start + .seconds(3), interval: 5) == .seconds(2))
+        #expect(budget.remaining(at: start + .seconds(3), interval: 60) == .seconds(57))
+        #expect(budget.remaining(at: nextScan, interval: 5) == .zero)
+        budget.recordRequest(at: nextScan, isScan: true)
+        #expect(budget.remaining(at: nextScan, interval: 2) == .seconds(3))
+        #expect(budget.remaining(at: nextScan + .milliseconds(59_999), interval: 60) == .milliseconds(1))
+        #expect(budget.remaining(at: nextScan + .seconds(60), interval: 60) == .zero)
     }
 
     @Test func pollingIntervalRejectsInvalidSavedValues() {
-        #expect(PollingInterval.clamped(0) == 1)
+        #expect(PollingInterval.clamped(0) == 3)
+        #expect(PollingInterval.clamped(2) == 3)
         #expect(PollingInterval.clamped(600) == 60)
         #expect(PollingInterval.clamped(.nan) == 5)
         #expect(PollingInterval.clamped(.infinity) == 5)
@@ -328,7 +339,7 @@ struct FlightTests {
         let flight = example(at: epoch)
         let old = FlightPose(position: GeoPoint(latitude: 50.01, longitude: 8.01), altitude: 900,
                              heading: 50, pitch: 0, roll: 0, track: 90)
-        for interval in [1.0, 2, 5, 10, 60] {
+        for interval in [3.0, 5, 10, 60] {
             let duration = PollingInterval.correctionDuration(for: interval)
             let corrected = FlightTrack(flight: flight, correctionFrom: old, receivedAt: epoch, correctionDuration: duration)
             let raw = FlightTrack(flight: flight, receivedAt: epoch)

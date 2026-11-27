@@ -28,20 +28,20 @@ struct DisplaySettings: View {
                     Slider(value: $store.pollingInterval, in: PollingInterval.range, step: 1) {
                         Text("Live flight update interval")
                     } minimumValueLabel: {
-                        Text("1s").font(.caption)
+                        Text("\(Int(PollingInterval.minimum))s").font(.caption)
                     } maximumValueLabel: {
                         Text("60s").font(.caption)
                     }
                     .accessibilityValue("Every \(Int(store.pollingInterval)) seconds")
                     HStack {
-                        ForEach([2, 5, 10, 60], id: \.self) { seconds in
+                        ForEach([Int(PollingInterval.minimum), 5, 10, 60], id: \.self) { seconds in
                             Button("\(seconds)s") { store.pollingInterval = Double(seconds) }
                                 .frame(maxWidth: .infinity)
                         }
                     }.font(.caption.bold()).buttonStyle(.borderless)
                     LabeledContent("Area scans per minute", value: (60 / store.pollingInterval).formatted(.number.precision(.fractionLength(0...1))))
                 } header: { Text("Live flight updates") }
-                footer: { Text("Start at 5 seconds. Try 1–2 seconds for turns, or 10 seconds for cruising. Shorter intervals reduce prediction drift when fresh telemetry is available. The setting is saved and takes effect automatically; the offline demo is unaffected.") }
+                footer: { Text("Start at 5 seconds. Try \(Int(PollingInterval.minimum)) seconds for turns or 10 seconds for cruising. Shorter intervals reduce prediction drift when fresh telemetry is available. The setting is saved and takes effect automatically. The offline demo is unaffected.") }
                 Section("Flight details") {
                     LabeledContent("AeroDataBox", value: store.hasFlightStatusKey ? "Key saved" : "Key required")
                     if store.hasFlightStatusKey {

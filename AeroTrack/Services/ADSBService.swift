@@ -32,7 +32,8 @@ struct ScanArea: Sendable {
 }
 
 enum PollingInterval {
-    static let range: ClosedRange<Double> = 1...60
+    static let minimum: TimeInterval = 3
+    static let range: ClosedRange<Double> = minimum...60
     static let recommended: TimeInterval = 5
     static let settingsKey = "adsb.pollingInterval"
 
@@ -51,17 +52,27 @@ enum ScanTrigger: Equatable, Sendable {
 }
 
 struct RequestBudget: Sendable {
-    private(set) var lastAttempt: Date?
+    private(set) var lastScan: ContinuousClock.Instant?
+    private(set) var lastRequest: ContinuousClock.Instant?
+    var retryAfter: ContinuousClock.Instant?
 
-    func remaining(at date: Date, interval: TimeInterval = 60) -> TimeInterval {
-        guard let lastAttempt else { return 0 }
-        return max(0, PollingInterval.clamped(interval) - date.timeIntervalSince(lastAttempt))
+    func remaining(at now: ContinuousClock.Instant, interval: TimeInterval = 60,
+                   scan: ScanTrigger? = .scheduled) -> Duration {
+        let spacing = (lastRequest ?? lastScan).map {
+            now.duration(to: $0 + .seconds(PollingInterval.minimum))
+        } ?? .zero
+        let scheduled: Duration = if scan == .scheduled, let lastScan {
+            now.duration(to: lastScan + .seconds(PollingInterval.clamped(interval)))
+        } else {
+            .zero
+        }
+        let cooldown = retryAfter.map { now.duration(to: $0) } ?? .zero
+        return max(.zero, spacing, scheduled, cooldown)
     }
 
-    mutating func reserve(at date: Date, interval: TimeInterval = 60, trigger: ScanTrigger = .scheduled) -> Bool {
-        guard trigger == .mapSettled || remaining(at: date, interval: interval) == 0 else { return false }
-        lastAttempt = date
-        return true
+    mutating func recordRequest(at now: ContinuousClock.Instant, isScan: Bool) {
+        lastRequest = now
+        if isScan { lastScan = now }
     }
 }
 
@@ -86,7 +97,7 @@ struct LiveFlightQuery: Equatable, Sendable {
     }
 }
 
-/// Live scans share a persisted request budget. Scans, searches, and trace downloads never overlap.
+/// Scans, searches, and trace downloads share a persisted request budget and never overlap.
 actor ADSBService {
     private enum TraceScope: String {
         case full, recent
@@ -98,16 +109,25 @@ actor ADSBService {
     }
 
     static let shared = ADSBService()
-    private static let attemptKey = "adsb.lastRequestAttempt"
+    private static let scanAttemptKey = "adsb.lastRequestAttempt"
+    private static let requestKey = "adsb.lastHTTPAttempt"
+    private static let retryAfterKey = "adsb.retryAfter"
     private var budget: RequestBudget
     private var inFlight = false
-    private var lastMonotonicAttempt: ContinuousClock.Instant?
     private let session: URLSession
     private var traceCache: [TraceKey: (trace: ADSBTrace?, expires: ContinuousClock.Instant)] = [:]
 
     init() {
-        let previous = UserDefaults.standard.double(forKey: Self.attemptKey)
-        budget = RequestBudget(lastAttempt: previous > 0 ? Date(timeIntervalSince1970: previous) : nil)
+        let now = ContinuousClock.now
+        let unixTime = Date.now.timeIntervalSince1970
+        func restoredInstant(forKey key: String) -> ContinuousClock.Instant? {
+            let timestamp = UserDefaults.standard.double(forKey: key)
+            guard timestamp > 0, timestamp.isFinite else { return nil }
+            return now + .seconds(timestamp - unixTime)
+        }
+        budget = RequestBudget(lastScan: restoredInstant(forKey: Self.scanAttemptKey),
+                               lastRequest: restoredInstant(forKey: Self.requestKey),
+                               retryAfter: restoredInstant(forKey: Self.retryAfterKey))
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 25
@@ -116,31 +136,21 @@ actor ADSBService {
         session = URLSession(configuration: configuration)
     }
 
-    func secondsUntilNextRequest(interval: TimeInterval) -> TimeInterval {
-        let interval = PollingInterval.clamped(interval)
-        let monotonic = lastMonotonicAttempt.map {
-            let elapsed = $0.duration(to: .now).components
-            let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
-            return max(0, interval - seconds)
-        } ?? 0
-        return max(monotonic, budget.remaining(at: .now, interval: interval))
+    func canStartScheduledScan(interval: TimeInterval) -> Bool {
+        !inFlight && budget.remaining(at: .now, interval: interval) == .zero
     }
 
     func fetch(area: ScanArea, interval: TimeInterval, trigger: ScanTrigger,
-               onStart: @MainActor @Sendable () -> Void) async throws -> [Flight]? {
+               onStart: @MainActor @Sendable () -> Bool) async throws -> [Flight]? {
         try Task.checkCancellation()
-        guard !inFlight, trigger == .mapSettled || secondsUntilNextRequest(interval: interval) <= 0,
-              budget.reserve(at: .now, interval: interval, trigger: trigger) else { return nil }
-        // A settled-map scan also restarts the normal polling clock, even if the request fails.
-        UserDefaults.standard.set(budget.lastAttempt!.timeIntervalSince1970, forKey: Self.attemptKey)
-        lastMonotonicAttempt = .now
+        guard !inFlight, budget.remaining(at: .now, interval: interval, scan: trigger) == .zero else { return nil }
         inFlight = true
         defer { inFlight = false }
         let lat = area.center.latitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
         let lon = area.center.longitude.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).precision(.fractionLength(5)).grouping(.never))
         let url = URL(string: "https://api.adsb.lol/v2/lat/\(lat)/lon/\(lon)/dist/\(area.coverage.radius)")!
-        await onStart()
-        return try await fetchFlights(URLRequest(url: url))
+        guard await onStart() else { return nil }
+        return try await fetchFlights(URLRequest(url: url), isScan: true)
     }
 
     func search(_ query: LiveFlightQuery) async throws -> [Flight] {
@@ -164,16 +174,50 @@ actor ADSBService {
         return []
     }
 
-    private func fetchFlights(_ request: URLRequest) async throws -> [Flight] {
-        try Task.checkCancellation()
+    private func fetchFlights(_ request: URLRequest, isScan: Bool = false) async throws -> [Flight] {
         var request = request
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await session.data(for: request)
-        try Task.checkCancellation()
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw ServiceError.http((response as? HTTPURLResponse)?.statusCode ?? 0)
-        }
+        let (data, response) = try await send(request, isScan: isScan)
+        guard (200..<300).contains(response.statusCode) else { throw ServiceError.http(response.statusCode) }
         return try JSONDecoder().decode(ADSBResponse.self, from: data).flights()
+    }
+
+    // Called with inFlight held across the wait and network request.
+    private func send(_ request: URLRequest, isScan: Bool = false) async throws -> (Data, HTTPURLResponse) {
+        try Task.checkCancellation()
+        let now = ContinuousClock.now
+        if let retryAfter = budget.retryAfter, now < retryAfter { throw ServiceError.http(429) }
+        let delay = budget.remaining(at: now, scan: nil)
+        if delay > .zero { try await Task.sleep(for: delay) }
+        try Task.checkCancellation()
+
+        let timestamp = Date.now.timeIntervalSince1970
+        budget.recordRequest(at: .now, isScan: isScan)
+        UserDefaults.standard.set(timestamp, forKey: Self.requestKey)
+        if isScan { UserDefaults.standard.set(timestamp, forKey: Self.scanAttemptKey) }
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw ServiceError.http(0) }
+        if http.statusCode == 429 {
+            let receivedAt = Date.now
+            let delay = Self.retryDelay(for: http.value(forHTTPHeaderField: "Retry-After"), receivedAt: receivedAt)
+            budget.retryAfter = .now + .seconds(delay)
+            UserDefaults.standard.set(receivedAt.timeIntervalSince1970 + delay, forKey: Self.retryAfterKey)
+        }
+        try Task.checkCancellation()
+        return (data, http)
+    }
+
+    static func retryDelay(for header: String?, receivedAt: Date) -> TimeInterval {
+        guard let value = header?.trimmingCharacters(in: .whitespaces) else { return 60 }
+        if let seconds = UInt32(value) {
+            return max(PollingInterval.minimum, TimeInterval(seconds))
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        guard let retryAt = formatter.date(from: value) else { return 60 }
+        return max(PollingInterval.minimum, retryAt.timeIntervalSince(receivedAt))
     }
 
     func fetchTrace(for aircraftID: String, through observation: Date) async throws -> (full: ADSBTrace?, recent: ADSBTrace?) {
@@ -204,9 +248,7 @@ actor ADSBService {
         inFlight = true
         defer { inFlight = false }
         let url = URL(string: "https://api.adsb.lol/1/trace/\(key.scope.rawValue)/\(key.hex)")!
-        let (data, response) = try await session.data(for: URLRequest(url: url, timeoutInterval: 8))
-        try Task.checkCancellation()
-        guard let http = response as? HTTPURLResponse else { throw ServiceError.http(0) }
+        let (data, http) = try await send(URLRequest(url: url, timeoutInterval: 8))
         let trace: ADSBTrace?
         switch http.statusCode {
         case 404: trace = nil
@@ -225,7 +267,10 @@ actor ADSBService {
     enum ServiceError: LocalizedError {
         case http(Int)
         var errorDescription: String? {
-            switch self { case .http(let status): "adsb.lol returned HTTP \(status). Retrying at the selected update interval." }
+            switch self {
+            case .http(429): "adsb.lol returned HTTP 429. Scanning will resume after the cooldown."
+            case .http(let status): "adsb.lol returned HTTP \(status). Retrying at the selected update interval."
+            }
         }
     }
 }
