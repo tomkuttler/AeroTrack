@@ -4,37 +4,61 @@ import SwiftUI
 import simd
 
 #Preview("Aircraft and Liveries") {
-    AircraftPreview()
+    AircraftPreviewScreen()
 }
 
 struct AircraftPreviewScreen: View {
+    private static let appearances = DemoFlights.appearances(in: .bundled)
+    private static let appearancesByAirline = Dictionary(grouping: appearances, by: \.liveryID)
+    private static let appearancesByAirframe = Dictionary(grouping: appearances, by: \.airframe)
+    private static let airlines = Dictionary(
+        LiveryCatalog.bundled.entries.map { ($0.id, $0.displayName) },
+        uniquingKeysWith: { name, _ in name }
+    ).sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }
+
     @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            AircraftPreview()
-                .navigationTitle("Aircraft and Liveries")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
-        }
-    }
-}
-
-private struct AircraftPreview: View {
-    private static let appearancesByAirframe = Dictionary(
-        grouping: DemoFlights.appearances(in: .bundled), by: \.airframe
-    )
-
     @State private var appearance = AircraftAppearance(airframe: .a320200)
     @State private var background = Color(white: 0.18)
     @State private var showsBackgroundPicker = false
 
+    private var airlineName: String {
+        LiveryCatalog.bundled.entry(for: appearance)?.displayName ?? "Generic"
+    }
+
+    private var airlineModels: [AircraftAppearance] {
+        Self.appearancesByAirline[appearance.liveryID, default: []]
+    }
+
     var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                canvas
+                modelControls
+            }
+            .navigationTitle(airlineName)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    airlineMenu
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showsBackgroundPicker) {
+                AircraftPreviewColorPicker(selection: $background)
+                    .safeAreaInset(edge: .bottom) {
+                        Button("Done") { showsBackgroundPicker = false }
+                            .buttonStyle(.borderedProminent)
+                            .padding(.bottom, 12)
+                    }
+                    .presentationDragIndicator(.visible)
+            }
+        }
+    }
+
+    private var canvas: some View {
         AircraftPreviewScene(appearance: appearance, background: background)
             .accessibilityLabel(appearance.displayName())
             .contextMenu {
@@ -59,16 +83,73 @@ private struct AircraftPreview: View {
                     }
                 }
             }
-            .ignoresSafeArea()
-            .sheet(isPresented: $showsBackgroundPicker) {
-                AircraftPreviewColorPicker(selection: $background)
-                    .safeAreaInset(edge: .bottom) {
-                        Button("Done") { showsBackgroundPicker = false }
-                            .buttonStyle(.borderedProminent)
-                            .padding(.bottom, 12)
-                    }
-                    .presentationDragIndicator(.visible)
+            .ignoresSafeArea(edges: .top)
+    }
+
+    private var airlineMenu: some View {
+        Menu {
+            airlineOption("Generic", id: nil)
+            ForEach(Self.airlines, id: \.key) { airline in
+                airlineOption(airline.value, id: airline.key)
             }
+        } label: {
+            HStack(spacing: 5) {
+                Text(airlineName)
+                    .font(.headline)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+        }
+        .menuOrder(.fixed)
+        .accessibilityHint("Choose an airline")
+    }
+
+    private func airlineOption(_ name: String, id: String?) -> some View {
+        Button {
+            selectAirline(id)
+        } label: {
+            if appearance.liveryID == id {
+                Label(name, systemImage: "checkmark")
+            } else {
+                Text(name)
+            }
+        }
+    }
+
+    private var modelControls: some View {
+        HStack {
+            Button("Previous model", systemImage: "chevron.left") { stepModel(by: -1) }
+                .labelStyle(.iconOnly)
+                .disabled(airlineModels.count < 2)
+
+            Text(appearance.airframe.displayName)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+
+            Button("Next model", systemImage: "chevron.right") { stepModel(by: 1) }
+                .labelStyle(.iconOnly)
+                .disabled(airlineModels.count < 2)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.regularMaterial)
+    }
+
+    private func selectAirline(_ id: String?) {
+        guard id != appearance.liveryID,
+              let models = Self.appearancesByAirline[id], let first = models.first else { return }
+        appearance = models.first { $0.airframe == appearance.airframe } ?? first
+    }
+
+    private func stepModel(by offset: Int) {
+        let models = airlineModels
+        guard let index = models.firstIndex(of: appearance), models.count > 1 else { return }
+        appearance = models[(index + offset + models.count) % models.count]
     }
 }
 

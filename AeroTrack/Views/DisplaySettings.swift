@@ -90,7 +90,7 @@ struct DisplaySettings: View {
                         showsAircraftPreview = true
                     }
                 } header: { Text("Debug") }
-                footer: { Text("Press and hold the canvas to choose an aircraft, livery, or background color.") }
+                footer: { Text("Tap the preview title to choose an airline. Use the arrows to browse its aircraft. Press and hold the canvas for direct model selection or background color.") }
                 #endif
                 Section {
                     LabeledContent("3D model threshold", value: "Camera distance < 70 km")
