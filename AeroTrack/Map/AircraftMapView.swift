@@ -423,7 +423,7 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
         let safeInsets = window?.safeAreaInsets ?? safeAreaInsets
         let typeSize = DynamicTypeSize(traitCollection.preferredContentSizeCategory) ?? .large
         let availableHeight = max(0, bounds.height - safeInsets.top - safeInsets.bottom)
-        let summaryHeight = min(FlightInspector.summaryHeight(for: typeSize), availableHeight * 0.4)
+        let summaryHeight = FlightInspector.summaryHeight(for: typeSize, availableHeight: availableHeight)
         // MapKit applies edge padding in addition to the map's layout margins.
         let margins = map.layoutMargins
         let padding = UIEdgeInsets(top: max(0, safeInsets.top + AircraftMapView.topControlsInset + 54 - margins.top),

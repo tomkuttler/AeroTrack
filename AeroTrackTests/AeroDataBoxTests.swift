@@ -76,6 +76,24 @@ struct AeroDataBoxTests {
         #expect(movement.delayMinutes == nil)
     }
 
+    @Test func usesRunwayDepartureAndRevisedArrivalForProgress() throws {
+        let flight = try flight(callSign: "DLH453", modeS: "ABC001", destination: "MUC")
+        let interval = try #require(flight.routeInterval)
+        let departure = try Date("2026-11-28T22:50:00Z", strategy: .iso8601)
+        let arrival = try Date("2026-11-29T04:50:00Z", strategy: .iso8601)
+        #expect(interval.start == departure)
+        #expect(interval.end == arrival)
+        #expect(interval.duration == 6 * 3600)
+    }
+
+    @Test func leavesProgressUnavailableWithoutOrderedMovementTimes() throws {
+        let incomplete = AeroDataBoxFlight(departure: nil, arrival: nil, callSign: nil, aircraft: nil,
+                                          airline: nil, status: nil, codeshareStatus: nil)
+        #expect(incomplete.routeInterval == nil)
+        let reversed = try flight(callSign: "DLH453", modeS: "ABC001", destination: "MUC", arrivalDay: "28")
+        #expect(reversed.routeInterval == nil)
+    }
+
     @Test func usesScopedResultWhenProviderOmitsAircraftIdentifiers() throws {
         let observation = try Date("2026-11-29T01:00:00Z", strategy: .iso8601)
         let partial = try flight(callSign: "", modeS: "", destination: "FRA", registration: "")

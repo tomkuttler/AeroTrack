@@ -507,7 +507,7 @@ struct MapLifecycleTests {
         #expect(view.map.camera.pitch == 0)
         #expect(arrival.y > 50)
         #expect(departure.y < inspectorTop)
-        #expect(departure.y - arrival.y > 480)
+        #expect(departure.y - arrival.y > inspectorTop * 0.7)
     }
 
     @MainActor @Test func aircraftIconsShrinkAtRegionalAndContinentalZoom() {

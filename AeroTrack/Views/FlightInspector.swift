@@ -14,7 +14,7 @@ struct FlightInspector: View {
 
     private struct SummaryDetent: CustomPresentationDetent {
         static func height(in context: Context) -> CGFloat? {
-            min(FlightInspector.summaryHeight(for: context.dynamicTypeSize), context.maxDetentValue * 0.4)
+            FlightInspector.summaryHeight(for: context.dynamicTypeSize, availableHeight: context.maxDetentValue)
         }
     }
 
@@ -24,9 +24,9 @@ struct FlightInspector: View {
         }
     }
 
-    nonisolated static func summaryHeight(for size: DynamicTypeSize) -> CGFloat {
-        if size.isAccessibilitySize { return 270 }
-        return size >= .xxLarge ? 208 : 172
+    nonisolated static func summaryHeight(for size: DynamicTypeSize, availableHeight: CGFloat = .infinity) -> CGFloat {
+        let preferredHeight: CGFloat = if size.isAccessibilitySize { 332 } else { size >= .xxLarge ? 284 : 220 }
+        return min(preferredHeight, availableHeight * 0.45)
     }
 
     var body: some View {
@@ -47,7 +47,7 @@ struct FlightInspector: View {
                 let pose = current.pose(at: context.date)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        summary(for: flight, pose: pose, schedule: schedule)
+                        summary(for: flight, pose: pose, schedule: schedule, date: context.date)
                         Divider()
                         if showsLiveSchedule || sampleSchedule != nil {
                             FlightScheduleSection(result: flightStatus, hasKey: store.hasFlightStatusKey) {
@@ -104,16 +104,28 @@ struct FlightInspector: View {
         .labelStyle(.iconOnly)
     }
 
-    private func summary(for flight: Flight, pose: FlightPose, schedule: AeroDataBoxFlight?) -> some View {
+    private func summary(for flight: Flight, pose: FlightPose, schedule: AeroDataBoxFlight?, date: Date) -> some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
-        let metricsLayout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 18))
+        let altitude = metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
+        let speed = metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
 
         return layout {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                if let schedule {
+                    FlightRouteSummary(flight: schedule, catalog: store.airportCatalog, date: date)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 16) {
+                        altitude
+                        speed
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        altitude
+                        speed
+                    }
+                }
                 Group {
                     if store.isDemo {
                         Text("Demo flight · \(flight.aircraftType)")
@@ -123,13 +135,6 @@ struct FlightInspector: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                if let schedule {
-                    FlightRouteSummary(flight: schedule)
-                }
-                metricsLayout {
-                    metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
-                    metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if sampleSchedule != nil {
@@ -229,15 +234,93 @@ struct FlightInspector: View {
 
 private struct FlightRouteSummary: View {
     let flight: AeroDataBoxFlight
+    let catalog: AirportCatalog?
+    let date: Date
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        let origin = flight.departure?.airport?.label
-        let destination = flight.arrival?.airport?.label
-        if origin != nil || destination != nil {
-            Text("\(origin ?? "—") → \(destination ?? "—")")
-                .font(.subheadline.weight(.semibold))
-                .accessibilityLabel("Origin \(origin ?? "unavailable"), destination \(destination ?? "unavailable")")
+        let origin = flight.departure?.airport
+        let destination = flight.arrival?.airport
+        if origin?.label != nil || destination?.label != nil {
+            VStack(spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    endpoint("Origin", airport: origin)
+                    Image(systemName: "arrow.forward")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    endpoint("Destination", airport: destination)
+                }
+                if let interval = flight.routeInterval {
+                    progress(for: interval)
+                }
+            }
         }
+    }
+
+    private func endpoint(_ role: LocalizedStringKey, airport: AeroDataBoxFlight.Airport?) -> some View {
+        let label = airport?.label
+        let country = countryName(for: airport)
+        return VStack(spacing: 1) {
+            Text(label ?? "—")
+                .font(.title2.bold())
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            if let country {
+                Text(country)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(role)
+        .accessibilityValue(country.map { "\(label ?? "Unavailable"), \($0)" } ?? label ?? "Unavailable")
+    }
+
+    private func progress(for interval: DateInterval) -> some View {
+        let elapsed = date.timeIntervalSince(interval.start)
+        let remaining = interval.end.timeIntervalSince(date)
+        let arrived = flight.status == "Arrived"
+        let fraction = arrived ? 1 : min(1, max(0, elapsed / interval.duration))
+
+        return VStack(spacing: 4) {
+            ProgressView(value: fraction)
+                .progressViewStyle(.linear)
+                .tint(TrackerTheme.accent)
+                .accessibilityLabel("Estimated flight progress")
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                let departure = elapsed < 0 ? Text("Departs in \(duration(-elapsed))") : Text("Departed \(duration(elapsed)) ago")
+                departure.frame(maxWidth: .infinity, alignment: .leading)
+                arrivalLabel(remaining: remaining, arrived: arrived)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .font(.caption2)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func arrivalLabel(remaining: TimeInterval, arrived: Bool) -> Text {
+        if arrived { return remaining <= 0 ? Text("Arrived \(duration(-remaining)) ago") : Text("Arrived") }
+        if remaining <= 0 { return Text("Arrival estimate passed") }
+        return Text("Arriving in \(duration(remaining))")
+    }
+
+    private func duration(_ seconds: TimeInterval) -> String {
+        Duration.seconds(seconds).formatted(.time(pattern: .hourMinute(padHourToLength: 2)).locale(locale))
+    }
+
+    private func countryName(for airport: AeroDataBoxFlight.Airport?) -> String? {
+        guard let airport else { return nil }
+        let reported = airport.countryCode?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let country = reported.flatMap { $0.isEmpty ? nil : $0 }
+            ?? catalog?.airport(icao: airport.icao, iata: airport.iata)?.country
+        guard let country, !country.isEmpty else { return nil }
+        return locale.localizedString(forRegionCode: country.uppercased()) ?? country
     }
 }
 
@@ -362,27 +445,32 @@ private struct FlightScheduleSection: View {
 private struct FlightScheduleSheetPreview: View {
     private static let aircraft = AircraftAppearance(airframe: .a330300, liveryID: "lufthansa")
     @State private var store = TrackerStore(previewAircraft: Self.aircraft)
-    @State private var detent = FlightInspector.expandedDetent
+    @State private var detent = FlightInspector.summaryDetent
 
-    private static let schedule = try? JSONDecoder().decode(AeroDataBoxFlight.self, from: Data("""
+    private static let schedule: AeroDataBoxFlight? = {
+        let departure = Date.now.addingTimeInterval(-2 * 3600)
+        let arrival = departure.addingTimeInterval(9 * 3600)
+        return try? JSONDecoder().decode(AeroDataBoxFlight.self, from: Data("""
         {
+          "status": "EnRoute",
           "airline": {"name": "Lufthansa", "iata": "LH", "icao": "DLH"},
           "departure": {
-            "airport": {"iata": "FRA", "icao": "EDDF", "name": "Frankfurt Airport", "timeZone": "Europe/Berlin"},
-            "scheduledTime": {"utc": "2026-11-29 09:45Z"},
-            "revisedTime": {"utc": "2026-11-29 10:03Z"}
+            "airport": {"iata": "FRA", "icao": "EDDF", "name": "Frankfurt Airport", "timeZone": "Europe/Berlin", "countryCode": "DE"},
+            "scheduledTime": {"utc": "\(departure.ISO8601Format())"},
+            "revisedTime": {"utc": "\(departure.addingTimeInterval(18 * 60).ISO8601Format())"}
           },
           "arrival": {
-            "airport": {"iata": "JFK", "icao": "KJFK", "name": "New York JFK", "timeZone": "America/New_York"},
-            "scheduledTime": {"utc": "2026-11-29 18:30Z"},
-            "revisedTime": {"utc": "2026-11-29 18:42Z"}
+            "airport": {"iata": "JFK", "icao": "KJFK", "name": "New York JFK", "timeZone": "America/New_York", "countryCode": "US"},
+            "scheduledTime": {"utc": "\(arrival.ISO8601Format())"},
+            "revisedTime": {"utc": "\(arrival.addingTimeInterval(12 * 60).ISO8601Format())"}
           }
         }
         """.utf8))
+    }()
 
     var body: some View {
         Button("Show flight details") {
-            detent = FlightInspector.expandedDetent
+            detent = FlightInspector.summaryDetent
             store.select(DemoFlights.id(for: Self.aircraft))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

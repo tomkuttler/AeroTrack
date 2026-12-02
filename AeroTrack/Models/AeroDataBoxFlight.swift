@@ -101,6 +101,11 @@ struct AeroDataBoxFlight: Decodable, Sendable {
     let status: String?
     let codeshareStatus: String?
 
+    var routeInterval: DateInterval? {
+        guard let start = departure?.movementTime, let end = arrival?.movementTime, end > start else { return nil }
+        return DateInterval(start: start, end: end)
+    }
+
     static func match(in flights: [Self], target: FlightStatusTarget, at observation: Date, onGround: Bool) -> Self? {
         let candidates = flights.compactMap { flight in
             flight.matchRank(target: target, at: observation, onGround: onGround).map { (flight: flight, rank: $0) }
