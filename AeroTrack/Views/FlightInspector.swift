@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FlightInspector: View {
     static let summaryDetent = PresentationDetent.custom(SummaryDetent.self)
@@ -105,48 +106,70 @@ struct FlightInspector: View {
     }
 
     private func summary(for flight: Flight, pose: FlightPose, schedule: AeroDataBoxFlight?, date: Date) -> some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 18))
+        let route = Group {
+            if let schedule {
+                FlightRouteSummary(flight: schedule, catalog: store.airportCatalog, date: date)
+            }
+        }
+        let photo = aircraftPhoto(for: schedule)
+        let telemetry = summaryMetrics(for: flight, pose: pose)
+
+        return VStack(alignment: .leading, spacing: 10) {
+            if dynamicTypeSize.isAccessibilitySize {
+                route
+                telemetry
+                photo
+            } else {
+                if schedule != nil {
+                    HStack(alignment: .top, spacing: 18) {
+                        route.frame(maxWidth: .infinity, alignment: .leading)
+                        photo
+                    }
+                }
+                telemetry
+            }
+        }
+    }
+
+    private func summaryMetrics(for flight: Flight, pose: FlightPose) -> some View {
         let altitude = metric("Altitude", value: (pose.altitude / 0.3048).formatted(.number.precision(.fractionLength(0))), unit: "ft")
         let speed = metric("Ground speed", value: flight.speedKnots.formatted(.number.precision(.fractionLength(0))), unit: "kt")
+        let registration = metric("Registration", value: store.isDemo || flight.registration.isEmpty ? "—" : flight.registration)
+        let type = metric("Aircraft type", value: flight.aircraftType.isEmpty ? "—" : flight.aircraftType)
 
-        return layout {
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                altitude
+                Spacer(minLength: 10)
+                speed
+                Spacer(minLength: 10)
+                registration
+                Spacer(minLength: 10)
+                type
+            }
             VStack(alignment: .leading, spacing: 8) {
-                if let schedule {
-                    FlightRouteSummary(flight: schedule, catalog: store.airportCatalog, date: date)
+                HStack(alignment: .top, spacing: 16) {
+                    altitude.frame(maxWidth: .infinity, alignment: .leading)
+                    speed.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 16) {
-                        altitude
-                        speed
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        altitude
-                        speed
-                    }
+                HStack(alignment: .top, spacing: 16) {
+                    registration.frame(maxWidth: .infinity, alignment: .leading)
+                    type.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Group {
-                    if store.isDemo {
-                        Text("Demo flight · \(flight.aircraftType)")
-                    } else {
-                        Text("\(flight.registration) · \(flight.aircraftType)")
-                    }
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if sampleSchedule != nil {
-                AircraftPhotoFrame {
-                    Image(systemName: "airplane")
-                        .font(.title)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityHidden(true)
-            } else if let photo = schedule?.aircraft?.image, let url = photo.imageURL {
-                AircraftPhotoThumbnail(photo: photo, url: url)
+        }
+    }
+
+    @ViewBuilder private func aircraftPhoto(for schedule: AeroDataBoxFlight?) -> some View {
+        if let photo = schedule?.aircraft?.image, let url = photo.imageURL {
+            AircraftPhotoThumbnail(photo: photo, url: url)
+        } else if sampleSchedule != nil {
+            AircraftPhotoFrame {
+                Image(systemName: "airplane")
+                    .font(.title)
+                    .foregroundStyle(.secondary)
             }
+            .accessibilityHidden(true)
         }
     }
 
@@ -212,12 +235,14 @@ struct FlightInspector: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func metric(_ label: LocalizedStringKey, value: String, unit: String) -> some View {
+    private func metric(_ label: LocalizedStringKey, value: String, unit: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(.caption).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(value).font(.system(.headline, design: .rounded, weight: .semibold)).monospacedDigit()
-                Text(unit).font(.caption).foregroundStyle(.secondary)
+                if let unit {
+                    Text(unit).font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -327,22 +352,44 @@ private struct FlightRouteSummary: View {
 private struct AircraftPhotoThumbnail: View {
     let photo: AeroDataBoxFlight.Photo
     let url: URL
+    @State private var showsPhoto = false
+
+    private var credit: String? {
+        guard let author = photo.author?.trimmingCharacters(in: .whitespacesAndNewlines), !author.isEmpty else { return nil }
+        return "© \(author)"
+    }
 
     var body: some View {
         AsyncImage(url: url) { phase in
             switch phase {
             case .success(let image):
-                VStack(spacing: 3) {
+                Button {
+                    showsPhoto = true
+                } label: {
                     AircraftPhotoFrame {
                         image.resizable().scaledToFit()
-                            .accessibilityLabel("Aircraft photo")
+                            .overlay(alignment: .bottomTrailing) {
+                                if let credit {
+                                    Text(credit)
+                                        .font(.caption2.weight(.medium))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 2)
+                                        .background(.black.opacity(0.7), in: .capsule)
+                                        .padding(4)
+                                }
+                            }
                     }
-                    let author = photo.author?.trimmingCharacters(in: .whitespacesAndNewlines)
-                    let credit = author.flatMap { $0.isEmpty ? nil : "Photo by \($0)" } ?? "Photo source"
-                    Link(credit, destination: photo.sourceURL ?? url)
-                        .font(.caption2)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 120)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("View aircraft photo")
+                .accessibilityValue(credit ?? "")
+                .fullScreenCover(isPresented: $showsPhoto) {
+                    AircraftPhotoViewer(image: image, credit: credit, sourceURL: photo.sourceURL ?? url)
                 }
             case .empty:
                 AircraftPhotoFrame {
@@ -351,6 +398,136 @@ private struct AircraftPhotoThumbnail: View {
             default:
                 EmptyView()
             }
+        }
+    }
+}
+
+private struct AircraftPhotoViewer: View {
+    let image: Image
+    let credit: String?
+    let sourceURL: URL
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                ZoomableAircraftPhoto(image: image)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Link(destination: sourceURL) {
+                    Label(credit ?? "Photo source", systemImage: "arrow.up.right")
+                        .multilineTextAlignment(.center)
+                }
+                .buttonStyle(.bordered)
+                .padding()
+            }
+            .background(.black)
+            .navigationTitle("Aircraft photo")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+private struct ZoomableAircraftPhoto: UIViewControllerRepresentable {
+    let image: Image
+
+    func makeUIViewController(context: Context) -> Controller { Controller(image: image) }
+
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.updateImage(image)
+    }
+
+    private struct Photo: View {
+        let image: Image
+
+        var body: some View {
+            image.resizable().scaledToFit().accessibilityLabel("Aircraft photo")
+        }
+    }
+
+    final class Controller: UIViewController, UIScrollViewDelegate {
+        private let scrollView = UIScrollView()
+        private let photo: UIHostingController<Photo>
+        private var fittedViewport: CGSize?
+
+        init(image: Image) {
+            photo = UIHostingController(rootView: Photo(image: image))
+            super.init(nibName: nil, bundle: nil)
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        override func loadView() { view = scrollView }
+
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            scrollView.backgroundColor = .black
+            scrollView.contentInsetAdjustmentBehavior = .never
+            scrollView.minimumZoomScale = 1
+            scrollView.maximumZoomScale = 5
+            scrollView.showsHorizontalScrollIndicator = false
+            scrollView.showsVerticalScrollIndicator = false
+            scrollView.delegate = self
+
+            addChild(photo)
+            photo.safeAreaRegions = []
+            photo.view.backgroundColor = .clear
+            scrollView.addSubview(photo.view)
+            photo.didMove(toParent: self)
+
+            let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom(_:)))
+            doubleTap.numberOfTapsRequired = 2
+            scrollView.addGestureRecognizer(doubleTap)
+        }
+
+        override func viewDidLayoutSubviews() {
+            super.viewDidLayoutSubviews()
+            let viewport = scrollView.bounds.size
+            guard viewport.width > 0, viewport.height > 0, fittedViewport != viewport else { return }
+            fittedViewport = viewport
+
+            scrollView.setZoomScale(scrollView.minimumZoomScale, animated: false)
+            let size = photo.sizeThatFits(in: viewport)
+            photo.view.frame = CGRect(origin: .zero, size: size)
+            scrollView.contentSize = size
+            centerPhoto()
+            scrollView.contentOffset = CGPoint(x: -scrollView.contentInset.left, y: -scrollView.contentInset.top)
+        }
+
+        func updateImage(_ image: Image) {
+            guard photo.rootView.image != image else { return }
+            photo.rootView = Photo(image: image)
+            fittedViewport = nil
+            viewIfLoaded?.setNeedsLayout()
+        }
+
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { photo.view }
+
+        func scrollViewDidZoom(_ scrollView: UIScrollView) { centerPhoto() }
+
+        private func centerPhoto() {
+            let horizontal = max(0, (scrollView.bounds.width - photo.view.frame.width) / 2)
+            let vertical = max(0, (scrollView.bounds.height - photo.view.frame.height) / 2)
+            let insets = UIEdgeInsets(top: vertical, left: horizontal, bottom: vertical, right: horizontal)
+            if scrollView.contentInset != insets { scrollView.contentInset = insets }
+        }
+
+        @objc private func toggleZoom(_ gesture: UITapGestureRecognizer) {
+            if scrollView.zoomScale > scrollView.minimumZoomScale {
+                scrollView.setZoomScale(scrollView.minimumZoomScale, animated: true)
+                return
+            }
+            let targetScale: CGFloat = 2.5
+            let center = gesture.location(in: photo.view)
+            let width = scrollView.bounds.width / targetScale
+            let height = scrollView.bounds.height / targetScale
+            let rect = CGRect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
+            scrollView.zoom(to: rect, animated: true)
         }
     }
 }
