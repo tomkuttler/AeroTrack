@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var locationControl = MapLocationControl()
     @State private var mapControlsInset = AircraftMapView.defaultControlsInset
     @State private var scanErrorAlertMessage: String?
+    @State private var isWindowedOnIPad = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(ScanIndicatorStyle.settingsKey) private var scanIndicatorStyle = ScanIndicatorStyle.defaultStyle
     @AppStorage(AircraftMapStyle.settingsKey) private var mapStyle = AircraftMapStyle.standard
@@ -46,6 +47,7 @@ struct ContentView: View {
                             .tint(.primary)
                     } else if !store.isDemo {
                         scanIndicator
+                            .padding(.top, isWindowedOnIPad ? 44 : 0)
                     }
                     Spacer()
                 }
@@ -54,6 +56,12 @@ struct ContentView: View {
                 Spacer(minLength: 8)
             }
             .padding(.top, AircraftMapView.topControlsInset)
+        }
+        .background {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                WindowSizeReader(isWindowed: $isWindowedOnIPad)
+                    .allowsHitTesting(false)
+            }
         }
         .tint(TrackerTheme.accent)
         .task(id: scenePhase) { if scenePhase == .active { await store.run() } }
@@ -78,6 +86,36 @@ struct ContentView: View {
         } else {
             ScanIndicator(activity: store.scanActivity, errorMessage: store.errorMessage, details: nil) {
                 scanErrorAlertMessage = $0
+            }
+        }
+    }
+}
+
+private struct WindowSizeReader: UIViewRepresentable {
+    @Binding var isWindowed: Bool
+
+    func makeUIView(context: Context) -> ReaderView { ReaderView() }
+
+    func updateUIView(_ view: ReaderView, context: Context) {
+        view.isWindowed = $isWindowed
+    }
+
+    final class ReaderView: UIView {
+        var isWindowed: Binding<Bool>?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            setNeedsLayout()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            // Read the latest size after layout so SwiftUI state changes outside the layout pass.
+            Task { @MainActor [weak self] in
+                guard let window = self?.window, let screen = window.windowScene?.screen,
+                      let isWindowed = self?.isWindowed else { return }
+                let windowed = window.bounds.size != screen.bounds.size
+                if isWindowed.wrappedValue != windowed { isWindowed.wrappedValue = windowed }
             }
         }
     }
