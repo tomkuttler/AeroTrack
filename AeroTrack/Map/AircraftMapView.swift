@@ -171,9 +171,15 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
             return UIEdgeInsets(top: top + insets.top, left: leftMargin + insets.left,
                                 bottom: max(0, insets.bottom - 10), right: 16 + insets.right)
         }
-        // Keep the attribution above the compact browsing sheet across all detents.
-        let bottomSafeAreaInset = window?.safeAreaInsets.bottom ?? 0
-        let attributionInset = BottomSheet.compactHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + 5
+        // On narrow iPad windows MapKit already adds the window safe area, but
+        // the map extends under the entire compact sheet.
+        let attributionInset: CGFloat
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            attributionInset = BottomSheet.compactHeight + 5
+        } else {
+            let bottomSafeAreaInset = window?.safeAreaInsets.bottom ?? 0
+            attributionInset = BottomSheet.compactHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + 5
+        }
         return UIEdgeInsets(top: top, left: 16, bottom: attributionInset, right: 16)
     }
 
