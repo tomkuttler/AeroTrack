@@ -67,6 +67,7 @@ struct AircraftMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: AircraftMapContainer, context: Context) {
+        view.usesFixedToolbar = BottomSheet.usesFixedToolbar(in: context.environment.horizontalSizeClass)
         view.controlsInset = controlsInset
         view.mapStyle = mapStyle
         view.setActive(isActive)
@@ -97,6 +98,13 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     private var followsWhenAuthorized = false
     private enum LaunchLocation { case pending, locating }
     private var launchLocation: LaunchLocation?
+    var usesFixedToolbar = false {
+        didSet {
+            guard usesFixedToolbar != oldValue else { return }
+            map.insetsLayoutMarginsFromSafeArea = !usesFixedToolbar
+            map.layoutMargins = mapLayoutMargins
+        }
+    }
     var controlsInset = AircraftMapView.defaultControlsInset {
         didSet {
             if oldValue != controlsInset { setNeedsLayout() }
@@ -153,10 +161,20 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     }
 
     private var mapLayoutMargins: UIEdgeInsets {
+        let top: CGFloat = store.isDemoOverview ? 220 : 150
+        if usesFixedToolbar {
+            // MapKit adds 10 points below its attribution. Align its baseline with the sheet.
+            let insets = safeAreaInsets
+            // Reduce the side margin when the centered sheet leaves little room for Legal.
+            let sideSpace = (bounds.width - 580) / 2
+            let leftMargin = min(16, max(0, sideSpace - 100))
+            return UIEdgeInsets(top: top + insets.top, left: leftMargin + insets.left,
+                                bottom: max(0, insets.bottom - 10), right: 16 + insets.right)
+        }
         // Keep the attribution above the compact browsing sheet across all detents.
         let bottomSafeAreaInset = window?.safeAreaInsets.bottom ?? 0
         let attributionInset = BottomSheet.compactHeight + bottomSafeAreaInset - BottomSheet.mapBottomInset + 5
-        return UIEdgeInsets(top: store.isDemoOverview ? 220 : 150, left: 16, bottom: attributionInset, right: 16)
+        return UIEdgeInsets(top: top, left: 16, bottom: attributionInset, right: 16)
     }
 
     init(store: TrackerStore, mapStyle: AircraftMapStyle = .standard, locationControl: MapLocationControl? = nil) {
@@ -245,6 +263,9 @@ final class AircraftMapContainer: UIView, MKMapViewDelegate, UIGestureRecognizer
     override func layoutSubviews() {
         super.layoutSubviews()
         let resized = !map.bounds.isEmpty && map.bounds.size != bounds.size
+        if usesFixedToolbar, map.bounds.width != bounds.width {
+            map.layoutMargins = mapLayoutMargins
+        }
         map.frame = bounds
         trailView.frame = bounds
         sceneView.frame = bounds

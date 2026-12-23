@@ -33,7 +33,7 @@ targets:
         basedOnDependencyAnalysis: false
     settings:
       base:
-        TARGETED_DEVICE_FAMILY: 1
+        TARGETED_DEVICE_FAMILY: "1,2"
         PRODUCT_NAME: AeroTrack
         INFOPLIST_FILE: AeroTrack/Supporting/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.tomkuttler.AeroTrack

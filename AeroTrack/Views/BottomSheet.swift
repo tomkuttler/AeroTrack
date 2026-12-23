@@ -14,6 +14,10 @@ struct BottomSheet: View {
     static let expandedDetent = PresentationDetent.height(expandedHeight)
     static let mapBottomInset: CGFloat = 55
 
+    static func usesFixedToolbar(in sizeClass: UserInterfaceSizeClass?) -> Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular
+    }
+
     @Binding var sheetDetent: PresentationDetent
     var onSearchFocusChange: (Bool) -> Void = { _ in }
     @Environment(TrackerStore.self) private var store: TrackerStore?
@@ -496,6 +500,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
 
     @Environment(TrackerStore.self) private var store: TrackerStore?
     @Environment(\.openURL) private var openURL
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var showBottomSheet = true
     @State private var sheetDetent = BottomSheet.compactDetent
     @State private var inspectorDetent = FlightInspector.summaryDetent
@@ -565,6 +570,7 @@ struct MapWithBottomSheet<MapContent: View>: View {
     
     var body: some View {
         @Bindable var locationControl = locationControl
+        let usesFixedToolbar = BottomSheet.usesFixedToolbar(in: horizontalSizeClass)
         let isInspecting = inspection != nil
         let detents: Set<PresentationDetent> = selected != nil
             ? [BottomSheet.compactDetent, FlightInspector.summaryDetent, FlightInspector.expandedDetent]
@@ -572,10 +578,9 @@ struct MapWithBottomSheet<MapContent: View>: View {
         let detent = airport != nil ? $airportDetent : (selected != nil ? $inspectorDetent : $sheetDetent)
         map
             .safeAreaInset(edge: .bottom) {
-                // Reserve the fixed space below the map attribution.
-                Rectangle()
-                    .foregroundStyle(.clear)
-                    .frame(height: BottomSheet.mapBottomInset)
+                if !usesFixedToolbar {
+                    Color.clear.frame(height: BottomSheet.mapBottomInset)
+                }
             }
             .sheet(isPresented: $showBottomSheet) {
                 sheetContent
@@ -599,11 +604,13 @@ struct MapWithBottomSheet<MapContent: View>: View {
                     .presentationBackgroundInteraction(.enabled)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
-                        SheetToolbarPositionReader(trackedHeight: BottomSheet.expandedHeight) { position in
-                            let insetChanged = toolbarMotion.position?.compactTrailingInset != position.compactTrailingInset
-                            toolbarMotion.position = position
-                            if insetChanged {
-                                onToolbarInsetChange(position.compactTrailingInset)
+                        if !usesFixedToolbar {
+                            SheetToolbarPositionReader(trackedHeight: BottomSheet.expandedHeight) { position in
+                                let insetChanged = toolbarMotion.position?.compactTrailingInset != position.compactTrailingInset
+                                toolbarMotion.position = position
+                                if insetChanged {
+                                    onToolbarInsetChange(position.compactTrailingInset)
+                                }
                             }
                         }
                     }
@@ -611,8 +618,21 @@ struct MapWithBottomSheet<MapContent: View>: View {
                     .interactiveDismissDisabled()
             }
             .overlay {
-                SheetToolbarOverlay(content: floatingToolbar, motion: toolbarMotion, gap: toolbarGap)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if usesFixedToolbar {
+                    floatingToolbar
+                        .padding(.trailing, AircraftMapView.defaultControlsInset)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                        .ignoresSafeArea(.keyboard, edges: .bottom)
+                } else {
+                    SheetToolbarOverlay(content: floatingToolbar, motion: toolbarMotion, gap: toolbarGap)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .onChange(of: usesFixedToolbar) {
+                if usesFixedToolbar {
+                    toolbarMotion.position = nil
+                    onToolbarInsetChange(AircraftMapView.defaultControlsInset)
+                }
             }
             .onChange(of: inspection) {
                 inspectorDetent = FlightInspector.summaryDetent
