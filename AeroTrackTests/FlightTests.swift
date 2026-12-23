@@ -1246,6 +1246,17 @@ struct AircraftAssetTests {
             ("TKC6002", "Unknown", "B77L", "turkish-cargo"),
             ("TKC6001", "Unknown", "A332", nil),
             ("DLH3EF", " d-aijp ", "A20N", "lufthansa-city"),
+            ("DLH400", " d-aimh ", "A388", "lufthansa-100"),
+            ("", "DABYN", "B748", "lufthansa-100"),
+            ("DLH400", "D-ABPU", "B789", "lufthansa-100"),
+            ("DLH123", "D-AING", "A20N", "lufthansa-100"),
+            ("", "DAIND", "A20N", "lufthansa-100"),
+            ("DLH400", "D-AIXL", "A359", "lufthansa-100"),
+            ("DLH400", "D-AIFA", "A35K", "lufthansa-100"),
+            ("DLH123", "D-AING", "A320", "lufthansa"),
+            ("DLH400", "D-AIFA", "A359", "lufthansa"),
+            ("DLH400", "D-ABYN", "A388", "lufthansa"),
+            ("DLH400", "Unknown", "B748", "lufthansa"),
             ("3C65D8", "DAIUR", "A320", "discover"),
             ("EDW5B", "HB-IFB", "A359", "swiss"),
             ("SWR5B", "HB-IHD", "A359", "edelweiss"),
@@ -1494,6 +1505,7 @@ struct AircraftAssetTests {
             (.init(airframe: .a350900, liveryID: "lufthansa"), "A359", 66.80, 60_882),
             (.init(airframe: .a350900), "A359", 66.80, 58_982),
             (.init(airframe: .a350900, liveryID: "swiss"), "A359", 66.80, 61_982),
+            (.init(airframe: .a380, liveryID: "lufthansa-100"), "A388", 72.70, 6_658),
             (.init(airframe: .b737800), "B738", 39.50, 27_870),
             (.init(airframe: .b737800, liveryID: "ryanair"), "B738", 39.50, 27_870),
             (.init(airframe: .b737900), "B739", 42.11, 5_462),
@@ -1505,6 +1517,7 @@ struct AircraftAssetTests {
             (.init(airframe: .b747400), "B744", 70.66, 129_774),
             (.init(airframe: .b747400, liveryID: "lufthansa"), "B744", 70.66, 129_774),
             (.init(airframe: .b7478, liveryID: "lufthansa"), "B748", 76.30, 9_527),
+            (.init(airframe: .b7478, liveryID: "lufthansa-100"), "B748", 76.30, 9_527),
             (.init(airframe: .b7478), "B748", 76.30, 9_527),
             (.init(airframe: .b767300), "B763", 54.94, 73_478),
             (.init(airframe: .b767300, liveryID: "austrian"), "B763", 54.94, 81_534),
@@ -1707,6 +1720,12 @@ struct AircraftAssetTests {
         try check(airframe: .b747400, folder: "Liveries/B747-400/lufthansa", fileName: "texture-8",
                   fileExtension: "jpg", materialName: "M9")
         try check(airframe: .b7478, folder: "Liveries/B747-8/lufthansa", fileExtension: "jpg")
+        try check(airframe: .b7478, folder: "Liveries/B747-8/lufthansa-100", fileExtension: "jpg",
+                  materialName: "M0", liveryID: "lufthansa-100")
+        for (slot, atlas) in [("M0", "texture-0"), ("M1", "texture-1"), ("M2", "texture-0"), ("M3", "texture-3")] {
+            try check(airframe: .a380, folder: "Liveries/A380/lufthansa-100", fileName: atlas,
+                      fileExtension: "jpg", materialName: slot, liveryID: "lufthansa-100")
+        }
         try check(airframe: .a319100, folder: "Liveries/A319-100/lufthansa-city", materialName: "M0", liveryID: "lufthansa-city")
         try check(airframe: .a319100, folder: "Liveries/A319-100/lufthansa-city", fileName: "rear-doors-basecolor", materialName: "M1", liveryID: "lufthansa-city")
         try check(airframe: .a220300, folder: "Liveries/A220-300/lufthansa-city", materialName: "M1", liveryID: "lufthansa-city")
@@ -1871,6 +1890,27 @@ struct AircraftAssetTests {
         #expect(paintedTail.doubleValue == 0)
         #expect(whiteFuselage.doubleValue == 0)
         #expect(abs(roughness.doubleValue - 0.2) < 0.000001)
+    }
+
+    @MainActor @Test func lufthansaCentenaryPaintLoadsInPreviewsAndOnTheMap() throws {
+        #expect(LiveryCatalog.bundled.entry(for: .init(airframe: .a320200, liveryID: "lufthansa-100")) == nil)
+        let airframes: [AircraftModelKind] = [.a320neo, .a350900, .a3501000, .b7879]
+        for resolution in [AircraftModelLibrary.TextureResolution.original, .map] {
+            let library = AircraftModelLibrary(textureResolution: resolution)
+            for airframe in airframes {
+                let appearance = AircraftAppearance(airframe: airframe, liveryID: "lufthansa-100")
+                #expect(DemoFlights.appearance(forLaunchArguments: ["--demo", "--\(appearance.id)"]) == appearance)
+                let white = library.makeNode(for: .init(airframe: airframe))
+                let painted = library.makeNode(for: appearance)
+                // A missing texture or material causes a fallback to the white airframe without decals.
+                #expect(painted.childNodes.count == white.childNodes.count + 1, "\(appearance.id)")
+                let decals = try #require(painted.childNodes.last)
+                #expect(AircraftModelLibrary.airframeGeometry(in: decals) != nil)
+                let base = try #require(AircraftModelLibrary.airframeGeometry(in: white))
+                let variant = try #require(AircraftModelLibrary.airframeGeometry(in: painted))
+                #expect(base.sources(for: .vertex).first?.data == variant.sources(for: .vertex).first?.data)
+            }
+        }
     }
 
     @MainActor @Test func turkishLiveriesLoadDecalsOverTheSharedAirframes() throws {

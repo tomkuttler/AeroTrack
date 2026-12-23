@@ -17,6 +17,7 @@
   { "airframe": "A319-100", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A319-100/lufthansa/materials.json" },
   { "airframe": "A320-200", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320-200/lufthansa/materials.json" },
   { "airframe": "A320neo", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A320neo/lufthansa/materials.json" },
+  { "airframe": "A320neo", "id": "lufthansa-100", "displayName": "Lufthansa 100 Years", "materials": "A320neo/lufthansa-100/materials.json", "decals": "decals.usdz" },
   { "airframe": "A321", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A321/lufthansa/materials.json" },
   { "airframe": "A321neo", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A321neo/lufthansa/materials.json" },
   { "airframe": "A330-300", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A330-300/lufthansa/materials.json" },
@@ -28,10 +29,14 @@
     "materials": "A350-900/lufthansa/materials.json",
     "decals": "decals.usdz"
   },
+  { "airframe": "A350-900", "id": "lufthansa-100", "displayName": "Lufthansa 100 Years", "materials": "A350-900/lufthansa-100/materials.json", "decals": "decals.usdz" },
   { "airframe": "A350-1000", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A350-1000/lufthansa/materials.json" },
+  { "airframe": "A350-1000", "id": "lufthansa-100", "displayName": "Lufthansa 100 Years", "materials": "A350-1000/lufthansa-100/materials.json", "decals": "decals.usdz" },
   { "airframe": "A380", "id": "lufthansa", "displayName": "Lufthansa", "materials": "A380/lufthansa/materials.json" },
+  { "airframe": "A380", "id": "lufthansa-100", "displayName": "Lufthansa 100 Years", "materials": "A380/lufthansa-100/materials.json" },
   { "airframe": "B747-400", "id": "lufthansa", "displayName": "Lufthansa", "materials": "B747-400/lufthansa/materials.json" },
   { "airframe": "B747-8", "id": "lufthansa", "displayName": "Lufthansa", "materials": "B747-8/lufthansa/materials.json" },
+  { "airframe": "B747-8", "id": "lufthansa-100", "displayName": "Lufthansa 100 Years", "materials": "B747-8/lufthansa-100/materials.json" },
   {
     "airframe": "B787-9",
     "id": "lufthansa",
@@ -39,6 +44,7 @@
     "materials": "B787-9/lufthansa/materials.json",
     "decals": "decals.usdz"
   },
+  { "airframe": "B787-9", "id": "lufthansa-100", "displayName": "Lufthansa 100 Years", "materials": "B787-9/lufthansa-100/materials.json", "decals": "decals.usdz" },
   { "airframe": "A220-100", "id": "swiss", "displayName": "SWISS", "materials": "A220-100/swiss/materials.json" },
   { "airframe": "A220-300", "id": "swiss", "displayName": "SWISS", "materials": "A220-300/swiss/materials.json" },
   { "airframe": "A320-200", "id": "swiss", "displayName": "SWISS", "materials": "A320-200/swiss/materials.json" },

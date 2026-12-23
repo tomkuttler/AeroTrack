@@ -182,11 +182,54 @@ Live tracks use the [ICAO operator designator](https://www.faa.gov/air_traffic/p
 
 | Registration | Bundled paint | Source |
 | --- | --- | --- |
+| `D-ABPU` | Lufthansa 100 Years 787-9 | [Lufthansa anniversary fleet](https://newsroom.lufthansagroup.com/en/an-anniversary-fleet-for-lufthansa/) |
+| `D-ABYN` | Lufthansa 100 Years 747-8 | [Lufthansa 747-8 announcement](https://newsroom.lufthansagroup.com/en/queen-of-the-skies-now-also-features-xxl-crane-for-100th-founding-anniversary/) |
+| `D-AIFA` | Lufthansa 100 Years A350-1000 | [Lufthansa A350-1000 delivery](https://newsroom.lufthansagroup.com/en/lufthansas-first-airbus-a350-1000-welcome-to-munich/) |
 | `D-AIJP` | Lufthansa City Airlines A320neo | [Lufthansa Group delivery announcement](https://newsroom.lufthansagroup.com/en/lufthansa-city-airlines-takes-delivery-of-its-first-all-new-airbus-a320neo/) |
+| `D-AIMH` | Lufthansa 100 Years A380 | [Lufthansa A380 announcement](https://newsroom.lufthansagroup.com/en/lufthansa-a380-now-with-xxl-crane/) |
+| `D-AIND`, `D-AING` | Lufthansa 100 Years A320neo | [Flightradar24 anniversary fleet](https://www.flightradar24.com/blog/flight-tracking-news/special-aircraft-tracking/lufthansa-100th-anniversary-fleet/), [Lufthansa A320neo announcement](https://newsroom.lufthansagroup.com/en/lufthansa-anniversary-fleet-grows-now-also-includes-a320-and-a350-with-xxl-crane/) |
 | `D-AIUR` | Discover Airlines A320-200 | [Discover Airlines paint announcement](https://newsroom-en.discover-airlines.com/pressreleases/on-course-for-growth-with-new-brand-identity-eurowings-discover-is-now-discover-airlines-3270821) |
+| `D-AIXL` | Lufthansa 100 Years A350-900 | [Lufthansa A350-900 announcement](https://newsroom.lufthansagroup.com/en/lufthansa-anniversary-fleet-grows-now-also-includes-a320-and-a350-with-xxl-crane/) |
 | `HB-IFB` | SWISS A350-900 | [SWISS delivery announcement](https://newsroom.swiss.com/en/swiss-takes-delivery-of-its-second-airbus-a350/) |
 | `HB-IHD` | Edelweiss A350-900 | [Edelweiss fifth A350 delivery](https://newsroom.flyedelweiss.com/en/edelweiss-adds-fifth-airbus-a350-to-its-fleet/) |
 | `HB-IHF` | Edelweiss A350-900 | [Edelweiss first A350 delivery](https://newsroom.flyedelweiss.com/en/edelweiss-welcomes-first-airbus-a350-in-zurich/) |
+
+### Lufthansa 100 Years
+
+The A380 and 747-8 `lufthansa-100` liveries use the separate anniversary JPEGs in
+`AssetSources/Airlines/Lufthansa`. The GLBs contain the standard Lufthansa paint.
+After the existing converters' alignment, fan selection and mesh merging, the
+anniversary models match the bundled A380 (6,658 triangles) and 747-8 (9,527
+triangles) in geometry, material assignments and UVs. Both use the existing USDZs.
+
+To rebuild the textures from the repository root, use `jpegtran` for lossless
+vertical flips. The A380 uses atlas A for M0 and M2. Its tail and belly (M1)
+and wings (M3) use opposite orientations of atlas B. The 747-8 replaces only
+the exterior (M0). Each paint retains the aircraft's registration.
+
+```sh
+src=AssetSources/Airlines/Lufthansa
+airbus=$src/airbus-a380-841-lufthansa-100th-year/textures
+boeing=$src/boeing-747-830i-lufthansa-100th-year/textures
+out=AeroTrack/Runtime/Liveries
+jpegtran -perfect -flip vertical -optimize "$airbus/TFS_A380_RR_A_T.jpg" > "$out/A380/lufthansa-100/texture-0.jpg"
+jpegtran -perfect -flip vertical -optimize "$airbus/TFS_A380_RR_B_T.jpg" > "$out/A380/lufthansa-100/texture-1.jpg"
+cp "$airbus/TFS_A380_RR_B_T.jpg" "$out/A380/lufthansa-100/texture-3.jpg"
+jpegtran -perfect -flip vertical -optimize "$boeing/FAIB_B7478_T.jpg" > "$out/B747-8/lufthansa-100/basecolor.jpg"
+```
+
+Run `python3 Scripts/paint_lufthansa_100.py` to rebuild the 787-9, A350-900,
+A350-1000 and A320neo paints. Pass individual airframe IDs to rebuild
+a subset. The painter uses the bundled airframes, NumPy, ImageMagick, librsvg,
+Apple USD tools and the [existing Lufthansa artwork](Scripts/Artwork/lufthansa-city/README.md).
+
+The large crane and silver 100 are drawn from the 747-8 side profile and A380
+belly artwork. The left side carries the 100 with the crane at the upper left.
+The right side carries the dates. Each model projects the underside logo
+separately. The A350-1000 uses its original UVs, the A320neo uses its side
+profiles and the A350-900 and 787-9 use surface decals over solid colors.
+The A320neo paint omits a registration because two aircraft share it.
+Live anniversary selection requires the exact registrations and types listed above.
 
 ### Lufthansa mainline blue
 

@@ -167,10 +167,17 @@ struct LiveryCatalog: Sendable {
         "THY": "turkish-airlines", "TKC": "turkish-cargo", "TUI": "tuifly", "WZZ": "wizz-air"
     ]
 
-    // Aircraft with paint confirmed by their airline. Sources are in LIVERIES.md.
+    // Verified aircraft paint schemes. Sources are in LIVERIES.md.
     private static let liveriesByRegistration: [String: AircraftAppearance] = [
+        "DABPU": .init(airframe: .b7879, liveryID: "lufthansa-100"),
+        "DABYN": .init(airframe: .b7478, liveryID: "lufthansa-100"),
+        "DAIFA": .init(airframe: .a3501000, liveryID: "lufthansa-100"),
         "DAIJP": .init(airframe: .a320neo, liveryID: "lufthansa-city"),
+        "DAIMH": .init(airframe: .a380, liveryID: "lufthansa-100"),
+        "DAIND": .init(airframe: .a320neo, liveryID: "lufthansa-100"),
+        "DAING": .init(airframe: .a320neo, liveryID: "lufthansa-100"),
         "DAIUR": .init(airframe: .a320200, liveryID: "discover"),
+        "DAIXL": .init(airframe: .a350900, liveryID: "lufthansa-100"),
         "HBIFB": .init(airframe: .a350900, liveryID: "swiss"),
         "HBIHD": .init(airframe: .a350900, liveryID: "edelweiss"),
         "HBIHF": .init(airframe: .a350900, liveryID: "edelweiss")
